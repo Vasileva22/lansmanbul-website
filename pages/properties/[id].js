@@ -244,7 +244,9 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
       }).filter(Boolean)
     : [];
 
-  const waNum = property.WhatsApp ? String(property.WhatsApp).replace(/\D/g, '') : '905459418536';
+  const waNum = property.WhatsApp ? String(property.WhatsApp).replace(/\D/g, '') : '';
+  // Без номера застройщика кнопки WhatsApp не показываем (не подменяем номером LansmanBul)
+  const hasWa = waNum.length >= 10;
   const formattedRoomType = property['card odalar'] || 'daire';
   
   const mainWaMsg = `Merhaba, lansmanbul.com portalında yer alan ${property.testproje || ''} projenizdeki ${formattedRoomType} daire tipi ile ilgileniyorum. Güncel boş kat listesini ve ödeme planını paylaşabilir misiniz?`;
@@ -573,7 +575,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                                     ? `Bu daire tipi ${layout.area} m² kullanım alanına sahiptir. Fiyat bilgisi geliştirici onayından sonra yayınlanır.`
                                     : `Bu daire tipi ${layout.area} m² kullanım alanına sahiptir. Fiyatlar ${formatPrice(layout.price, true)} başlamaktadır. Güncel boş kat listesi için doğrudan müteahhit ile WhatsApp üzerinden iletişime geçebilirsiniz.`}
                                 </p>
-                                {!isReference && (<a 
+                                {!isReference && hasWa && (<a 
                                   data-lb-project={property.id}
                                   href={`https://wa.me/${waNum}?text=${encodeURIComponent(`Merhaba, ${property.testproje || ''} projesindeki ${layout.rooms} tipi daireler hakkında detaylı bilgi alabilir miyim?`)}`}
                                   target="_blank" 
@@ -617,9 +619,11 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                       Güncel boş dairelerin listesini, katlarını ve fiyatlarını doğrudan yapıcı firmadan (müteahhit) WhatsApp üzerinden öğrenebilirsiniz.
                     </p>
 
+                    {hasWa && (
                     <a id="whatsapp-plan-btn" data-lb-project={property.id} href={waPlanBtnLink} target="_blank" rel="noopener noreferrer" className="mt-4 px-6 py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition duration-200 w-full md:w-auto uppercase tracking-wider font-bold text-xs">
                       Müsait Katları WhatsApp'tan Sor
                     </a>
+                    )}
                   </div>
                 </div>
               )}
@@ -790,12 +794,16 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                 </div>
 
                 <div className="space-y-2">
+                  {hasWa ? (
                   <a id="whatsapp-btn" data-lb-project={property.id} href={waBtnLink} target="_blank" rel="noopener noreferrer" className="w-full py-4 px-4 rounded-xl flex items-center justify-center gap-3 shadow-sm">
                     <span className="flex flex-col text-center leading-tight tracking-wider uppercase font-black">
                       <span className="text-xs text-white">Doğrudan Müteahhitten</span>
                       <span className="font-bold opacity-90 text-[10px] mt-0.5 text-white">Bilgi Al</span>
                     </span>
                   </a>
+                  ) : (
+                    <p className="text-center text-sm text-slate-500 py-3">İletişim bilgisi yakında eklenecek.</p>
+                  )}
 
                 </div>
                 </>

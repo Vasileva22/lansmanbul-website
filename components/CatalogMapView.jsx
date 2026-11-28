@@ -144,7 +144,7 @@ export default function CatalogMapView({ properties = [] }) {
   };
 
   // Парсинг фото
-  let photoUrl = 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=600&q=80';
+  let photoUrl = null;
   if (selectedProperty?.property_images && selectedProperty.property_images.length > 0) {
     const raw = selectedProperty.property_images[0]?.image_url;
     if (Array.isArray(raw) && raw.length > 0) photoUrl = raw[0];
@@ -225,7 +225,7 @@ export default function CatalogMapView({ properties = [] }) {
   const waRaw = selectedProperty?.WhatsApp;
   const finalWaLink = (waRaw && String(waRaw).startsWith('http'))
     ? waRaw
-    : 'https://wa.me/' + (waRaw ? String(waRaw).replace(/\D/g, '') : "905459418536");
+    : (waRaw && String(waRaw).replace(/\D/g, '').length >= 10 ? 'https://wa.me/' + String(waRaw).replace(/\D/g, '') : null);
 
   const projectLink = selectedProperty ? `/properties/${selectedProperty.id}` : '#';
 
@@ -253,7 +253,7 @@ export default function CatalogMapView({ properties = [] }) {
             <a 
               href={projectLink} 
               className="mini-photo" 
-              style={{ backgroundImage: `url('${photoUrl}')` }}
+              style={photoUrl ? { backgroundImage: `url('${photoUrl}')` } : { background: '#E1F5EE' }}
               title="Projeyi İncele"
             ></a>
             <span 
@@ -330,7 +330,7 @@ export default function CatalogMapView({ properties = [] }) {
           </p>
 
           {/* Кнопка WhatsApp (у справочной карточки — переход к деталям) */}
-          {selectedProperty.is_reference ? (
+          {(selectedProperty.is_reference || !finalWaLink) ? (
             <a href={'/properties/' + selectedProperty.id} className="wa" style={{ marginTop: 10, padding: 9, fontSize: 13.5, background: '#fff', color: '#0F6E56', border: '1.5px solid #0F6E56' }}>
               <span>Detaylar</span>
             </a>
