@@ -385,7 +385,7 @@ return (
                   </label>
                 ))}
                 <p style={{ fontSize: 11.5, color: '#5B6B68', lineHeight: 1.45, margin: '6px 0 0' }}>
-                  Yabancılara satışa kapalı bölgelerdeki projeler gizlenir. Uygunluk liste fiyatına göre tahminidir; kesin karar resmi değerleme raporuna (ekspertiz) göre verilir.
+                  İkamet izni filtresi, Göç İdaresi'nin yabancı ikametine kapattığı mahallelerdeki projeleri göstermez. Uygunluk liste fiyatına göre tahminidir; kesin değer resmi değerleme raporuyla (ekspertiz) belirlenir.
                 </p>
               </div>
             </details>

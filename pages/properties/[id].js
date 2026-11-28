@@ -29,7 +29,43 @@ const parseNewLocation = (str) => {
 
 import PropertyCard from '../../components/PropertyCard';
 
-export default function PropertyDetail({ property, similar = [], error, adminPreview = false }) {
+// Блок для иностранных покупателей: честно, без гарантий
+function ForeignBuyerBlock({ foreign, isReference, district }) {
+  if (!foreign) return null;
+  const { citizenship, residence, residencePriceOk, residenceZone, citizenshipNear, residenceNear, citizenshipRooms = [], residenceRooms = [] } = foreign;
+  if (citizenship == null && residenceZone !== 'closed') return null;
+  const rooms = (list) => (!isReference && list.length ? ` (${list.join(', ')})` : '');
+  const Row = ({ ok, title, text }) => (
+    <div className="flex gap-3 items-start py-2">
+      <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${ok ? 'bg-[#E1F5EE] text-[#0F6E56]' : 'bg-slate-100 text-slate-500'}`}>{ok ? '✓' : '–'}</span>
+      <div>
+        <div className="text-sm font-bold text-slate-800">{title}</div>
+        <div className="text-xs text-slate-500 leading-relaxed">{text}</div>
+      </div>
+    </div>
+  );
+  let resText;
+  if (residenceZone === 'closed') resText = `Bu mahalle Göç İdaresi tarafından yeni yabancı ikametine kapatılmıştır; buradan alınan konutla ikamet izni verilmez.`;
+  else if (residence) resText = `200.000 $ ve üzeri daire mevcut${rooms(residenceRooms)}.` + (residenceZone === 'unknown' ? ` ${district} ilçesinde ikamete kapalı mahalleler var; mahalleyi satış öncesi teyit edin.` : '') + (residenceNear ? ' Fiyat eşiğe yakın: ekspertiz değeri eşiğin altında kalabilir.' : '');
+  else if (residencePriceOk === false) resText = 'Bu projede 200.000 $ eşiğini geçen daire görünmüyor.';
+  else resText = 'Fiyat bilgisi olmadığı için değerlendirilemedi.';
+  let citText;
+  if (citizenship) citText = `400.000 $ ve üzeri daire mevcut${rooms(citizenshipRooms)}.` + (citizenshipNear ? ' Fiyat eşiğe yakın: ekspertiz değeri eşiğin altında kalabilir.' : '');
+  else if (citizenship === false) citText = 'Bu projede 400.000 $ eşiğini geçen daire görünmüyor.';
+  else citText = 'Fiyat bilgisi olmadığı için değerlendirilemedi.';
+  return (
+    <div className="bg-white rounded-2xl border border-slate-100 p-5 md:p-6 shadow-sm">
+      <h2 className="text-lg font-extrabold text-slate-900 mb-2">Yabancı alıcılar için</h2>
+      <Row ok={residence === true} title="İkamet izni (oturma izni)" text={resText} />
+      <Row ok={citizenship === true} title="Türk vatandaşlığı" text={citText} />
+      <p className="text-[11.5px] text-slate-400 leading-relaxed mt-2 border-t border-slate-100 pt-3">
+        Değerlendirme liste fiyatı ve TCMB kuruna göre tahminidir. Yabancıya satışta resmi değerleme raporu zorunludur ve kesin değer bu raporla belirlenir. Askeri ve güvenlik bölgeleri tapu işlemi sırasında kontrol edilir.
+      </p>
+    </div>
+  );
+}
+
+export default function PropertyDetail({ property, similar = [], error, adminPreview = false, foreign }) {
   const router = useRouter();
 
   // Безопасный парсинг фото
@@ -628,6 +664,8 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                 </div>
               )}
 
+              <ForeignBuyerBlock foreign={foreign} isReference={isReference} district={property.district} />
+
              {/* Местоположение и Расстояния */}
               {(parsedDistances.length > 0 || property.latitude || property.Harita_Link) && (
                 <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
@@ -990,7 +1028,12 @@ export async function getServerSideProps(context) {
         (b.room_types || []).filter((r) => rooms.has(r)).length - (a.room_types || []).filter((r) => rooms.has(r)).length);
       similar = [...sameDistrict, ...others].slice(0, 3);
     } catch { similar = []; }
-    return { props: { property: toCardShape(property), similar, error: false, adminPreview } };
+    let foreign = null;
+    try {
+      const { foreignFor } = await import('../../lib/projectsServer');
+      foreign = await foreignFor(property);
+    } catch { foreign = null; }
+    return { props: { property: toCardShape(property), similar, foreign, error: false, adminPreview } };
   } catch (err) {
     console.error('Server side props error:', err);
     return { props: { property: null, error: true } };
