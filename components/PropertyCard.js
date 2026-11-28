@@ -289,7 +289,7 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
   const waRaw = property?.WhatsApp;
   const finalWaLink = (waRaw && String(waRaw).startsWith('http'))
     ? waRaw
-    : 'https://wa.me/' + (waRaw ? String(waRaw).replace(/\D/g, '') : "905459418536");
+    : (waRaw && String(waRaw).replace(/\D/g, '').length >= 10 ? 'https://wa.me/' + String(waRaw).replace(/\D/g, '') : null);
 
   // Передаем активную планировку в URL детальной страницы
   const detailLink = '/properties/' + property?.id + (selectedRooms.length === 1 ? `?room=${encodeURIComponent(selectedRooms[0])}` : '');
@@ -344,9 +344,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
               ))}
             </div>
           ) : (
-            <div className="slider-track">
-              <div className="slider-item" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=600&q=80')" }}></div>
-            </div>
+            <ReferenceCover area={locationText} compact />
           )}
 
           <span className={`bdg ${isCompleted ? 'ok' : 'go'}`}>{isReference ? 'Bilgi kartı' : '✓ Onaylı proje'}</span>
@@ -421,12 +419,16 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
                 </p>
                 <p className="pc">{cardPrice || 'Fiyat sorunuz'}</p>
               </div>
+              {finalWaLink ? (
               <a href={finalWaLink} data-lb-project={property?.id} target="_blank" rel="noopener noreferrer" className="wa" onClick={(e) => e.stopPropagation()}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z"/>
-                </svg>
-                <span>WhatsApp</span>
-              </a>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z"/>
+                  </svg>
+                  <span>WhatsApp</span>
+                </a>
+              ) : (
+                <Link href={detailLink} className="wa" style={{ background: '#fff', color: '#0F6E56', border: '1.5px solid #0F6E56' }} onClick={(e) => e.stopPropagation()}><span>Detaylar</span></Link>
+              )}
             </>
           )}
         </div>
@@ -470,12 +472,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
             ))}
           </div>
         ) : (
-          <div className="slider-track">
-            <div 
-              className="slider-item" 
-              style={{ backgroundImage: "url('https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=600&q=80')" }}
-            ></div>
-          </div>
+          <ReferenceCover area={locationText} />
         )}
 
        {/* Бейдж статуса (Золотой для Devam ediyor / Изумрудный для Tamamlandı) */}
@@ -621,6 +618,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
           </div>
         ) : (
           <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
+            {finalWaLink && (
             <a 
               href={finalWaLink}
               data-lb-project={property?.id} 
@@ -635,6 +633,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
               </svg>
               <span>WhatsApp</span>
             </a>
+            )}
             <Link href={detailLink} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, padding: '10px 12px', borderRadius: 10, background: '#fff', color: '#1f2d2a', border: '1px solid #d6dedc', fontWeight: 700, fontSize: 14, textDecoration: 'none' }} onClick={(e) => e.stopPropagation()}>
               Detaylar
             </Link>

@@ -15,7 +15,13 @@ function detectStatus(text) {
   return 'Devam ediyor'; // По умолчанию строится
 }
 
+// ОТКЛЮЧЕНО: сборщик брал данные с сайта конкурента (projedefirsat.com).
+// Данные добавляем только из первоисточников (сайты застройщиков) и через кабинет.
 export default async function handler(req, res) {
+  return res.status(410).json({ error: 'Bu araç devre dışı bırakıldı.' });
+}
+
+async function legacyHandlerDisabled(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Sadece GET isteği destekleniyor' });
   }
