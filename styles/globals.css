@@ -3537,3 +3537,9 @@ details .chips {
 @media (max-width: 900px) { #custom-catalog-search { gap: 0 !important; } }
 
 .similar-item > * { width: 100%; max-width: none; }
+/* Телефон: блок «О нас» шире, без двойных отступов */
+@media (max-width: 640px) {
+  .about-full-width { padding: 0 12px 40px !important; }
+  .about-full-width .v1-section { padding: 28px 14px !important; }
+  .about-full-width .v1-footer-panel { padding: 20px 14px !important; }
+}
