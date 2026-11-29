@@ -907,9 +907,20 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
         <section className="bg-slate-50 pb-14">
           <div className="max-w-[1400px] mx-auto px-5">
             <h2 className="text-xl font-black text-slate-800 mb-1">Benzer projeler</h2>
-            <p className="text-sm text-slate-500 mb-5">{property.district ? `${property.district} ve çevresindeki diğer projeler` : 'Göz atabileceğiniz diğer projeler'}</p>
+            <p className="text-sm text-slate-500 mb-5">{property.district ? `${property.district} ve çevresindeki diğer projeler — bu projeye göre farkları ile` : 'Göz atabileceğiniz diğer projeler'}</p>
             <div className="grid-layout" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20 }}>
-              {similar.map((p) => <PropertyCard key={p.id} property={p} />)}
+              {similar.map((p) => (
+                <div key={p.id} className="flex flex-col gap-2">
+                  {p.hints?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5" aria-label="Bu projeye göre farklar">
+                      {p.hints.map((h) => (
+                        <span key={h} className="text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-[#E1F5EE] text-[#0F6E56]">{h}</span>
+                      ))}
+                    </div>
+                  )}
+                  <PropertyCard property={p} />
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -1027,6 +1038,25 @@ export async function getServerSideProps(context) {
       const others = all.filter((p) => !sameDistrict.includes(p)).sort((a, b) =>
         (b.room_types || []).filter((r) => rooms.has(r)).length - (a.room_types || []).filter((r) => rooms.has(r)).length);
       similar = [...sameDistrict, ...others].slice(0, 3);
+      // Подсказки отличий относительно текущего проекта (по публичным данным карточек)
+      const { deliveryYear, isReady } = await import('../../lib/filters');
+      const cur = toCardShape(property);
+      const curPrice = Number(cur.price_min) || null;
+      const curYear = Number(deliveryYear(cur)) || null;
+      const curReady = isReady(cur);
+      similar = similar.map((p) => {
+        const hints = [];
+        const pr = Number(p.price_min) || null;
+        if (curPrice && pr && pr < curPrice * 0.95) hints.push(`%${Math.round((1 - pr / curPrice) * 100)} daha uygun`);
+        const y = Number(deliveryYear(p)) || null;
+        if (isReady(p) && !curReady) hints.push('Hemen teslim');
+        else if (!curReady && curYear && y && y < curYear) hints.push(`${curYear - y} yıl daha erken teslim`);
+        if (p.district && p.district === property.district) hints.push('Aynı ilçe');
+        if (p.has_building_permit === true && property.has_building_permit !== true) hints.push('Ruhsatlı');
+        const sharedRooms = (p.room_types || []).filter((r) => (property.room_types || []).includes(r));
+        if (hints.length < 3 && sharedRooms.length) hints.push(`Aynı daire tipleri: ${sharedRooms.slice(0, 2).join(', ')}`);
+        return { ...p, hints: hints.slice(0, 3) };
+      });
     } catch { similar = []; }
     let foreign = null;
     try {

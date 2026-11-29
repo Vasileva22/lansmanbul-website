@@ -319,7 +319,7 @@ export default function Home({ initialProperties, initialUsdRate }) {
 
             <div className="tb-right">
 
-              {/* Переключатель вида: Galeri / Liste / Harita */}
+              {/* Переключатель вида: Galeri / Harita (режим «Liste» убран — карточки удобнее) */}
               <div className="view-toggle-modern">
                 <button 
                   className={layout === 'grid' ? 'active' : ''}
@@ -331,16 +331,6 @@ export default function Home({ initialProperties, initialUsdRate }) {
                     <rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>
                   </svg>
                   <span>Galeri</span>
-                </button>
-                <button 
-                  className={layout === 'list' ? 'active' : ''}
-                  onClick={() => setLayout('list')}
-                  title="Liste"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="3.5" y="4.5" width="17" height="6" rx="1.5"/><rect x="3.5" y="13.5" width="17" height="6" rx="1.5"/>
-                  </svg>
-                  <span>Liste</span>
                 </button>
                 <button 
                   className={layout === 'map' ? 'active' : ''}
