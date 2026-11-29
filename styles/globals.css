@@ -3532,6 +3532,8 @@ details .chips {
 /* Блок «О нас» на всю ширину под каталогом */
 .about-full-width { max-width: 1400px; margin: 0 auto; padding: 8px 20px 56px; }
 .kb-btn-wa { white-space: nowrap; }
-@media (max-width: 640px) { .kb-btn-wa { white-space: normal; width: 100%; justify-content: center; } }
+@media (max-width: 640px) { .kb-btn-wa { white-space: nowrap !important; width: 100% !important; max-width: none !important; justify-content: center !important; font-size: 15px !important; padding: 14px 18px !important; } }
+/* Телефон: сайдбар-фильтр выезжает поверх, поэтому промежуток между ним и каталогом не нужен */
+@media (max-width: 900px) { #custom-catalog-search { gap: 0 !important; } }
 
 .similar-item > * { width: 100%; max-width: none; }
