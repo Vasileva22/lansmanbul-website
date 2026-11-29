@@ -203,7 +203,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
             Anasayfaya Dön
           </Link>
         </div>
-        <Footer setFilters={() => {}} />
+      <Footer setFilters={() => {}} />
       </>
     );
   }
@@ -340,9 +340,15 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
     return rawSantiyeDate;
   })();
 
-  const seoDesc = property.Açıklama 
-    ? property.Açıklama.substring(0, 160) 
-    : `${property.testproje || 'Lansman'} projesi detayları, fiyatları.`;
+  // Описание для Google: у справочной карточки — своё нейтральное (не копируем чужой текст)
+  const seoDesc = (!isReference && property.Açıklama)
+    ? property.Açıklama.substring(0, 160)
+    : [
+        `${property.testproje || 'Proje'}${property.district ? `, ${property.district} / Ankara` : ''} yeni konut projesi.`,
+        property['card odalar'] ? `Daire tipleri: ${property['card odalar']}.` : '',
+        property.Teslim_Yili ? `Teslim: ${property.Teslim_Yili}.` : '',
+        'İnşaat aşaması ve proje bilgileri LansmanBul\'da.',
+      ].filter(Boolean).join(' ');
 
   return (
     <>
@@ -375,7 +381,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
           {/* ШАПКА КАРТОЧКИ */}
           <header className="mb-6">
-            <div className="flex justify-between items-start w-full">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-between items-start gap-3 w-full">
               <div>
                 {property.konutcesit && (
                   <span 
@@ -893,7 +899,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
             <p className="text-sm text-slate-500 mb-5">{property.district ? `${property.district} ve çevresindeki diğer projeler — bu projeye göre farkları ile` : 'Göz atabileceğiniz diğer projeler'}</p>
             <div className="grid-layout" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20 }}>
               {similar.map((p) => (
-                <div key={p.id} className="flex flex-col gap-2">
+                <div key={p.id} className="similar-item flex flex-col gap-2 w-full">
                   {p.hints?.length > 0 && (
                     <div className="flex flex-wrap gap-1.5" aria-label="Bu projeye göre farklar">
                       {p.hints.map((h) => (
@@ -908,6 +914,20 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
           </div>
         </section>
       )}
+
+      {/* Телефон: кнопка связи всегда под рукой (только у подтверждённых проектов) */}
+      {!isReference && hasWa && (
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
+          <div className="min-w-0 flex-1">
+            <div className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide">Başlangıç fiyatı</div>
+            <div className="text-base font-black text-[#0F6E56] truncate">{formatPrice(property.Fiyat)}</div>
+          </div>
+          <a href={waBtnLink} data-lb-project={property.id} target="_blank" rel="noopener noreferrer" className="shrink-0 bg-[#25D366] text-white font-extrabold text-sm px-5 py-3 rounded-xl">
+            WhatsApp'tan sor
+          </a>
+        </div>
+      )}
+      <div className="md:hidden" style={{ height: !isReference && hasWa ? 72 : 0 }} aria-hidden="true" />
 
       <Footer setFilters={() => {}} />
 
