@@ -12,7 +12,6 @@ export default async function handler(req, res) {
   try {
     const { type, table, record, old_record } = req.body;
 
-    console.log(`[Webhook] Получено событие ${type} для таблицы "${table}"`);
 
     if (table !== 'properties') {
       return res.status(400).json({ error: 'Invalid table trigger' });
@@ -34,12 +33,10 @@ export default async function handler(req, res) {
       // Прерываем выполнение немедленно, не тратя лимиты API сторонних сервисов.
       const samePoint = record?.latitude === old_record?.latitude && record?.longitude === old_record?.longitude;
       if (newAddress === oldAddress && newCity === oldCity && samePoint) {
-        console.log(`[Webhook] Предотвращаем бесконечный цикл для ID: ${id} (адрес и город не менялись).`);
         return res.status(200).json({ message: 'Address and city did not change. Skipped calculation.' });
       }
     }
 
-    console.log(`[Webhook] Запуск глубокого анализа инфраструктуры для ID: ${id}`);
     const success = await updatePropertyPOIs(id);
 
     if (success) {

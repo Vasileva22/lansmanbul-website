@@ -103,6 +103,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
 
   const [shareCopied, setShareCopied] = useState(false);
+  const [showAllFeatures, setShowAllFeatures] = useState(false);
   const shareProject = async () => {
     const url = typeof window !== 'undefined' ? window.location.href.split('?')[0] : '';
     const title = `${property?.testproje || 'Proje'} | LansmanBul`;
@@ -283,6 +284,18 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
   const waNum = property.WhatsApp ? String(property.WhatsApp).replace(/\D/g, '') : '';
   // Без номера застройщика кнопки WhatsApp не показываем (не подменяем номером LansmanBul)
   const hasWa = waNum.length >= 10;
+
+  // «Öne çıkan özellikler»: показываем только то, что известно (без «Belirtilmemiş»)
+  const katSayisi = property['Kat Sayısı'] || property.Kat_Sayisi || property.katsayisi;
+  const highlightTiles = [
+    property.area_min && { label: 'Daire Alanı', icon: 'M3 21 21 3M3 21h6M3 21v-6M7 17l2 2M11 13l2 2M15 9l2 2', value: property.area_max && property.area_max > property.area_min ? `${property.area_min}–${property.area_max} m²` : `${property.area_min} m²` },
+    property['card odalar'] && { label: 'Oda Sayısı', icon: 'M4 21h16M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M14 12h.01', value: property['card odalar'] },
+    katSayisi && { label: 'Kat Sayısı', icon: 'M12 3 3 8l9 5 9-5-9-5ZM3 13l9 5 9-5M3 17l9 5 9-5', value: `${katSayisi} Katlı` },
+    property.Teslim_Yili && { label: 'Teslim', icon: 'M3 5h18v16H3zM16 3v4M8 3v4M3 10h18', value: property.Teslim_Yili },
+    property.konutcesit && { label: 'Proje Durumu', icon: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4', value: property.konutcesit },
+  ].filter(Boolean);
+  // Справочная карточка: карту и «рядом» показываем только если точка проверена по адресу
+  const showMap = !isReference || property.location_verified === true;
   const formattedRoomType = property['card odalar'] || 'daire';
   
   const mainWaMsg = `Merhaba, lansmanbul.com portalında yer alan ${property.testproje || ''} projenizdeki ${formattedRoomType} daire tipi ile ilgileniyorum. Güncel boş kat listesini ve ödeme planını paylaşabilir misiniz?`;
@@ -335,9 +348,9 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
     <>
       <Head>
     <meta name="referrer" content="no-referrer" />
-        <title>{`${property.testproje || 'Proje Detayı'} | lansmanbul.com`}</title>
+        <title>{`${property.testproje || 'Proje Detayı'} | LansmanBul`}</title>
         <meta name="description" content={seoDesc} />
-        <meta property="og:title" content={`${property.testproje || 'Proje Detayı'} | lansmanbul.com`} />
+        <meta property="og:title" content={`${property.testproje || 'Proje Detayı'} | LansmanBul`} />
         <meta property="og:description" content={seoDesc} />
         {galleryPhotos.length > 0 && <meta property="og:image" content={galleryPhotos[0]} />}
       </Head>
@@ -345,7 +358,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
       <Header setFilters={() => {}} />
       {adminPreview && (
         <div style={{ position: 'fixed', bottom: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 99999, background: '#064e3b', color: '#fff', padding: '10px 18px', borderRadius: 999, fontSize: 13, fontWeight: 700, boxShadow: '0 8px 30px rgba(0,0,0,.25)', display: 'flex', gap: 12, alignItems: 'center' }}>
-          <span>Режим администратора · статус: {(LISTING_STATUSES.find((x) => x.value === property.listing_status) || {}).label || property.listing_status}</span>
+          <span>Режим администратора · {property.is_reference ? 'справочная карточка (видна всем)' : `статус: ${(LISTING_STATUSES.find((x) => x.value === property.listing_status) || {}).label || property.listing_status}`}</span>
           <a href={'/admin/projects/' + property.id} style={{ color: '#e7d3a7', textDecoration: 'underline' }}>Изменить</a>
         </div>
       )}
@@ -493,50 +506,15 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
               <section className="bg-white p-6 md:p-8 rounded-2xl border border-slate-100 shadow-sm">
                 <h2 className="text-lg font-black text-slate-800 border-b border-slate-100 pb-3 mb-6">Öne Çıkan Özellikler</h2>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-6">
-                  
-                  <div className="flex items-start gap-3">
-                    <svg className="mt-0.5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 21 21 3M3 21h6M3 21v-6M7 17l2 2M11 13l2 2M15 9l2 2"/></svg>
-                    <div>
-                      <div className="text-[11px] text-slate-400 font-extrabold uppercase tracking-wide">Toplam Alan</div>
-                      <div className="text-base font-black text-slate-800">{property.area_min ? (property.area_max && property.area_max > property.area_min ? `${property.area_min}–${property.area_max} m²` : `${property.area_min} m²`) : 'Belirtilmemiş'}</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <svg className="mt-0.5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21h16M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M14 12h.01"/></svg>
-                    <div>
-                      <div className="text-[11px] text-slate-400 font-extrabold uppercase tracking-wide">Oda Sayısı</div>
-                      <div className="text-base font-black text-slate-800">{property['card odalar'] || 'Belirtilmemiş'}</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <svg className="mt-0.5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5ZM3 13l9 5 9-5M3 17l9 5 9-5"/></svg>
-                    <div>
-                      <div className="text-[11px] text-slate-400 font-extrabold uppercase tracking-wide">Toplam Kat</div>
-                      <div className="text-base font-black text-slate-800">
-                        {property['Kat Sayısı'] || property.Kat_Sayisi || property.katsayisi ? `${property['Kat Sayısı'] || property.Kat_Sayisi || property.katsayisi} Katlı` : 'Belirtilmemiş'}
+                  {highlightTiles.map((t) => (
+                    <div key={t.label} className="flex items-start gap-3">
+                      <svg className="mt-0.5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
+                      <div>
+                        <div className="text-[11px] text-slate-400 font-extrabold uppercase tracking-wide">{t.label}</div>
+                        <div className="text-base font-black text-slate-800">{t.value}</div>
                       </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <svg className="mt-0.5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
-                    <div>
-                      <div className="text-[11px] text-slate-400 font-extrabold uppercase tracking-wide">Teslim Yılı</div>
-                      <div className="text-base font-black text-slate-800">{property.Teslim_Yili || 'Belirtilmemiş'}</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <svg className="mt-0.5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
-                    <div>
-                      <div className="text-[11px] text-slate-400 font-extrabold uppercase tracking-wide">Proje Durumu</div>
-                      <div className="text-base font-black text-slate-800">{property.konutcesit || 'Belirtilmemiş'}</div>
-                    </div>
-                  </div>
-
-
+                  ))}
                 </div>
               </section>
 
@@ -563,17 +541,17 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                         >
                           {/* Заголовок вкладки */}
                           <div 
-                            onClick={() => !isSold && setActiveAccordion(isExpanded ? '' : String(layout.rooms).trim())}
-                            className={`p-4 flex items-center justify-between select-none ${isSold ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                            onClick={() => !isSold && !isReference && setActiveAccordion(isExpanded ? '' : String(layout.rooms).trim())}
+                            className={`p-4 flex items-center justify-between select-none ${isSold ? 'opacity-50 cursor-not-allowed' : (isReference ? '' : 'cursor-pointer')}`}
                           >
                             <div className="flex items-center gap-3">
                               <span className="text-base font-extrabold text-slate-800">{String(layout.rooms || '').replace(/\s*-\s*[A-Z]$/, '')}</span>
                               {layout.area ? <span className="text-xs text-slate-400 font-semibold">• {layout.area} m²'den</span> : null}
                             </div>
 
-                            <div className="flex items-center gap-4">
+                            {!isReference && (<div className="flex items-center gap-4">
                               <span className={`text-sm font-black ${isSold ? 'text-red-500' : 'text-[#0F6E56]'}`}>
-                                {isSold ? 'Satıldı' : (isReference ? 'Onay bekliyor' : formatPrice(layout.price, true))}
+                                {isSold ? 'Satıldı' : formatPrice(layout.price, true)}
                               </span>
                               {!isSold && (
                                 <svg 
@@ -583,7 +561,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                                   <polyline points="6 9 12 15 18 9"></polyline>
                                 </svg>
                               )}
-                            </div>
+                            </div>)}
                           </div>
 
                           {/* Контент вкладки (Схема планировки Kat Planı) */}
@@ -667,7 +645,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
               <ForeignBuyerBlock foreign={foreign} isReference={isReference} district={property.district} />
 
              {/* Местоположение и Расстояния */}
-              {(parsedDistances.length > 0 || property.latitude || property.Harita_Link) && (
+              {showMap && (parsedDistances.length > 0 || property.latitude || property.Harita_Link) && (
                 <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
                   <h2>Konum ve Mesafeler</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -744,12 +722,17 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                   )}
                   {featuresList.length > 0 && (
                     <div className="flex flex-wrap gap-2.5 mt-6">
-                      {featuresList.map((feat, index) => (
+                      {(showAllFeatures ? featuresList : featuresList.slice(0, 12)).map((feat, index) => (
                         <span key={index} className="bg-slate-100 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-full inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm border border-slate-200/40">
                           <span>{getFeatureIcon(feat)}</span>
                           <span>{feat}</span>
                         </span>
                       ))}
+                      {featuresList.length > 12 && (
+                        <button type="button" onClick={() => setShowAllFeatures((v) => !v)} className="text-xs font-extrabold px-3.5 py-2.5 rounded-full border border-[#0F6E56] text-[#0F6E56] bg-white">
+                          {showAllFeatures ? 'Daha az göster' : `+${featuresList.length - 12} özellik daha`}
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

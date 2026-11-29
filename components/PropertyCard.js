@@ -525,7 +525,8 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
           )}
         </div>
 
-        {/* Застройщик */}
+        {/* Застройщик (строку не показываем, если он неизвестен) */}
+        {property?.developer?.name && (
         <p style={{ fontSize: 13, color: '#5B6B68', margin: '2px 0 0' }}>
           {property?.developer?.name ? (
             <>
@@ -534,10 +535,9 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
                 <span style={{ color: '#0F6E56', fontWeight: 700, marginLeft: 6, whiteSpace: 'nowrap' }}>✓ Doğrulanmış firma</span>
               )}
             </>
-          ) : (
-            'Geliştirici: belirtilmemiş'
-          )}
+          ) : null}
         </p>
+        )}
 
         {/* Шкала стройки + срок сдачи */}
         <StageBar stage={property?.construction_stage} updatedAt={property?.stage_updated_at} deliveryText={deliveryText} projectStatus={property?.konutcesit} />
