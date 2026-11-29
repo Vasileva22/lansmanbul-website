@@ -179,7 +179,6 @@ async function fetchFoursquarePOIs(lat, lng, isResort) {
   // ИСПРАВЛЕНО: Передаем только fsq_category_ids с детальным списком
   const url = `https://places-api.foursquare.com/places/search?ll=${lat},${lng}&radius=${radius}&fsq_category_ids=${categoriesList}&limit=50`;
 
-  console.log(`[Foursquare Request] URL: ${url}`);
 
   try {
     const res = await fetch(url, {
@@ -205,7 +204,6 @@ async function fetchFoursquarePOIs(lat, lng, isResort) {
  * 3. Главная бэкенд-функция
  */
 export async function updatePropertyPOIs(propertyId) {
-  console.log(`\n--- [POI Service Start] Начинаем анализ для ID: ${propertyId} ---`);
 
   try {
     const supabase = getSupabaseAdmin();
@@ -234,15 +232,11 @@ export async function updatePropertyPOIs(propertyId) {
     const isResortCity = ['antalya', 'mugla', 'bodrum', 'fethiye', 'alanya', 'kas', 'kemer'].includes(cityKey);
 
     const rawPois = await fetchFoursquarePOIs(coordinates.lat, coordinates.lng, isResortCity);
-    console.log(`[Foursquare Success] Найдено объектов рядом: ${rawPois.length}`);
 
-    console.log(`\n[Diagnostic] ---- Список всех полученных точек от API ----`);
     rawPois.forEach((item, index) => {
       const { type } = categorizePoi(item.categories, item.name);
       const rawCategoriesJSON = JSON.stringify(item.categories || []);
-      console.log(`  ${index + 1}. Имя: "${item.name}" | Дистанция: ${item.distance}м | Тип в коде: "${type}" | Сырые категории: ${rawCategoriesJSON}`);
     });
-    console.log(`[Diagnostic] -------------------------------------------------\n`);
 
     const finalPoisMap = {};
 
@@ -311,12 +305,8 @@ export async function updatePropertyPOIs(propertyId) {
       }
     }
 
-    console.log(`[Diagnostic] ---- Расчет финального скоринга ----`);
     for (const [type, poi] of Object.entries(finalPoisMap)) {
-      console.log(`  -> Тип: "${type}" | Имя: "${poi.name}" | Итоговый балл (Score): ${poi.priority_score} | Режим: ${poi.travel_mode}`);
     }
-    console.log(`[Diagnostic] В ИТОГЕ ВЫБРАН FEATURED_POI:`, featuredPoi);
-    console.log(`[Diagnostic] ------------------------------------\n`);
 
     const foundTypesCount = Object.keys(finalPoisMap).length;
     let score = Math.min(10, Math.floor(foundTypesCount * 1.5));
@@ -340,8 +330,6 @@ export async function updatePropertyPOIs(propertyId) {
 
     if (updateError) return false;
 
-    console.log(`[DB Update] Сохраняем координаты и poi_data в базу ОДНИМ запросом для ID: ${propertyId}`);
-    console.log(`--- [POI Service End] Объект ID ${propertyId} успешно обработан! ---\n`);
     return true;
 
   } catch (globalErr) {

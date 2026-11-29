@@ -1,8 +1,16 @@
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 
 export default function Footer({ setFilters }) {
   const router = useRouter();
+  // Ссылки на районы — только там, где есть проекты (с количеством)
+  const [districts, setDistricts] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/districts').then((r) => r.json()).then((d) => { if (alive) setDistricts(d.districts || []); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   // Функция для безопасного перенаправления на главную с фильтрацией по статусу
   const handleStatusRedirect = (status) => {
@@ -67,8 +75,8 @@ export default function Footer({ setFilters }) {
           <div className="v3-col">
             <h4 className="v3-title">Popüler ilçeler</h4>
             <ul className="v3-links">
-              {['Çankaya', 'Etimesgut', 'Gölbaşı', 'Yenimahalle', 'Keçiören'].map((d) => (
-                <li key={d}><Link href={`/?ilce=${encodeURIComponent(d)}`}>{d} projeleri</Link></li>
+              {districts.map((d) => (
+                <li key={d.name}><Link href={`/?ilce=${encodeURIComponent(d.name)}`}>{d.name} projeleri ({d.count})</Link></li>
               ))}
             </ul>
             <div style={{ height: 26 }} aria-hidden="true" />
@@ -140,7 +148,7 @@ export default function Footer({ setFilters }) {
         </div>
         <div className="v3-bottom">
           <p className="v3-disclaimer">
-            © 2026 lansmanbul.com | Tüm Hakları Saklıdır. lansmanbul bir emlak bilgi platformudur. Web sitemizde yer alan bilgiler bilgilendirme amaçlıdır; yatırım tavsiyesi veya resmi teklif niteliği taşımaz. Fiyat ve proje bilgilerinde değişiklik yapma hakkı saklıdır.
+            © 2026 lansmanbul.com | Tüm Hakları Saklıdır. LansmanBul bir yeni konut bilgi platformudur. Web sitemizde yer alan bilgiler bilgilendirme amaçlıdır; yatırım tavsiyesi veya resmi teklif niteliği taşımaz. Fiyat ve proje bilgileri geliştirici firmalara aittir; satın alma öncesinde firmadan teyit ediniz.
           </p>
         </div>
       </div>

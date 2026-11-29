@@ -92,7 +92,7 @@ export default function Header({ setFilters }) {
               className={`nav-item new-ssapkaprojelerimiz ${isDesktopProjectsOpen ? 'open' : ''}`}
               onClick={() => setIsDesktopProjectsOpen(!isDesktopProjectsOpen)}
             >
-              <span className="txt-span">Projelerimiz</span>
+              <span className="txt-span">Projeler</span>
               <svg className="nav-chevron-svg" viewBox="0 0 24 24">
                 <polyline points="6 9 12 15 18 9"></polyline>
               </svg>
@@ -228,7 +228,7 @@ export default function Header({ setFilters }) {
               className="mobile-nav-item mobile-projects-trigger cursor-pointer"
               onClick={() => setIsMobileProjectsOpen(!isMobileProjectsOpen)}
             >
-              <span>Projelerimiz</span>
+              <span>Projeler</span>
               <svg 
                 className={`nav-chevron-svg ${isMobileProjectsOpen ? 'rotate-180' : ''}`} 
                 viewBox="0 0 24 24" 
