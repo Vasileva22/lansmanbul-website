@@ -35,7 +35,7 @@ export default async function handler(req, res) {
   const { project, images } = own;
 
   if (req.method === 'GET') {
-    return res.status(200).json({ project, images: { image_url: images?.image_url || [], Construction: images?.Construction || [] }, missing: missingForSubmit(project, images) });
+    return res.status(200).json({ project, images: { image_url: images?.image_url || [], Construction: images?.Construction || [] }, missing: missingForSubmit(project, images), needsTax: !ctx.developer.tax_number });
   }
   if (req.method !== 'PATCH') return res.status(405).json({ error: 'Method Not Allowed' });
 
@@ -76,6 +76,16 @@ export default async function handler(req, res) {
     const merged = { ...project, ...data };
     const missing = missingForSubmit(merged, newImages || images);
     if (missing.length) return res.status(400).json({ error: 'Eksik bilgiler var', missing });
+    // VKN спрашиваем при первой отправке на публикацию (а не при регистрации)
+    if (!ctx.developer.tax_number) {
+      const tax = String(body.tax_number || '').replace(/\D/g, '');
+      if (!/^\d{10,11}$/.test(tax)) {
+        return res.status(400).json({ error: 'Vergi numarası gerekli', fields: { tax_number: '10 haneli vergi no (şahıs firması için 11 haneli TC kimlik no)' } });
+      }
+      const { error: taxErr } = await supabase.from('developers').update({ tax_number: tax }).eq('id', ctx.developer.id);
+      if (taxErr) return res.status(500).json({ error: 'Vergi numarası kaydedilemedi' });
+      ctx.developer.tax_number = tax;
+    }
     if (['draft', 'reference', 'pending_approval'].includes(project.listing_status)) {
       data.listing_status = 'in_review';
       data.submitted_at = new Date().toISOString();
@@ -118,5 +128,6 @@ export default async function handler(req, res) {
     project: fresh.project,
     images: { image_url: fresh.images?.image_url || [], Construction: fresh.images?.Construction || [] },
     missing: missingForSubmit(fresh.project, fresh.images),
+    needsTax: !ctx.developer.tax_number,
   });
 }

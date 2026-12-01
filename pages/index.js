@@ -50,7 +50,7 @@ function Lightbox({ photos, activeIndex, onClose, onPrev, onRight }) {
   );
 }
 
-export default function Home({ initialProperties, initialUsdRate }) {
+export default function Home({ initialProperties, initialUsdRate, origin = '' }) {
   const router = useRouter();
 
   const [masterProperties, setMasterProperties] = useState(initialProperties || []);
@@ -250,6 +250,21 @@ export default function Home({ initialProperties, initialUsdRate }) {
       <Head>
         <title>Ankara Yeni Konut Projeleri | LansmanBul</title>
         <meta name="description" content="Ankara'daki yeni konut projeleri tek yerde: inşaat aşaması, teslim tarihi, planlar ve onaylı projeler. Alıcıdan komisyon alınmaz." />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="LansmanBul" />
+        <meta property="og:title" content="Ankara Yeni Konut Projeleri | LansmanBul" />
+        <meta property="og:description" content="Ankara'daki yeni konut projeleri tek yerde. Alıcıdan komisyon yok, onaylı projeler öne çıkar." />
+        {origin && <meta property="og:image" content={`${origin}/api/og`} />}
+        {origin && <meta property="og:url" content={`${origin}/`} />}
+        <meta name="twitter:card" content="summary_large_image" />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: 'LansmanBul',
+          url: origin ? `${origin}/` : undefined,
+          description: "Ankara'daki yeni konut projelerini tek yerde toplayan bilgi platformu.",
+          inLanguage: 'tr-TR',
+        }) }} />
       </Head>
       <Header setFilters={setFilters} />
 
@@ -551,12 +566,13 @@ export default function Home({ initialProperties, initialUsdRate }) {
   );
 }
 
-export async function getServerSideProps() {
+export async function getServerSideProps({ req }) {
   try {
     const { getCatalogProjects } = await import('../lib/projectsServer');
     const { getUsdRate } = await import('../lib/fx');
     const [properties, fx] = await Promise.all([getCatalogProjects(), getUsdRate().catch(() => ({ rate: null }))]);
-    return { props: { initialProperties: properties || [], initialUsdRate: fx.rate || null } };
+    const { siteOrigin } = await import('../lib/siteOrigin');
+    return { props: { initialProperties: properties || [], initialUsdRate: fx.rate || null, origin: siteOrigin(req) } };
   } catch (err) {
     console.error("Server-side properties fetch error:", err);
     return { props: { initialProperties: [] } };

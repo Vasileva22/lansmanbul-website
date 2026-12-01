@@ -65,7 +65,7 @@ function ForeignBuyerBlock({ foreign, isReference, district }) {
   );
 }
 
-export default function PropertyDetail({ property, similar = [], error, adminPreview = false, foreign }) {
+export default function PropertyDetail({ property, similar = [], error, adminPreview = false, foreign, origin = '' }) {
   const router = useRouter();
 
   // Безопасный парсинг фото
@@ -358,7 +358,35 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
         <meta name="description" content={seoDesc} />
         <meta property="og:title" content={`${property.testproje || 'Proje Detayı'} | LansmanBul`} />
         <meta property="og:description" content={seoDesc} />
-        {galleryPhotos.length > 0 && <meta property="og:image" content={galleryPhotos[0]} />}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="LansmanBul" />
+        <meta name="twitter:card" content="summary_large_image" />
+        {origin && <meta property="og:url" content={`${origin}/properties/${property.id}`} />}
+        {origin && <link rel="canonical" href={`${origin}/properties/${property.id}`} />}
+        {/* Превью ссылки: фото проекта, а если фото нет — фирменная карточка с названием и районом */}
+        <meta property="og:image" content={galleryPhotos.length > 0 ? galleryPhotos[0] : `${origin}/api/og?${new URLSearchParams({ t: property.testproje || 'Proje', d: [property.mahalle && property.mahalle !== property.district ? property.mahalle : '', property.district, 'Ankara'].filter(Boolean).join(', '), s: property.konutcesit || '', r: property['card odalar'] || '' }).toString()}`} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Ana sayfa', item: origin ? `${origin}/` : undefined },
+                property.district && { '@type': 'ListItem', position: 2, name: property.district, item: origin ? `${origin}/?ilce=${encodeURIComponent(property.district)}` : undefined },
+                { '@type': 'ListItem', position: property.district ? 3 : 2, name: property.testproje || 'Proje' },
+              ].filter(Boolean),
+            },
+            {
+              '@type': 'Residence',
+              name: property.testproje || 'Proje',
+              description: seoDesc,
+              url: origin ? `${origin}/properties/${property.id}` : undefined,
+              address: { '@type': 'PostalAddress', addressLocality: property.district || undefined, addressRegion: 'Ankara', addressCountry: 'TR' },
+              ...(showMap && property.latitude && property.longitude ? { geo: { '@type': 'GeoCoordinates', latitude: Number(property.latitude), longitude: Number(property.longitude) } } : {}),
+              ...(galleryPhotos.length ? { image: galleryPhotos.slice(0, 3) } : {}),
+            },
+          ],
+        }) }} />
       </Head>
 
       <Header setFilters={() => {}} />
@@ -1066,7 +1094,8 @@ export async function getServerSideProps(context) {
       const { foreignFor } = await import('../../lib/projectsServer');
       foreign = await foreignFor(property);
     } catch { foreign = null; }
-    return { props: { property: toCardShape(property), similar, foreign, error: false, adminPreview } };
+    const { siteOrigin } = await import('../../lib/siteOrigin');
+    return { props: { property: toCardShape(property), similar, foreign, error: false, adminPreview, origin: siteOrigin(context.req) } };
   } catch (err) {
     console.error('Server side props error:', err);
     return { props: { property: null, error: true } };

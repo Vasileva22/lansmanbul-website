@@ -174,6 +174,7 @@ function ProjectForm({ id }) {
   const [msg, setMsg] = useState(null);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [taxNumber, setTaxNumber] = useState('');
 
   const apply = useCallback((json) => {
     const f = toForm(json.project);
@@ -423,6 +424,13 @@ function ProjectForm({ id }) {
                 ) : (
                   <p style={{ fontSize: 14, color: C.muted, margin: 0 }}>Her şey hazır. Ekibimiz bilgileri kontrol edip projeyi yayına alacak (genellikle 1 iş günü).</p>
                 )}
+                {loaded?.needsTax && (
+                  <div style={{ marginTop: 14 }}>
+                    <Field label="Firma vergi numarası *" error={err('tax_number')} hint="Yalnızca ilk gönderimde bir kez istenir. Sitede gösterilmez; firmanızı doğrulayıp projeye «Onaylı» rozeti vermek için kullanılır.">
+                      <input inputMode="numeric" value={taxNumber} onChange={(e) => { setTaxNumber(e.target.value.replace(/\D/g, '').slice(0, 11)); setErrors((x) => ({ ...x, tax_number: undefined })); }} placeholder="10 haneli vergi no / şahıs firması: TC kimlik no" style={inputStyle} />
+                    </Field>
+                  </div>
+                )}
               </div>
             )}
           </>
@@ -434,7 +442,7 @@ function ProjectForm({ id }) {
         {idx > 0 && <button type="button" onClick={() => goTo(STEPS[idx - 1].key)} style={ghostBtn}>← Geri</button>}
         {!isLast && <button type="button" disabled={saving} onClick={() => goTo(STEPS[idx + 1].key)} style={primaryBtn(saving)}>{saving ? 'Kaydediliyor…' : 'Kaydet ve devam →'}</button>}
         {isLast && canSubmit && (
-          <button type="button" disabled={saving || missing.length > 0 && dirtyKeys.length === 0} onClick={() => save({ action: 'submit' })} style={primaryBtn(saving || (missing.length > 0 && dirtyKeys.length === 0))}>
+          <button type="button" disabled={saving || missing.length > 0 && dirtyKeys.length === 0} onClick={() => save(loaded?.needsTax ? { action: 'submit', tax_number: taxNumber } : { action: 'submit' })} style={primaryBtn(saving || (missing.length > 0 && dirtyKeys.length === 0))}>
             {saving ? 'Gönderiliyor…' : 'İncelemeye gönder'}
           </button>
         )}
