@@ -5,7 +5,7 @@ import { getBrowserSupabase } from '../../lib/supabaseBrowser';
 
 export default function DeveloperSignup() {
   const claimId = (() => { const n = Number(typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('proje') : ''); return Number.isInteger(n) && n > 0 ? n : null; })();
-  const [f, setF] = useState({ company_name: '', tax_number: '', contact_name: '', contact_title: '', phone: '', email: '', password: '', kvkk: false, terms: false });
+  const [f, setF] = useState({ company_name: '', contact_name: '', contact_title: '', phone: '', email: '', password: '', kvkk: false, terms: false });
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
@@ -16,7 +16,6 @@ export default function DeveloperSignup() {
   function validate() {
     const e = {};
     if (!f.company_name.trim()) e.company_name = 'Zorunlu alan';
-    if (!/^\d{10,11}$/.test(f.tax_number.replace(/\D/g, ''))) e.tax_number = '10 haneli vergi no (şahıs firması için 11 haneli TC kimlik no)';
     if (!f.contact_name.trim()) e.contact_name = 'Zorunlu alan';
     if (f.phone.replace(/\D/g, '').length < 10) e.phone = 'Geçerli bir telefon girin';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = 'Geçerli bir e-posta girin';
@@ -44,7 +43,6 @@ export default function DeveloperSignup() {
           data: {
             signup_type: 'developer',
             company_name: f.company_name.trim(),
-            tax_number: f.tax_number.replace(/\D/g, ''),
             contact_name: f.contact_name.trim(),
             contact_title: f.contact_title.trim(),
             phone: f.phone.trim(),
@@ -99,9 +97,6 @@ export default function DeveloperSignup() {
       <form onSubmit={submit} noValidate style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 16, padding: 20, display: 'grid', gap: 14 }}>
         <div style={{ fontSize: 13, fontWeight: 800, color: C.green }}>Firma bilgileri</div>
         <Field label="Firma adı *" error={errors.company_name}>{input('company_name', { autoComplete: 'organization' })}</Field>
-        <Field label="Vergi numarası *" error={errors.tax_number} hint="Sitede gösterilmez; yalnızca firmanızı doğrulamak için kullanılır.">
-          {input('tax_number', { inputMode: 'numeric', placeholder: '10 haneli vergi no' })}
-        </Field>
 
         <div style={{ fontSize: 13, fontWeight: 800, color: C.green, marginTop: 6 }}>Yetkili kişi</div>
         <Field label="Adınız soyadınız *" error={errors.contact_name}>{input('contact_name', { autoComplete: 'name' })}</Field>
