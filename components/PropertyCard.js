@@ -1,3 +1,4 @@
+import { isSoldLayout } from '../lib/filters';
 import { track } from '../lib/track';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -187,11 +188,20 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
   let cardArea = property?.['card-area'] || '';
   let cardPrice = formatPrice(property?.Fiyat, isProject);
 
+  // Проданные планировки («Tükendi») не дают цену; если продано всё — проект «Tükendi»
+  const forSaleLayouts = layouts.filter((l) => !isSoldLayout(l));
+  const soldOut = layouts.length > 0 && forSaleLayouts.length === 0;
+  const roomKey = (l) => String(l.rooms || '').replace(/[\r\n]+/g, ' ').trim().split(/[-–\s]/)[0].trim();
+  const soldRooms = Array.from(new Set(layouts.filter(isSoldLayout).map(roomKey)))
+    .filter((r) => r && !forSaleLayouts.some((l) => roomKey(l) === r));
+  const campaign = !isReference && property?.campaign ? property.campaign : null;
+
   if (isProject && layouts.length > 0) {
     const activeRoomFilter = selectedRooms.length === 1 ? selectedRooms[0] : null;
+    const baseLayouts = forSaleLayouts.length ? forSaleLayouts : layouts;
 
     if (activeRoomFilter) {
-      const matchedLayout = layouts.find(l => String(l.rooms).trim() === activeRoomFilter.trim());
+      const matchedLayout = baseLayouts.find(l => String(l.rooms).trim() === activeRoomFilter.trim());
       if (matchedLayout) {
         cardRooms = matchedLayout.rooms;
         cardArea = `${matchedLayout.area} m²'den`;
@@ -200,7 +210,7 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
     } else {
       // Собираем уникальные чистые типы комнат (1+1, 2+1...) через точку, как в прототипе
       const cleanRoomSet = new Set();
-      layouts.forEach(l => {
+      baseLayouts.forEach(l => {
         const raw = String(l.rooms || '').replace(/[\r\n]+/g, ' ').trim();
         const clean = raw.split(/[-–\s]/)[0].trim();
         if (clean) cleanRoomSet.add(clean);
@@ -211,15 +221,16 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
       }
 
       // Диапазон площадей
-      const areas = layouts.map(l => parseInt(String(l.area || '').replace(/\D/g, ''))).filter(Boolean);
+      const areas = baseLayouts.map(l => parseInt(String(l.area || '').replace(/\D/g, ''))).filter(Boolean);
       if (areas.length > 0) {
         const minArea = Math.min(...areas);
         const maxArea = Math.max(...areas);
         cardArea = minArea !== maxArea ? `${minArea}–${maxArea}` : `${minArea}`;
       }
 
-      const prices = layouts.map(l => parseInt(String(l.price).replace(/\D/g, ''))).filter(Boolean);
-      if (prices.length > 0) {
+      const prices = forSaleLayouts.map(l => parseInt(String(l.price).replace(/\D/g, ''))).filter(Boolean);
+      if (soldOut) cardPrice = '';
+      else if (prices.length > 0) {
         const minPrice = Math.min(...prices);
         cardPrice = formatPrice(minPrice, true);
       }
@@ -308,11 +319,13 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
     const rawRoom = String(u.rooms || '').replace(/[\r\n]+/g, ' ').trim();
     const roomType = rawRoom.split(/[-–\s]/)[0].trim() || rawRoom;
     const areaNum = parseInt(String(u.area || '').replace(/\D/g, '')) || 0;
-    const priceNum = parseInt(String(u.price || '').replace(/\D/g, '')) || 0;
+    const sold = isSoldLayout(u);
+    const priceNum = sold ? 0 : (parseInt(String(u.price || '').replace(/\D/g, '')) || 0);
 
     if (!listGroups[roomType]) {
-      listGroups[roomType] = { room: roomType, minArea: areaNum, maxArea: areaNum, minPrice: priceNum };
+      listGroups[roomType] = { room: roomType, minArea: areaNum, maxArea: areaNum, minPrice: priceNum, sold };
     } else {
+      listGroups[roomType].sold = listGroups[roomType].sold && sold; // тип продан, только если проданы все его варианты
       if (areaNum > 0) {
         if (listGroups[roomType].minArea === 0 || areaNum < listGroups[roomType].minArea) listGroups[roomType].minArea = areaNum;
         if (areaNum > listGroups[roomType].maxArea) listGroups[roomType].maxArea = areaNum;
@@ -476,9 +489,18 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
         )}
 
        {/* Бейдж статуса (Золотой для Devam ediyor / Изумрудный для Tamamlandı) */}
-        <span className={`bdg-pill ${isCompleted ? 'bdg-completed' : 'bdg-active'}`}>
-          {badgeLabel}
-        </span>
+        {soldOut ? (
+          <span className="bdg-pill" style={{ background: '#ffedd5', color: '#9a3412' }}>Tükendi</span>
+        ) : (
+          <span className={`bdg-pill ${isCompleted ? 'bdg-completed' : 'bdg-active'}`}>
+            {badgeLabel}
+          </span>
+        )}
+        {campaign && (
+          <span style={{ position: 'absolute', bottom: 10, right: 10, zIndex: 3, fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#9a3412', color: '#fff' }}>
+            Kampanya
+          </span>
+        )}
         {!isReference && (
           <span style={{ position: 'absolute', bottom: 10, left: 10, zIndex: 3, fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 999, background: '#04342C', color: '#E1F5EE' }}>
             ✓ Onaylı proje
@@ -553,9 +575,17 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
               {String(cardArea).replace(" m²'den", '')}{!String(cardArea).includes('m²') ? ' m²' : ''}
             </span>
           )}
-          {!isReference && (property?.Ilk_Pesinat || property?.Vade_Secenegi || property?.Kredi_Durumu) && (
+          {!isReference && selectedRooms.length !== 1 && !soldOut && soldRooms.map((r) => (
+            <span key={'sold-' + r} title={`${r} tükendi`} style={{ fontSize: 12, padding: '3px 8px', border: '1px solid #e2e8e6', borderRadius: 6, color: '#94a3b8', textDecoration: 'line-through' }}>{r}</span>
+          ))}
+          {!isReference && (property?.Ilk_Pesinat || property?.Vade_Secenegi || property?.Faizsiz || property?.Kredi_Durumu) && (
             <span style={{ fontSize: 12, padding: '3px 8px', borderRadius: 6, background: '#FAEEDA', color: '#633806' }}>
-              {[property.Ilk_Pesinat && `${property.Ilk_Pesinat} peşin`, property.Vade_Secenegi && property.Vade_Secenegi.replace(' Vade', ''), property.Kredi_Durumu].filter(Boolean).join(' · ').replace(/Ay/g, 'ay').replace(/Faiz/g, 'faiz')}
+              {[
+                property.Ilk_Pesinat && `${property.Ilk_Pesinat} peşin`,
+                property.Vade_Secenegi && [property.Vade_Secenegi.replace(' Vade', '').replace(/Ay/g, 'ay'), property.Faizsiz].filter(Boolean).join(' '),
+                !property.Vade_Secenegi && property.Faizsiz,
+                property.Kredi_Durumu,
+              ].filter(Boolean).join(' · ')}
             </span>
           )}
           {layouts && layouts.length >= 2 && (
@@ -583,7 +613,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
             <div className="lay-h">{isReference ? 'Planlar' : 'Planlar ve fiyatlar (başlangıç)'}</div>
             {listGroupArray.map((g, idx) => {
               const areaString = g.minArea > 0 ? (g.minArea === g.maxArea ? `${g.minArea} m²` : `${g.minArea}–${g.maxArea} m²`) : '';
-              const priceString = isReference ? 'Onay bekliyor' : (g.minPrice > 0 ? `${g.minPrice.toLocaleString('tr-TR')} TL` : 'Fiyat sorunuz');
+              const priceString = isReference ? 'Onay bekliyor' : g.sold ? 'Tükendi' : (g.minPrice > 0 ? `${g.minPrice.toLocaleString('tr-TR')} TL` : 'Fiyat sorunuz');
               const isMatched = selectedRooms.some(r => g.room.includes(r.replace(' ve üzeri', '').trim()));
               return (
                 <div key={idx} className={`tr ${isMatched ? 'on' : ''}`}>
@@ -597,11 +627,16 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
         )}
 
         {/* Цена или честная плашка */}
+        {campaign && !soldOut && (
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#9a3412', margin: '2px 0 0', lineHeight: 1.35 }}>
+            {campaign.text} <span style={{ fontWeight: 500, color: '#7c2d12' }}>· son gün {new Date(campaign.until + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}</span>
+          </div>
+        )}
         {isReference ? (
           <p style={refNoteStyle}>Fiyat bilgisi geliştiriciden onay bekliyor</p>
         ) : (
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, margin: '6px 0 8px' }}>
-            <span className="card-price-modern" style={{ margin: 0 }}>{cardPrice || 'Fiyat sorunuz'}</span>
+            <span className="card-price-modern" style={{ margin: 0, ...(soldOut ? { color: '#9a3412' } : {}) }}>{soldOut ? 'Tüm daireler satıldı' : (cardPrice || 'Fiyat sorunuz')}</span>
             {selectedRooms.length === 1 && <span style={{ fontSize: 12, color: '#0F6E56' }}>{selectedRooms[0]} için</span>}
           </div>
         )}

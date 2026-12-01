@@ -1,4 +1,4 @@
-import { hasFeature, FEATURE_RULES } from '../lib/filters';
+import { hasFeature, FEATURE_RULES, AMENITIES } from '../lib/filters';
 import { useEffect, useRef, useState, useMemo } from 'react';
 
 export default function SidebarFilters({
@@ -563,16 +563,8 @@ return (
             <summary>Site &amp; sosyal özellikler</summary>
             <div className="dl">
               {[
-                { id: 'Kapalı Otopark', label: 'Kapalı Otopark' },
-                { id: '24 Saat Güvenlik', label: '24 Saat Güvenlik' },
-                { id: 'Yüzme Havuzu', label: 'Yüzme Havuzu' },
-                { id: 'Çocuk Oyun Alanı', label: 'Çocuk Oyun Parkı' },
-                { id: 'Spor Salonu', label: 'Spor Salonu' },
-                { id: 'Sauna', label: 'Sauna & Hamam' },
-                { id: 'Jeneratör', label: 'Jeneratör' },
-                { id: 'Peyzaj', label: 'Peyzaj & Yürüyüş Alanı' },
+                ...AMENITIES.filter((x) => x.group !== 'daire').map((x) => ({ id: x.id, label: x.filterLabel || x.id })),
                 { id: 'Deprem', label: 'Deprem Yönetmeliğine Uygun' },
-                { id: 'Şarj İstasyonu', label: 'Araç Şarj İstasyonu' }
               ].map((item) => {
                 const isChecked = filters.activeFeatureFilters.includes(item.id);
                 const matchCount = featureCounts[item.id] || 0;
@@ -595,12 +587,7 @@ return (
           <details>
             <summary>Daire içi özellikler</summary>
             <div className="dl">
-              {[
-                { id: 'Yerden Isıtma', label: 'Yerden Isıtma' },
-                { id: 'Ankastre Mutfak', label: 'Ankastre Mutfak' },
-                { id: 'Manzara', label: 'Doğa / Şehir Manzarası' },
-                { id: 'Akıllı Ev', label: 'Akıllı Ev Sistemi' }
-              ].map((item) => {
+              {AMENITIES.filter((x) => x.group === 'daire').map((x) => ({ id: x.id, label: x.filterLabel || x.id })).map((item) => {
                 const isChecked = filters.activeFeatureFilters.includes(item.id);
                 const matchCount = featureCounts[item.id] || 0;
                 return (
