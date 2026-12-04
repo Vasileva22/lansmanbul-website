@@ -461,15 +461,16 @@ function ProjectForm({ id }) {
                     </div>
                     <button type="button" aria-label={`Tip ${i + 1} sil`} onClick={() => set('layouts', form.layouts.length > 1 ? form.layouts.filter((_, j) => j !== i) : [{ rooms: '', area: '', price: '', status: 'satista' }])} style={{ flexShrink: 0, width: 44, height: 36, border: `1px solid ${C.line}`, borderRadius: 10, background: '#fff', color: C.danger, fontSize: 18, cursor: 'pointer' }}>×</button>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8 }}>
-                    <Field label="Oda">
+                  {/* ПК: всё в одну строку; телефон: oda + m² в строку, цена — на всю ширину */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <div style={{ flex: '1 1 120px', minWidth: 0 }}><Field label="Oda">
                       <select value={l.rooms} onChange={(e) => upd('rooms', e.target.value)} style={inputStyle}>
                         <option value="">Seçin</option>
                         {ROOM_TYPES.map((r) => <option key={r} value={r}>{r}</option>)}
                       </select>
-                    </Field>
-                    <Field label="Brüt m²"><input inputMode="numeric" value={l.area} onChange={(e) => upd('area', e.target.value.replace(/\D/g, ''))} placeholder="110" style={inputStyle} /></Field>
-                    <Field label="Fiyat (TL, başlangıç)"><input inputMode="numeric" value={l.price} onChange={(e) => upd('price', fmtMoney(e.target.value))} placeholder="3.250.000" style={inputStyle} /></Field>
+                    </Field></div>
+                    <div style={{ flex: '1 1 120px', minWidth: 0 }}><Field label="Brüt m²"><input inputMode="numeric" value={l.area} onChange={(e) => upd('area', e.target.value.replace(/\D/g, ''))} placeholder="110" style={inputStyle} /></Field></div>
+                    <div style={{ flex: '2 1 200px', minWidth: 0 }}><Field label="Fiyat (TL, başlangıç)"><input inputMode="numeric" value={l.price} onChange={(e) => upd('price', fmtMoney(e.target.value))} placeholder="3.250.000" style={inputStyle} /></Field></div>
                   </div>
                   <Segmented label={`Tip ${i + 1} satış durumu`} value={sold ? 'tukendi' : 'satista'} onChange={(v) => upd('status', v)}
                     options={[{ value: 'satista', label: 'Satışta', color: '#085041' }, { value: 'tukendi', label: 'Tükendi', color: SOLD.fg }]} />
@@ -598,6 +599,9 @@ function ProjectForm({ id }) {
         {idx > 0 && <button type="button" onClick={() => goTo(STEPS[idx - 1].key)} style={ghostBtn}>← Geri</button>}
         <button type="button" onClick={() => setPreview(true)} style={ghostBtn}>Önizle</button>
         {!isLast && <button type="button" disabled={saving} onClick={() => goTo(STEPS[idx + 1].key)} style={primaryBtn(saving)}>{saving ? 'Kaydediliyor…' : 'Kaydet ve devam →'}</button>}
+        {isLast && canSubmit && dirtyKeys.length > 0 && (
+          <button type="button" disabled={saving} onClick={() => save()} style={ghostBtn}>Kaydet</button>
+        )}
         {isLast && canSubmit && (
           <button type="button" disabled={saving || missing.length > 0 && dirtyKeys.length === 0} onClick={() => save(loaded?.needsTax ? { action: 'submit', tax_number: taxNumber } : { action: 'submit' })} style={primaryBtn(saving || (missing.length > 0 && dirtyKeys.length === 0))}>
             {saving ? 'Gönderiliyor…' : 'İncelemeye gönder'}
