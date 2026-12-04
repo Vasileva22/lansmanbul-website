@@ -310,6 +310,11 @@ function ProjectForm({ id }) {
   async function save(extra = {}, keys = dirtyKeys) {
     const body = { ...extra };
     keys.forEach((k) => { body[k] = form[k]; });
+    // текст акции и дата окончания проверяются только вместе
+    if ('campaign_text' in body || 'campaign_until' in body) {
+      body.campaign_text = form.campaign_text;
+      body.campaign_until = form.campaign_until;
+    }
     if (!Object.keys(body).length) return true;
     setSaving(true);
     setMsg(null);
