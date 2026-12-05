@@ -1,14 +1,30 @@
-// «Yakın çevre»: ближайшие места из OpenStreetMap (Overpass) + реальное время пешком/на машине (openrouteservice).
+// «Yakın çevre»: ближайшие места из OpenStreetMap (через POI openrouteservice) + реальное время пешком/на машине (openrouteservice).
 // Правило: показываем только хорошее. Далёкое не показываем вовсе (никаких «далеко» на сайте).
 // Результат кэшируется в properties.nearby и пересчитывается, только если точка проекта сдвинулась.
 
 const ORS_ROOT = 'https://api.heigit.org/openrouteservice';
 const ORS_BASE = `${ORS_ROOT}/v2`;
 const UA = 'LansmanBul/1.0 (+https://www.lansmanbul.com; info@lansmanbul.com)';
-const OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-export const NEARBY_VERSION = 2;
+export const NEARBY_VERSION = 3;
 // Категории openpoiservice (OSM): школа, больница, парк, супермаркет, магазин у дома
-const POI_CATS = { 156: 'school', 206: 'hospital', 280: 'park', 518: 'market', 451: 'market' };
+const POI_CATS = { 156: 'school', 206: 'hospital', 280: 'park', 518: 'market', 451: 'market', 604: 'station' };
+
+// Станции метро и Ankaray (M1–M4, A1). «M» рисуем только для них; любая другая ж/д станция —
+// нейтрально «до станции» (так нельзя по ошибке назвать пригородный поезд метро).
+const METRO_NAMES = [
+  'kızılay', 'sıhhiye', 'ulus', 'kültür merkezi', 'akköprü', 'ivedik', 'yenimahalle', 'demetevler', 'hastane', 'macunköy', 'ostim', 'batıkent',
+  'necatibey', 'milli kütüphane', 'söğütözü', 'mta', 'odtü', 'bilkent', 'tarım bakanlığı', 'danıştay', 'beytepe', 'ümitköy', 'çayyolu', 'koru',
+  'batı merkez', 'mesa', 'botanik', 'istanbul yolu', 'eryaman 1-2', 'eryaman 5', 'devlet mahallesi', '1910 ankaragücü', 'harikalar diyarı', 'fatih', 'gop', 'törekent', 'osb',
+  'atatürk kültür merkezi', 'aski', 'dışkapı', 'meteoroloji', 'belediye', 'mecidiye', 'kuyubaşı', 'dutluk', 'şehitler', 'adliye',
+  'aşti', 'emek', 'bahçelievler', 'beşevler', 'maltepe', 'demirtepe', 'kolej', 'dikimevi', 'anadolu', 'mehmet akif ersoy',
+];
+const RAIL_HINT = /(gar[ıi]?\b|yht|tren|başkentray|tcdd|lojistik)/i;
+const norm = (x) => String(x || '').toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ').trim();
+function stationKind(name) {
+  const n = norm(name);
+  if (!n || RAIL_HINT.test(n)) return 'rail';
+  return METRO_NAMES.some((m) => n === m || n.startsWith(m + ' ') || n.includes(m + ' metro')) || /metro|ankaray/.test(n) ? 'metro' : 'rail';
+}
 
 // Пороги «хорошего»
 const METRO_WALK_MAX = 20; // минут пешком до станции
@@ -47,43 +63,7 @@ async function fetchJson(url, opts, ms) {
   }
 }
 
-function classify(tags) {
-  const st = tags.station || '';
-  if (tags.railway === 'station' || tags.public_transport === 'station') {
-    if (st === 'subway' || st === 'light_rail' || tags.subway === 'yes' || tags.light_rail === 'yes') return 'metro';
-    if (tags.train === 'yes' || st === 'train' || tags.railway === 'station') return 'rail';
-  }
-  if (tags.amenity === 'school') return 'school';
-  if (tags.amenity === 'hospital') return 'hospital';
-  if (tags.shop === 'supermarket' || tags.shop === 'convenience') return 'market';
-  if (tags.leisure === 'park') return 'park';
-  return null;
-}
-
-// Станции (метро/Ankaray/Başkentray) — из Overpass: только там видно, метро это или пригородный поезд
-async function overpassStations(p) {
-  const a = `(around:2200,${p.lat},${p.lng})`;
-  const q = `[out:json][timeout:10];(nwr${a}[railway=station][name];nwr${a}[public_transport=station][name];);out center tags;`;
-  const errs = [];
-  for (const url of OVERPASS) {
-    try {
-      const j = await fetchJson(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': UA, Accept: 'application/json' } }, 8000);
-      return (j.elements || [])
-        .map((e) => {
-          const lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
-          const type = classify(e.tags || {});
-          if ((type !== 'metro' && type !== 'rail') || !Number.isFinite(lat)) return null;
-          return { type, name: e.tags.name || '', lat, lng, d: haversine(p, { lat, lng }) };
-        })
-        .filter(Boolean);
-    } catch (e) {
-      errs.push(`${url.split('/')[2]}: ${e.cause?.code || e.message || e}`);
-    }
-  }
-  throw new Error('overpass: ' + errs.join(' | '));
-}
-
-// Школы, рынки, больницы, парки — из POI-сервиса openrouteservice (радиус до 2 км)
+// Станции, школы, рынки, больницы, парки — из POI-сервиса openrouteservice (OSM, радиус до 2 км)
 async function orsPlaces(p) {
   const key = process.env.ORS_API_KEY;
   if (!key) throw new Error('ORS_API_KEY missing');
@@ -111,13 +91,14 @@ async function orsPlaces(p) {
     .map((f) => {
       const [lng, lat] = f.geometry?.coordinates || [];
       const cid = Object.keys(f.properties?.category_ids || {})[0];
-      const type = POI_CATS[cid];
+      let type = POI_CATS[cid];
+      if (type === 'station') type = stationKind(f.properties?.osm_tags?.name);
       if (!type || !Number.isFinite(lat)) return null;
       const tags = f.properties?.osm_tags || {};
       return { type, name: tags.name || '', brand: tags.brand || '', lat, lng, d: f.properties?.distance ?? haversine(p, { lat, lng }) };
     })
     // Больница и парк без названия — скорее всего мусор в данных
-    .filter((x) => x && (x.name || (x.type !== 'hospital' && x.type !== 'park')));
+    .filter((x) => x && (x.name || !['hospital', 'park', 'metro', 'rail'].includes(x.type)));
 }
 
 async function matrix(profile, origin, dests) {
@@ -136,10 +117,7 @@ async function matrix(profile, origin, dests) {
 
 // Главная функция: точка → { hero, rows, landmarks }
 export async function computeNearby(point) {
-  const [st, po] = await Promise.allSettled([overpassStations(point), orsPlaces(point)]);
-  if (po.status === 'rejected') throw po.reason; // без основных мест блок не строим
-  if (st.status === 'rejected') console.error('[nearby] stations', st.reason?.message || st.reason);
-  const places = [...(st.status === 'fulfilled' ? st.value : []), ...po.value];
+  const places = await orsPlaces(point);
 
   // До 3 ближайших (по прямой) кандидатов на тип — время считаем только для них
   const byType = {};
@@ -181,8 +159,6 @@ export async function computeNearby(point) {
     hero,
     rows: rows.slice(0, hero ? 4 : 5),
     landmarks: lm,
-    // Станции не удалось получить — пересчитаем позже
-    partial: st.status === 'rejected',
   };
 }
 
