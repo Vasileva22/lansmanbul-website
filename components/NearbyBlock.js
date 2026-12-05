@@ -72,7 +72,7 @@ export default function NearbyBlock({ nearby }) {
               {landmarks.map((l, i) => (
                 <span key={l.id}>
                   {i > 0 && ' · '}
-                  <bdi>{l.name} <b>~{t('nearby.minutesShort', { n: l.drive })}</b></bdi>
+                  <bdi dir={rtl ? 'rtl' : 'ltr'}>{l.name} <b>~{t('nearby.minutesShort', { n: l.drive })}</b></bdi>
                 </span>
               ))}
             </span>
