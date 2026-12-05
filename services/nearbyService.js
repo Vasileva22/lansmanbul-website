@@ -87,8 +87,8 @@ async function orsPlaces(p) {
     filters: { category_ids: Object.keys(POI_CATS).map(Number) },
     limit: 500,
   };
-  // Новый адрес api.heigit.org ещё не у всех сервисов; прежний api.openrouteservice.org — запасной
-  const urls = [`${ORS_ROOT}/pois`, 'https://api.heigit.org/pois', 'https://api.openrouteservice.org/pois'];
+  // Адрес POI после переезда HeiGIT (старый api.openrouteservice.org выключен в сентябре 2026)
+  const urls = ['https://api.heigit.org/openpoiservice/v0/pois'];
   let j = null;
   const errs = [];
   for (const url of urls) {
