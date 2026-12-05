@@ -63,7 +63,10 @@ function ForeignBuyerBlock({ foreign, isReference, district }) {
   else citText = t('foreign.noPrice');
   return (
     <div className="bg-white rounded-2xl border border-slate-100 p-5 md:p-6 shadow-sm">
-      <h2 className="text-lg font-extrabold text-slate-900 mb-2">{t('foreign.title')}</h2>
+      <div className="flex items-baseline justify-between gap-3 flex-wrap mb-2">
+        <h2 className="text-lg font-extrabold text-slate-900" style={{ margin: 0 }}>{t('foreign.title')}</h2>
+        <Link href="/yabanci-alicilar" className="text-sm font-bold" style={{ color: '#0F6E56' }}>{t('foreign.guideLink')}</Link>
+      </div>
       <Row ok={!isReference && residence === true} title={t('foreign.residence')} text={resText} />
       <Row ok={!isReference && citizenship === true} title={t('foreign.citizenship')} text={citText} />
       <p className="text-[11.5px] text-slate-400 leading-relaxed mt-2 border-t border-slate-100 pt-3">

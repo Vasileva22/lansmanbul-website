@@ -115,8 +115,8 @@ export default function Header({ setFilters }) {
               )}
             </div>
             
-            <Link href="/#about-us-container" className="nav-item new-sapkahakkmzda">
-              {t('nav.about')}
+            <Link href="/nasil-calisir" className="nav-item new-sapkahakkmzda">
+              {t('nav.howItWorks')}
             </Link>
 
            {/* КНОПКА PROJE EKLE В МЕНЮ (Премиальная золотая пилюля) */}
@@ -263,11 +263,11 @@ export default function Header({ setFilters }) {
           </div>
           
           <Link 
-            href="/#about-us-container" 
+            href="/nasil-calisir" 
             className="mobile-nav-item new-sapkahakkmzda"
             onClick={() => setIsMobileMenuOpen(false)}
           >
-            {t('nav.about')}
+            {t('nav.howItWorks')}
           </Link>
 
           <Link href="/gelistirici" className="mobile-nav-item" onClick={() => setIsMobileMenuOpen(false)}>
