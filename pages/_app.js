@@ -2,11 +2,27 @@ import { useEffect } from 'react';
 import '../styles/globals.css';
 import { installWhatsAppTracking } from '../lib/track';
 import CookieConsent from '../components/CookieConsent';
+import Head from 'next/head';
+import { useRouter } from 'next/router';
+import { LOCALES, DEFAULT_LOCALE } from '../lib/i18n';
+
+// Адрес сайта для ссылок на языковые версии (для Google)
+const SITE = 'https://www.lansmanbul.com';
 
 export default function App({ Component, pageProps }) {
   useEffect(() => { installWhatsAppTracking(); }, []);
+  const { asPath } = useRouter();
+  const path = (asPath || '/').split(/[?#]/)[0];
+  const href = (loc) => `${SITE}${loc === DEFAULT_LOCALE ? '' : `/${loc}`}${path === '/' && loc !== DEFAULT_LOCALE ? '' : path}`;
+  const isPrivate = path.startsWith('/admin') || path.startsWith('/gelistirici');
   return (
     <>
+      {!isPrivate && (
+        <Head>
+          {LOCALES.map((loc) => <link key={loc} rel="alternate" hrefLang={loc} href={href(loc)} />)}
+          <link rel="alternate" hrefLang="x-default" href={href(DEFAULT_LOCALE)} />
+        </Head>
+      )}
       <Component {...pageProps} />
       <CookieConsent />
     </>

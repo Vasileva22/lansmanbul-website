@@ -1,9 +1,14 @@
 import Link from 'next/link';
 import LegalPage, { H2, UL } from '../components/LegalPage';
+import { useT } from '../lib/i18n';
+import * as L from '../content/legal/gizlilik';
 
 export default function GizlilikPolitikasi() {
+  const { locale } = useT();
+  const tx = L[locale];
+  if (tx) { const Body = tx.Body; return <LegalPage title={tx.title} description={tx.description} updated="2026-11-27"><Body /></LegalPage>; }
   return (
-    <LegalPage title="Gizlilik Politikası" description="lansmanbul.com Gizlilik Politikası" updated="27 Kasım 2026">
+    <LegalPage title="Gizlilik Politikası" description="lansmanbul.com Gizlilik Politikası" updated="2026-11-27">
       <p>LANSMANBUL, alıcının yanında duran bir bilgi platformudur. Gizlilik yaklaşımımızı kısaca şöyle özetleyebiliriz:</p>
 
       <H2>Ziyaretçiler için</H2>

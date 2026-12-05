@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useT } from '../lib/i18n';
 import { getConsent, setConsent, loadAnalytics, disableAnalytics } from '../lib/analytics';
 
 // Согласие на cookie на всех страницах. Аналитика — только после «Kabul et».
@@ -9,6 +10,7 @@ import { getConsent, setConsent, loadAnalytics, disableAnalytics } from '../lib/
 // (отказаться так же легко, как согласиться). На ПК — в углу, ничего не закрывает.
 export default function CookieConsent() {
   const [show, setShow] = useState(false);
+  const { t } = useT();
   const { pathname } = useRouter();
   const isAdmin = pathname.startsWith('/admin');
 
@@ -35,15 +37,15 @@ export default function CookieConsent() {
   const reject = () => { setConsent('rejected'); disableAnalytics(); setShow(false); };
 
   return (
-    <div className="lb-consent" role="dialog" aria-label="Çerez tercihleri">
-      <div className="lb-consent-title">Çerezler</div>
+    <div className="lb-consent" role="dialog" aria-label={t('cookie.aria')}>
+      <div className="lb-consent-title">{t('cookie.title')}</div>
       <p className="lb-consent-text">
-        Ziyaret istatistikleri için Google Analytics&apos;i yalnızca izninizle kullanırız. Reklam çerezi yok.{' '}
-        <Link href="/cerez-politikasi">Çerez Politikası</Link>
+        {t('cookie.text')}{' '}
+        <Link href="/cerez-politikasi">{t('cookie.policy')}</Link>
       </p>
       <div className="lb-consent-buttons">
-        <button type="button" className="lb-consent-btn lb-consent-reject" onClick={reject}>Reddet</button>
-        <button type="button" className="lb-consent-btn lb-consent-accept" onClick={accept}>Kabul et</button>
+        <button type="button" className="lb-consent-btn lb-consent-reject" onClick={reject}>{t('cookie.reject')}</button>
+        <button type="button" className="lb-consent-btn lb-consent-accept" onClick={accept}>{t('cookie.accept')}</button>
       </div>
       <style jsx>{`
         .lb-consent {
@@ -63,7 +65,7 @@ export default function CookieConsent() {
           animation: lb-consent-in 0.3s ease-out;
         }
         @media (min-width: 768px) {
-          .lb-consent { right: auto; left: 20px; bottom: 20px; width: 380px; }
+          .lb-consent { inset-inline-end: auto; inset-inline-start: 20px; bottom: 20px; width: 380px; }
         }
         .lb-consent-title { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
         .lb-consent-text { font-size: 13px; line-height: 1.5; color: #334155; margin: 0 0 12px; }
