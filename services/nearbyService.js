@@ -5,7 +5,7 @@
 const ORS_ROOT = 'https://api.heigit.org/openrouteservice';
 const ORS_BASE = `${ORS_ROOT}/v2`;
 const UA = 'LansmanBul/1.0 (+https://www.lansmanbul.com; info@lansmanbul.com)';
-export const NEARBY_VERSION = 4;
+export const NEARBY_VERSION = 5;
 // Категории openpoiservice (OSM): школа, больница, парк, супермаркет, магазин у дома
 const POI_CATS = { 156: 'school', 206: 'hospital', 280: 'park', 518: 'market', 451: 'market' };
 
@@ -23,7 +23,9 @@ const norm = (x) => String(x || '').toLocaleLowerCase('tr-TR').replace(/\s+/g, '
 function stationKind(name) {
   const n = norm(name);
   if (!n || RAIL_HINT.test(n)) return 'rail';
-  return METRO_NAMES.some((m) => n === m || n.startsWith(m + ' ') || n.includes(m + ' metro')) || /metro|ankaray/.test(n) ? 'metro' : 'rail';
+  // Только точное название станции (допускаем приписки «metro», «istasyonu», «ankaray»): «Batıkent Hareket Noktası» — автобус, не метро
+  const core = n.replace(/\b(metro|ankaray)\b/g, '').replace(/\b(istasyonu|istasyon)\b/g, '').replace(/[()\-–]+$/g, '').replace(/\s+/g, ' ').trim();
+  return METRO_NAMES.includes(core) ? 'metro' : 'rail';
 }
 
 // Пороги «хорошего»
@@ -106,9 +108,12 @@ async function orsStations(p) {
   const seen = new Map();
   for (const x of res) {
     if (x.status !== 'fulfilled') continue;
+    const catId = STATION_CATS[res.indexOf(x)];
     for (const f of x.value) {
       const pl = toPlace(p, f, 'station');
       if (!pl || !pl.name) continue;
+      // public_transport=station (610) бывает и автовокзалом — берём оттуда только точные станции метро
+      if (catId === 610 && pl.type !== 'metro') continue;
       const k = norm(pl.name);
       if (!seen.has(k) || seen.get(k).d > pl.d) seen.set(k, pl);
     }
