@@ -3565,3 +3565,15 @@ html[dir="rtl"] body * {
 @media (max-width: 900px) {
     .header-lang { margin-inline-end: 0 !important; } /* язык виден сразу — иностранцу не нужно искать его в меню */
 }
+
+/* Узкие телефоны (≤400px): шапка с переключателем языка помещается в одну строку, меню не уезжает за край */
+@media (max-width: 400px) {
+  .header-container { padding: 10px 12px !important; gap: 6px !important; }
+  .header-contact { gap: 6px !important; }
+  .logo-icon-box { display: none !important; }
+  .logo-text { font-size: 17px !important; letter-spacing: 0 !important; }
+  .header-favorites-link { margin-right: 0 !important; margin-inline-end: 0 !important; width: 34px !important; height: 34px !important; }
+  .header-lang { margin-inline-end: 0 !important; }
+  .contact-whatsapp.header-wa-pill { width: 34px !important; height: 34px !important; }
+  .mobile-burger-btn { width: 34px !important; height: 34px !important; margin: 0 !important; }
+}
