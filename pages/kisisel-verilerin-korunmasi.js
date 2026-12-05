@@ -1,12 +1,17 @@
 import Link from 'next/link';
 import LegalPage, { H2, UL } from '../components/LegalPage';
+import { useT } from '../lib/i18n';
+import * as L from '../content/legal/kvkk';
 
 export default function KisiselVerilerinKorunmasi() {
+  const { locale } = useT();
+  const tx = L[locale];
+  if (tx) { const Body = tx.Body; return <LegalPage title={tx.title} description={tx.description} updated="2026-11-27"><Body /></LegalPage>; }
   return (
     <LegalPage
       title="Kişisel Verilerin Korunması Aydınlatma Metni"
       description="lansmanbul.com KVKK Aydınlatma Metni"
-      updated="27 Kasım 2026"
+      updated="2026-11-27"
     >
       <p>
         Bu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (“Kanun”) 10. maddesi uyarınca, www.lansmanbul.com

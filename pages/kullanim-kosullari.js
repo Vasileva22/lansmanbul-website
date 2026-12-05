@@ -1,25 +1,13 @@
-import Head from 'next/head';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
+import { useT } from '../lib/i18n';
+import LegalPage from '../components/LegalPage';
+import * as L from '../content/legal/kullanim';
 
-export default function KullanımKosullari() {
+export default function KullanimKosullari() {
+  const { locale } = useT();
+  const tx = L[locale];
+  if (tx) { const Body = tx.Body; return <LegalPage title={tx.title} description={tx.description} updated="2026-11-27"><Body /></LegalPage>; }
   return (
-    <>
-      <Head>
-        <title>Kullanım Koşulları | lansmanbul.com</title>
-        <meta name="description" content="lansmanbul.com Kullanım Koşulları" />
-      </Head>
-
-      <Header setFilters={() => {}} />
-
-      <main className="bg-slate-50 min-h-screen pt-6 md:pt-10 pb-16 text-slate-800 antialiased">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8 md:p-12">
-            <h1 className="text-2xl md:text-3xl font-black text-slate-900 border-b border-slate-100 pb-4 mb-8 uppercase tracking-wide">
-              Kullanım Koşulları
-            </h1>
-            
-            <div className="space-y-6 text-sm md:text-base leading-relaxed text-slate-600">
+    <LegalPage title="Kullanım Koşulları" description="lansmanbul.com Kullanım Koşulları" updated="2026-11-27">
               <p>
                 www.lansmanbul.com alan adlı internet sitesini kullanmak için lütfen aşağıda yazılı koşulları okuyunuz. www.lansmanbul.com internet sitesini ziyaret ederek (bundan böyle “Portal” olarak anılacaktır) ve/veya “Kullanıcı” olarak, işbu “Kullanım Koşulları”nı okuduğunuzu, içeriğini tamamen anladığınızı, “Kullanım Koşulları”nda belirtilen ve “Portal”da bulunan ve zaman içinde yer alacak tüm hususları kayıtsız ve şartsız olarak kabul ettiğinizi, “Portal”da belirtilen tüm hususlarla ilgili olarak herhangi bir itiraz ve defi ileri sürmeyeceğinizi kabul, beyan ve taahhüt ediyorsunuz. Bu koşulları kabul etmediğiniz takdirde, lütfen "Portal"ı kullanmaktan vazgeçiniz.
               </p>
@@ -112,12 +100,6 @@ export default function KullanımKosullari() {
               <p>
                 İşbu "Kullanım Koşulları" "LANSMANBUL" tarafından “Portal”da yayınlandığı tarihte yürürlüğe girer. "Kullanıcı"lar işbu ”Kullanım Koşulları”nı “Portal”ı kullanmakla kabul etmiş olmaktadır.
               </p>
-            </div>
-          </div>
-        </div>
-      </main>
-
-      <Footer setFilters={() => {}} />
-    </>
+    </LegalPage>
   );
 }
