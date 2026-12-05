@@ -5,7 +5,7 @@
 const ORS_ROOT = 'https://api.heigit.org/openrouteservice';
 const ORS_BASE = `${ORS_ROOT}/v2`;
 const UA = 'LansmanBul/1.0 (+https://www.lansmanbul.com; info@lansmanbul.com)';
-export const NEARBY_VERSION = 3;
+export const NEARBY_VERSION = 4;
 // Категории openpoiservice (OSM): школа, больница, парк, супермаркет, магазин у дома
 const POI_CATS = { 156: 'school', 206: 'hospital', 280: 'park', 518: 'market', 451: 'market' };
 
@@ -84,7 +84,8 @@ function toPlace(p, f, forcedType) {
   let type = forcedType || POI_CATS[Object.keys(f.properties?.category_ids || {})[0]];
   if (type === 'station') type = stationKind(tags.name);
   if (!type || !Number.isFinite(lat)) return null;
-  return { type, name: tags.name || '', brand: tags.brand || '', lat, lng, d: f.properties?.distance ?? haversine(p, { lat, lng }) };
+  const cid = Number(Object.keys(f.properties?.category_ids || {})[0]);
+  return { type, cid, name: tags.name || '', brand: tags.brand || '', lat, lng, d: f.properties?.distance ?? haversine(p, { lat, lng }) };
 }
 
 // Школы, рынки, больницы, парки — из POI-сервиса openrouteservice (OSM, радиус 2 км)
@@ -99,16 +100,20 @@ async function orsPlaces(p) {
 // Пробуем по очереди; не вышло — блок строится без плашки метро (это не ошибка для покупателя).
 const STATION_CATS = [604, 610, 597];
 async function orsStations(p) {
-  const errs = [];
-  for (const id of STATION_CATS) {
-    try {
-      const feats = await poiRequest(p, [id], 2000);
-      return feats.map((f) => toPlace(p, f, 'station')).filter((x) => x && x.name);
-    } catch (e) {
-      errs.push(`${id}: ${String(e.message || e).slice(0, 80)}`);
+  // Станция может быть отмечена в OSM по-разному — собираем все виды и убираем дубли по названию
+  const res = await Promise.allSettled(STATION_CATS.map((id) => poiRequest(p, [id], 2000)));
+  if (res.every((x) => x.status === 'rejected')) throw new Error('stations: ' + res.map((x) => String(x.reason?.message || x.reason).slice(0, 60)).join(' | '));
+  const seen = new Map();
+  for (const x of res) {
+    if (x.status !== 'fulfilled') continue;
+    for (const f of x.value) {
+      const pl = toPlace(p, f, 'station');
+      if (!pl || !pl.name) continue;
+      const k = norm(pl.name);
+      if (!seen.has(k) || seen.get(k).d > pl.d) seen.set(k, pl);
     }
   }
-  throw new Error('stations: ' + errs.join(' | '));
+  return [...seen.values()];
 }
 
 async function matrix(profile, origin, dests) {
@@ -136,7 +141,8 @@ export async function computeNearby(point) {
   const byType = {};
   for (const pl of places.sort((x, y) => x.d - y.d)) {
     (byType[pl.type] ||= []);
-    if (byType[pl.type].length < 3 && !byType[pl.type].some((o) => o.name && o.name === pl.name)) byType[pl.type].push(pl);
+    const cap = pl.type === 'market' ? 5 : 3;
+    if (byType[pl.type].length < cap && !byType[pl.type].some((o) => o.name && o.name === pl.name)) byType[pl.type].push(pl);
   }
   const cands = Object.values(byType).flat();
   const walk = await matrix('foot-walking', point, cands);
@@ -147,7 +153,7 @@ export async function computeNearby(point) {
   const drive = await matrix('driving-car', point, [...needDrive, ...LANDMARKS]);
   needDrive.forEach((c, i) => (c.drive = drive[i]));
   const lm = LANDMARKS.map((l, i) => ({ id: l.id, name: l.name, drive: drive[needDrive.length + i], max: l.max }))
-    .filter((l) => l.drive != null && l.drive <= l.max)
+    .filter((l) => l.drive != null && l.drive >= 5 && l.drive <= l.max)
     .map(({ id, name, drive: dr }) => ({ id, name, drive: dr }));
 
   const best = (type, pick) => (byType[type] || []).filter(pick).sort((x, y) => (x.walk ?? x.drive * 10) - (y.walk ?? y.drive * 10))[0];
@@ -158,7 +164,9 @@ export async function computeNearby(point) {
 
   const rows = [];
   for (const type of NEARBY_ORDER) {
-    const c = best(type, (x) => (x.walk != null && x.walk <= WALK_MAX) || (x.drive != null && x.drive <= DRIVE_MAX));
+    const ok = (x) => (x.walk != null && x.walk <= WALK_MAX) || (x.drive != null && x.drive <= DRIVE_MAX);
+    // Рынок: настоящий супермаркет важнее киоска/büfe, если до него тоже недалеко
+    const c = (type === 'market' && best(type, (x) => x.cid === 518 && ok(x))) || best(type, ok);
     if (!c) continue;
     const mode = c.walk != null && c.walk <= WALK_MAX ? 'walk' : 'car';
     rows.push({ type, name: c.name || c.brand || '', mode, min: mode === 'walk' ? c.walk : c.drive });
