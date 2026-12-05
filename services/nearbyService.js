@@ -2,9 +2,13 @@
 // Правило: показываем только хорошее. Далёкое не показываем вовсе (никаких «далеко» на сайте).
 // Результат кэшируется в properties.nearby и пересчитывается, только если точка проекта сдвинулась.
 
-const ORS_BASE = 'https://api.heigit.org/openrouteservice/v2';
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-export const NEARBY_VERSION = 1;
+const ORS_ROOT = 'https://api.heigit.org/openrouteservice';
+const ORS_BASE = `${ORS_ROOT}/v2`;
+const UA = 'LansmanBul/1.0 (+https://www.lansmanbul.com; info@lansmanbul.com)';
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+export const NEARBY_VERSION = 2;
+// Категории openpoiservice (OSM): школа, больница, парк, супермаркет, магазин у дома
+const POI_CATS = { 156: 'school', 206: 'hospital', 280: 'park', 518: 'market', 451: 'market' };
 
 // Пороги «хорошего»
 const METRO_WALK_MAX = 20; // минут пешком до станции
@@ -50,34 +54,52 @@ function classify(tags) {
   return null;
 }
 
-async function overpassPlaces(p) {
-  const a = (r) => `(around:${r},${p.lat},${p.lng})`;
-  const q = `[out:json][timeout:12];(
-nwr${a(2200)}[railway=station][name];
-nwr${a(2200)}[public_transport=station][name];
-nwr${a(2500)}[amenity=school][name];
-nwr${a(2000)}[shop~"^(supermarket|convenience)$"];
-nwr${a(7000)}[amenity=hospital][name];
-nwr${a(2000)}[leisure=park][name];
-);out center tags;`;
-  let lastErr;
+// Станции (метро/Ankaray/Başkentray) — из Overpass: только там видно, метро это или пригородный поезд
+async function overpassStations(p) {
+  const a = `(around:2200,${p.lat},${p.lng})`;
+  const q = `[out:json][timeout:10];(nwr${a}[railway=station][name];nwr${a}[public_transport=station][name];);out center tags;`;
+  const errs = [];
   for (const url of OVERPASS) {
     try {
-      const j = await fetchJson(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 9000);
+      const j = await fetchJson(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': UA, Accept: 'application/json' } }, 8000);
       return (j.elements || [])
         .map((e) => {
           const lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
           const type = classify(e.tags || {});
-          if (!type || !Number.isFinite(lat)) return null;
-          // Больница: только настоящие больницы (не поликлиники/частные кабинеты без названия)
-          return { type, name: e.tags.name || e.tags['name:tr'] || '', brand: e.tags.brand || '', lat, lng, d: haversine(p, { lat, lng }) };
+          if ((type !== 'metro' && type !== 'rail') || !Number.isFinite(lat)) return null;
+          return { type, name: e.tags.name || '', lat, lng, d: haversine(p, { lat, lng }) };
         })
         .filter(Boolean);
     } catch (e) {
-      lastErr = e;
+      errs.push(e.message || String(e));
     }
   }
-  throw lastErr || new Error('overpass failed');
+  throw new Error('overpass: ' + errs.join(' | '));
+}
+
+// Школы, рынки, больницы, парки — из POI-сервиса openrouteservice (радиус до 2 км)
+async function orsPlaces(p) {
+  const key = process.env.ORS_API_KEY;
+  if (!key) throw new Error('ORS_API_KEY missing');
+  const body = {
+    request: 'pois',
+    geometry: { geojson: { type: 'Point', coordinates: [p.lng, p.lat] }, buffer: 2000 },
+    filters: { category_ids: Object.keys(POI_CATS).map(Number) },
+    limit: 500,
+  };
+  const j = await fetchJson(`${ORS_ROOT}/pois`, { method: 'POST', body: JSON.stringify(body), headers: { Authorization: key, 'Content-Type': 'application/json', 'User-Agent': UA } }, 9000);
+  const feats = j.features || (Array.isArray(j) ? j.flatMap((x) => x.features || []) : []);
+  return feats
+    .map((f) => {
+      const [lng, lat] = f.geometry?.coordinates || [];
+      const cid = Object.keys(f.properties?.category_ids || {})[0];
+      const type = POI_CATS[cid];
+      if (!type || !Number.isFinite(lat)) return null;
+      const tags = f.properties?.osm_tags || {};
+      return { type, name: tags.name || '', brand: tags.brand || '', lat, lng, d: f.properties?.distance ?? haversine(p, { lat, lng }) };
+    })
+    // Больница и парк без названия — скорее всего мусор в данных
+    .filter((x) => x && (x.name || (x.type !== 'hospital' && x.type !== 'park')));
 }
 
 async function matrix(profile, origin, dests) {
@@ -96,7 +118,10 @@ async function matrix(profile, origin, dests) {
 
 // Главная функция: точка → { hero, rows, landmarks }
 export async function computeNearby(point) {
-  const places = await overpassPlaces(point);
+  const [st, po] = await Promise.allSettled([overpassStations(point), orsPlaces(point)]);
+  if (po.status === 'rejected') throw po.reason; // без основных мест блок не строим
+  if (st.status === 'rejected') console.error('[nearby] stations', st.reason?.message || st.reason);
+  const places = [...(st.status === 'fulfilled' ? st.value : []), ...po.value];
 
   // До 3 ближайших (по прямой) кандидатов на тип — время считаем только для них
   const byType = {};
@@ -138,10 +163,15 @@ export async function computeNearby(point) {
     hero,
     rows: rows.slice(0, hero ? 4 : 5),
     landmarks: lm,
+    // Станции не удалось получить — пересчитаем позже
+    partial: st.status === 'rejected',
   };
 }
 
 // Нужно ли пересчитать сохранённый результат
 export function nearbyIsFresh(nearby, lat, lng) {
-  return !!nearby && nearby.v === NEARBY_VERSION && Math.abs(nearby.lat - lat) < 1e-6 && Math.abs(nearby.lng - lng) < 1e-6;
+  if (!nearby || nearby.v !== NEARBY_VERSION || Math.abs(nearby.lat - lat) > 1e-6 || Math.abs(nearby.lng - lng) > 1e-6) return false;
+  // Неполный результат (не было станций) живёт сутки, потом пробуем снова
+  if (nearby.partial && Date.now() - Date.parse(nearby.at) > 24 * 3600 * 1000) return false;
+  return true;
 }
