@@ -4,6 +4,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { toCardShape } from '../../lib/projects';
+import { isSoldLayout } from '../../lib/filters';
 import { LISTING_STATUSES } from '../../lib/adminFields';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
@@ -561,7 +562,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                   <div className="space-y-3">
                     {layouts.map((layout, idx) => {
                       const isExpanded = activeAccordion === String(layout.rooms).trim();
-                      const isSold = layout.status === 'sold';
+                      const isSold = isSoldLayout(layout);
                       const planImage = layout.plan_image;
 
                       return (
@@ -585,7 +586,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
                             {!isReference && (<div className="flex items-center gap-4">
                               <span className={`text-sm font-black ${isSold ? 'text-red-500' : 'text-[#0F6E56]'}`}>
-                                {isSold ? 'Satıldı' : formatPrice(layout.price, true)}
+                                {isSold ? 'Tükendi' : formatPrice(layout.price, true)}
                               </span>
                               {!isSold && (
                                 <svg 
@@ -818,35 +819,48 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                 <>
                 <div>
                   <span className="text-xs text-gray-400 font-bold uppercase tracking-wider">Başlangıç Fiyatı</span>
-                  <div className="text-3xl font-black text-[#0F6E56] mt-1">
-                    {formatPrice(property.Fiyat)}
+                  <div className="text-3xl font-black mt-1" style={{ color: property.sold_out ? '#9a3412' : '#0F6E56' }}>
+                    {property.sold_out ? 'Tüm daireler satıldı' : formatPrice(property.Fiyat)}
                   </div>
                 </div>
 
-                {/* Финансовый блок */}
-                <div id="block-finance" className="space-y-3 border-t border-b border-gray-100 py-4">
-                  <div className="flex justify-between text-sm items-center">
-                    <span className="text-gray-500 font-medium mr-2">İlk Peşinat</span>
-                    <span className="text-slate-900 font-bold">
-                      {property.Ilk_Pesinat || property.pesinat || 'Esnek Plan'}
-                    </span>
+                {/* Акция застройщика: только до даты окончания */}
+                {property.campaign && !property.sold_out && (
+                  <div style={{ background: '#fff4ec', border: '1px solid #fed7aa', borderRadius: 12, padding: '12px 14px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span style={{ background: '#9a3412', color: '#fff', fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 999 }}>Kampanya</span>
+                      <span style={{ fontSize: 12, color: '#9a3412', fontWeight: 700 }}>
+                        Son gün: {new Date(property.campaign.until + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: '#431407', marginTop: 4 }}>{property.campaign.text}</div>
+                    <div style={{ fontSize: 12, color: '#7c2d12', marginTop: 2 }}>Koşulları firmaya WhatsApp&apos;tan sorun.</div>
                   </div>
-                  <div className="flex justify-between text-sm items-center">
-                    <span className="text-gray-500 font-medium mr-2">Vade Seçeneği</span>
-                    <span className="text-slate-900 font-bold">
-                      {property.Vade_Secenegi || property.vade || 'Kişiye Özel'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm items-center">
-                    <span className="text-gray-500 font-medium mr-2">Kredi Durumu</span>
-                    <span className={`font-bold text-right shrink-0 whitespace-nowrap ${
-                      !property.Kredi_Durumu ? 'text-slate-400'
-                        : property.Kredi_Durumu.toLowerCase().includes('değil') ? 'text-red-500' : 'text-green-600'
-                    }`}>
-                      {property.Kredi_Durumu || 'Belirtilmemiş'}
-                    </span>
-                  </div>
-                </div>
+                )}
+
+                {/* Условия оплаты: показываем только то, что указал застройщик (без «Esnek Plan» и т. п.) */}
+                {(() => {
+                  const rows = [
+                    property.Ilk_Pesinat && ['Peşinat', property.Ilk_Pesinat],
+                    (property.Vade_Secenegi || property.Faizsiz) && ['Taksit', [property.Vade_Secenegi && property.Vade_Secenegi.replace(' Ay Vade', ' ay'), property.Faizsiz].filter(Boolean).join(' · ')],
+                    property.Kredi_Durumu && ['Banka kredisi', '✓ Uygun', '#0F6E56'],
+                    property.Tapu && ['Tapu', property.Tapu, null, property.deed_by_developer ? 'firma beyanı' : null],
+                  ].filter(Boolean);
+                  if (!rows.length) return null;
+                  return (
+                    <div id="block-finance" className="space-y-3 border-t border-b border-gray-100 py-4">
+                      <div className="text-sm font-black text-slate-800">Ödeme koşulları</div>
+                      {rows.map(([label, value, color, note]) => (
+                        <div key={label} className="flex justify-between text-sm items-center gap-3">
+                          <span className="text-gray-500 font-medium">{label}</span>
+                          <span className="font-bold text-right" style={{ color: color || '#0f172a' }}>
+                            {value}{note && <span className="font-medium text-xs text-slate-400"> · {note}</span>}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
 
                 <div className="space-y-2">
                   {hasWa ? (
