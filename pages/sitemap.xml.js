@@ -24,7 +24,7 @@ export async function getServerSideProps({ req, res }) {
       priority: p.listing_status === 'confirmed' ? '0.9' : '0.6',
       changefreq: 'weekly',
     })),
-    ...['kullanim-kosullari', 'kisisel-verilerin-korunmasi', 'gizlilik-politikasi', 'cerez-politikasi']
+    ...['nasil-calisir', 'yabanci-alicilar', 'kullanim-kosullari', 'kisisel-verilerin-korunmasi', 'gizlilik-politikasi', 'cerez-politikasi']
       .map((s) => ({ loc: `${base}/${s}`, priority: '0.2', changefreq: 'yearly' })),
   ];
 

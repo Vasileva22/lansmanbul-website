@@ -70,6 +70,8 @@ export default function Footer({ setFilters }) {
                   {t('status.Tamamlandı')}
                 </button>
               </li>
+              <li><Link href="/nasil-calisir">{t('footer.howItWorks')}</Link></li>
+              <li><Link href="/yabanci-alicilar">{t('footer.guide')}</Link></li>
             </ul>
           </div>
 
