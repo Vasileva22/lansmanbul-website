@@ -9,7 +9,8 @@ import { LISTING_STATUSES } from '../../lib/adminFields';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import { useT } from '../../lib/i18n';
-import { FEATURE_WORDS } from '../../lib/i18nCatalog';
+import { FEATURE_WORDS, featureKey } from '../../lib/i18nCatalog';
+const FEATURE_INDEX = Object.fromEntries(Object.entries(FEATURE_WORDS).map(([k, v]) => [featureKey(k), v]));
 // --- НАЧАЛО ВСТАВКИ: Иконки и парсинг ---
 const transportIcons = {
   walk: <span style={{fontSize: '18px'}}>🚶</span>,
@@ -76,7 +77,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
   const { t, locale, ymapsLang, num, date, monthYear } = useT();
   const statusLabel = (v) => { const k = { lansman: 'Lansman', 'devam ediyor': 'Devam ediyor', 'tamamlandı': 'Tamamlandı' }[String(v || '').toLocaleLowerCase('tr-TR').trim()]; return k ? t(`status.${k}`) : v; };
   // Удобства из кабинета переводим по списку фильтров; свободный текст застройщика оставляем как есть
-  const amenityText = (f) => { const a = AMENITIES.find((x) => x.label === f || x.filterLabel === f || x.id === f); if (locale === 'tr') return f; if (a) return t(`amenity.${a.id}`); const w = FEATURE_WORDS[String(f).toLocaleLowerCase('tr-TR').replace(/i̇/g, 'i').trim()]; return (w && w[locale]) || f; };
+  const amenityText = (f) => { const a = AMENITIES.find((x) => x.label === f || x.filterLabel === f || x.id === f); if (locale === 'tr') return f; if (a) return t(`amenity.${a.id}`); const w = FEATURE_INDEX[featureKey(f)]; return (w && w[locale]) || f; };
   const deedLabel = (v) => v === 'Kat irtifakı' ? t('detail.deedKatIrtifaki') : v === 'Kat mülkiyeti (iskanlı)' ? t('detail.deedKatMulkiyeti') : v;
 
   // Безопасный парсинг фото
