@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
-import { DEFAULT_FILTERS, matchProject, sortProjects, SORTS, unknownPriceCount, deliveryYear, isReady } from '../lib/filters';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { DEFAULT_FILTERS, matchProject, sortProjects, SORTS, unknownPriceCount, deliveryYear, isReady, filtersToQuery, queryToFilters } from '../lib/filters';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
@@ -93,6 +93,17 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
     loadClientData();
   }, []);
 
+  // Фильтры → адрес страницы (без перезагрузки и без прыжка наверх)
+  const urlSynced = useRef(false);
+  useEffect(() => {
+    if (!router.isReady || !urlSynced.current) return;
+    const next = filtersToQuery(filters, sort);
+    const cur = { ...router.query };
+    delete cur.scrollto;
+    const same = JSON.stringify(Object.entries(next).sort()) === JSON.stringify(Object.entries(cur).map(([k, v]) => [k, String(v)]).sort());
+    if (!same) router.replace({ pathname: '/', query: next }, undefined, { shallow: true, scroll: false });
+  }, [filters, sort, router.isReady]);
+
   // Единая функция синхронизации параметров фильтра из URL
   const syncFiltersFromUrl = (url) => {
     let searchString = '';
@@ -103,22 +114,12 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
     }
 
     const params = new URLSearchParams(searchString);
-    const status = params.get('status');
     const scrollto = params.get('scrollto');
-    const ilce = params.get('ilce');
-    setFilters((prev) => ({ ...prev, selectedLocations: ilce ? [ilce] : prev.selectedLocations }));
-
-    if (status) {
-      setFilters((prev) => ({
-        ...prev,
-        selectedStatuses: [status],
-      }));
-    } else {
-      setFilters((prev) => ({
-        ...prev,
-        selectedStatuses: [],
-      }));
-    }
+    // Все фильтры и сортировка берутся из адреса (ссылкой на подборку можно поделиться)
+    const parsed = queryToFilters(Object.fromEntries(params.entries()));
+    setFilters(parsed.filters);
+    setSort(parsed.sort);
+    urlSynced.current = true;
 
     if (scrollto) {
       setTimeout(() => {
@@ -299,6 +300,7 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
         {/* Колонка 1: Сайдбар */}
         <SidebarFilters 
           filteredProperties={filteredProperties}
+          allProperties={masterProperties}
           totalCount={filteredProperties.length}
           filters={filters}
           setFilters={setFilters}

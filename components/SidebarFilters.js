@@ -1,9 +1,10 @@
-import { hasFeature, FEATURE_RULES, AMENITIES } from '../lib/filters';
+import { hasFeature, FEATURE_RULES, AMENITIES, PERMIT_KEY, matchProject, DEFAULT_FILTERS } from '../lib/filters';
 import { useT } from '../lib/i18n';
 import { useEffect, useRef, useState, useMemo } from 'react';
 
 export default function SidebarFilters({
   filteredProperties,
+  allProperties = [],
   totalCount,
   filters,
   setFilters,
@@ -88,6 +89,28 @@ export default function SidebarFilters({
     Object.keys(FEATURE_RULES).forEach((k) => { counts[k] = (filteredProperties || []).filter((p) => hasFeature(p, k)).length; });
     return counts;
   }, [filteredProperties]);
+
+  // Сколько проектов с этим вариантом во всём каталоге: варианты с нулём не показываем (кроме уже выбранных)
+  const PAY_VALUES = ['Krediye uygun', 'Taksit imkanı', 'Faizsiz taksit'];
+  const allCounts = useMemo(() => {
+    const counts = {};
+    Object.keys(FEATURE_RULES).forEach((k) => { counts[k] = allProperties.filter((p) => hasFeature(p, k)).length; });
+    PAY_VALUES.forEach((v) => { counts[`pay:${v}`] = allProperties.filter((p) => matchProject(p, { ...DEFAULT_FILTERS, activePaymentFilters: [v] })).length; });
+    return counts;
+  }, [allProperties]);
+  const payCounts = useMemo(() => {
+    const counts = {};
+    PAY_VALUES.forEach((v) => { counts[v] = (filteredProperties || []).filter((p) => matchProject(p, { ...DEFAULT_FILTERS, activePaymentFilters: [v] })).length; });
+    return counts;
+  }, [filteredProperties]);
+  const visibleFeature = (id) => filters.activeFeatureFilters.includes(id) || (allCounts[id] || 0) > 0;
+  const siteItems = AMENITIES.filter((x) => x.group !== 'daire' && visibleFeature(x.id));
+  const flatItems = AMENITIES.filter((x) => x.group === 'daire' && visibleFeature(x.id));
+  const payItems = [
+    { label: t('filters.payCredit'), value: 'Krediye uygun' },
+    { label: t('filters.payInstallment'), value: 'Taksit imkanı' },
+    { label: t('filters.payNoInterest'), value: 'Faizsiz taksit' },
+  ].filter((x) => filters.activePaymentFilters.includes(x.value) || (allCounts[`pay:${x.value}`] || 0) > 0);
   // Локальные состояния для Цены
   const [minPriceInput, setMinPriceInput] = useState(filters.priceRange[0]);
   const [maxPriceInput, setMaxPriceInput] = useState(filters.priceRange[1]);
@@ -392,6 +415,17 @@ return (
               </div>
             </details>
 
+          {/* Доверие: проверенное разрешение на строительство (показываем, когда такие проекты есть) */}
+          {visibleFeature(PERMIT_KEY) && (
+            <div className="dl" style={{ padding: '4px 0 2px' }}>
+              <label className="row" title={t('filters.permitHint')} style={{ opacity: !filters.activeFeatureFilters.includes(PERMIT_KEY) && !featureCounts[PERMIT_KEY] ? 0.45 : 1 }}>
+                <input type="checkbox" checked={filters.activeFeatureFilters.includes(PERMIT_KEY)} onChange={() => handleTagToggle(PERMIT_KEY)} />
+                <span style={{ fontWeight: 700 }}>📄 {t('filters.permit')}</span>
+                <em>{featureCounts[PERMIT_KEY] || 0}</em>
+              </label>
+            </div>
+          )}
+
           {/* 1. СТАТУС ПРОЕКТА */}
           <details open>
             <summary>{t('filters.status')}</summary>
@@ -561,17 +595,15 @@ return (
           </details>
 
           {/* 6. УДОБСТВА ЖК */}
+          {siteItems.length > 0 && (
           <details>
             <summary>{t('filters.site')}</summary>
             <div className="dl">
-              {[
-                ...AMENITIES.filter((x) => x.group !== 'daire').map((x) => ({ id: x.id, label: t(`amenity.${x.id}`) })),
-                { id: 'Deprem', label: t('filters.earthquake') },
-              ].map((item) => {
+              {siteItems.map((x) => ({ id: x.id, label: t(`amenity.${x.id}`) })).map((item) => {
                 const isChecked = filters.activeFeatureFilters.includes(item.id);
                 const matchCount = featureCounts[item.id] || 0;
                 return (
-                  <label key={item.id} className="row">
+                  <label key={item.id} className="row" style={{ opacity: !isChecked && !matchCount ? 0.45 : 1 }}>
                     <input 
                       type="checkbox" 
                       checked={isChecked}
@@ -585,15 +617,18 @@ return (
             </div>
           </details>
 
+          )}
+
           {/* 7. ВНУТРЕННИЕ ОСОБЕННОСТИ КВАРТИРЫ */}
+          {flatItems.length > 0 && (
           <details>
             <summary>{t('filters.flat')}</summary>
             <div className="dl">
-              {AMENITIES.filter((x) => x.group === 'daire').map((x) => ({ id: x.id, label: t(`amenity.${x.id}`) })).map((item) => {
+              {flatItems.map((x) => ({ id: x.id, label: t(`amenity.${x.id}`) })).map((item) => {
                 const isChecked = filters.activeFeatureFilters.includes(item.id);
                 const matchCount = featureCounts[item.id] || 0;
                 return (
-                  <label key={item.id} className="row">
+                  <label key={item.id} className="row" style={{ opacity: !isChecked && !matchCount ? 0.45 : 1 }}>
                     <input 
                       type="checkbox" 
                       checked={isChecked}
@@ -607,26 +642,30 @@ return (
             </div>
           </details>
 
+          )}
+
           {/* 8. ОПЛАТА */}
+          {payItems.length > 0 && (
           <details>
             <summary>{t('filters.payment')}</summary>
             <div className="dl">
-              {[
-                { label: t('filters.payCredit'), value: 'Krediye uygun' },
-                { label: t('filters.payInstallment'), value: 'Taksit imkanı' },
-                { label: t('filters.payNoInterest'), value: 'Faizsiz taksit' }
-              ].map((pay) => (
-                <label key={pay.value} className="row">
-                  <input 
-                    type="checkbox" 
-                    checked={filters.activePaymentFilters.includes(pay.value)}
-                    onChange={() => handlePaymentToggle(pay.value)}
-                  />
-                  <span>{pay.label}</span>
-                </label>
-              ))}
+              {payItems.map((pay) => {
+                const isChecked = filters.activePaymentFilters.includes(pay.value);
+                return (
+                  <label key={pay.value} className="row" style={{ opacity: !isChecked && !payCounts[pay.value] ? 0.45 : 1 }}>
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => handlePaymentToggle(pay.value)}
+                    />
+                    <span>{pay.label}</span>
+                    <em>{payCounts[pay.value] || 0}</em>
+                  </label>
+                );
+              })}
             </div>
           </details>
+          )}
 
         </div>
       </aside>
