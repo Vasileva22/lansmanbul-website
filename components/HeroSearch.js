@@ -2,13 +2,14 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 
 // Бюджет: реальные диапазоны новостроек Анкары. Верхняя граница 50 млн = «и выше» (см. lib/filters.js)
 const BUDGETS = [
-  { key: 'a', label: '5 milyon TL\'ye kadar', range: [0, 5000000] },
-  { key: 'b', label: '5 – 10 milyon TL', range: [5000000, 10000000] },
-  { key: 'c', label: '10 – 20 milyon TL', range: [10000000, 20000000] },
-  { key: 'd', label: '20 – 35 milyon TL', range: [20000000, 35000000] },
-  { key: 'e', label: '35 milyon TL ve üzeri', range: [35000000, 50000000] },
+  { key: 'a', lk: 'hero.budgetUpTo', v: { a: 5 }, range: [0, 5000000] },
+  { key: 'b', lk: 'hero.budgetRange', v: { a: 5, b: 10 }, range: [5000000, 10000000] },
+  { key: 'c', lk: 'hero.budgetRange', v: { a: 10, b: 20 }, range: [10000000, 20000000] },
+  { key: 'd', lk: 'hero.budgetRange', v: { a: 20, b: 35 }, range: [20000000, 35000000] },
+  { key: 'e', lk: 'hero.budgetFrom', v: { a: 35 }, range: [35000000, 50000000] },
 ];
 import { useRouter } from 'next/router';
+import { useT } from '../lib/i18n';
 
 export default function HeroSearch({
   filters,
@@ -18,6 +19,7 @@ export default function HeroSearch({
   properties = [],
   onSearch,
 }) {
+  const { t } = useT();
   const router = useRouter();
   const [activeDropdown, setActiveDropdown] = useState(null); // 'location', 'room', 'status'
   const [searchQuery, setSearchQuery] = useState('');
@@ -265,21 +267,21 @@ export default function HeroSearch({
   const getDropdownLabel = (type) => {
     if (type === 'location') {
       const count = filters.selectedLocations.length;
-      if (count === 0) return 'İlçe / Semt seçiniz';
+      if (count === 0) return t('hero.locationPlaceholder');
       if (count === 1) return filters.selectedLocations[0];
-      return `${count} Bölge Seçildi`;
+      return t('hero.locationsSelected', { n: count });
     }
     if (type === 'room') {
       const count = filters.selectedRooms.length;
-      if (count === 0) return 'Oda sayısı seçiniz';
+      if (count === 0) return t('hero.roomsPlaceholder');
       if (count === 1) return filters.selectedRooms[0];
-      return `${count} Oda Tipi Seçildi`;
+      return t('hero.roomsSelected', { n: count });
     }
     if (type === 'status') {
       const count = filters.selectedStatuses.length;
-      if (count === 0) return 'Durum seçiniz';
+      if (count === 0) return t('hero.statusPlaceholder');
       if (count === 1) return filters.selectedStatuses[0];
-      return `${count} Durum Seçildi`;
+      return t('hero.statusesSelected', { n: count });
     }
   };
 
@@ -288,7 +290,7 @@ return (
       {/* 1. ИЗУМРУДНЫЙ БЛОК HERO: ЗАГОЛОВОК И ПОИСКОВАЯ ПАНЕЛЬ ПОЛНОСТЬЮ ВНУТРИ */}
       <section className="hero" ref={dropdownRef}>
         <div className="w">
-          <h1>Ankara'nın yeni konut projeleri tek yerde</h1>
+          <h1>{t('hero.title')}</h1>
 
           <div className="search" role="search">
             
@@ -302,7 +304,7 @@ return (
               }}
             >
               <button type="button" className="locbtn" aria-expanded={activeDropdown === 'location'}>
-                <small>Konum veya proje adı</small>
+                <small>{t('hero.location')}</small>
                 <span>{getDropdownLabel('location')}</span>
               </button>
 
@@ -310,8 +312,8 @@ return (
                 <div className="pop" onClick={(e) => e.stopPropagation()}>
                   <input 
                     type="search" 
-                    placeholder="Örn: Çankaya, Skyline" 
-                    aria-label="Konum veya proje ara" 
+                    placeholder={t('hero.searchPlaceholder')} 
+                    aria-label={t('hero.searchAria')} 
                     autoComplete="off"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -331,7 +333,7 @@ return (
                                 onChange={() => {}}
                               />
                               <span>{d.name}</span>
-                              <em>{d.count} proje</em>
+                              <em>{t('hero.projectsCount', { n: d.count })}</em>
                             </label>
                           );
                         })}
@@ -360,7 +362,7 @@ return (
 
             {/* ОТСЕК 2: ПЛАНИРОВКИ В СТРОКУ + КНОПКА + TÜMÜ С ТАБЛИЦЕЙ */}
             <div className="fld" style={{ position: 'relative' }}>
-              <small>Oda sayısı</small>
+              <small>{t('hero.rooms')}</small>
               <div className="chips" id="pl">
                 {['1+1', '2+1', '3+1', '4+1', '5+1'].map((plan) => {
                   const isSelected = (filters.selectedRooms || []).includes(plan);
@@ -385,11 +387,11 @@ return (
                     e.stopPropagation();
                     setActiveDropdown(activeDropdown === 'room' ? null : 'room');
                   }}
-                  title="Tüm konut tipleri ve geniş planlar"
+                  title={t('hero.allRoomsTitle')}
                 >
                   {filters.selectedPropertyType && !['Daire', 'all'].includes(filters.selectedPropertyType)
                     ? filters.selectedPropertyType
-                    : '+ Tümü'}
+                    : t('hero.all')}
                 </button>
               </div>
 
@@ -401,35 +403,35 @@ return (
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>Konut ve Oda Seçimi</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{t('hero.roomPanelTitle')}</span>
                     <button 
                       type="button"
                       style={{ background: 'none', border: 0, fontSize: 12, color: 'var(--muted)', cursor: 'pointer', textDecoration: 'underline' }}
                       onClick={() => setFilters(prev => ({ ...prev, selectedRooms: [], selectedPropertyType: 'Daire' }))}
                     >
-                      Sıfırla
+                      {t('hero.reset')}
                     </button>
                   </div>
 
                   <div style={{ marginBottom: 14 }}>
                     <div className="chips" style={{ gap: 4 }}>
                       {[
-                        { id: 'Daire', label: 'Daire' },
-                        { id: 'Villa', label: 'Villa' },
-                        { id: 'Penthouse', label: 'Penthouse' }
-                      ].map((t) => {
-                        const isSelected = (filters.selectedPropertyType || 'Daire') === t.id;
+                        { id: 'Daire', label: t('hero.typeFlat') },
+                        { id: 'Villa', label: t('hero.typeVilla') },
+                        { id: 'Penthouse', label: t('hero.typePenthouse') }
+                      ].map((pt) => {
+                        const isSelected = (filters.selectedPropertyType || 'Daire') === pt.id;
                         return (
                           <button
-                            key={t.id}
+                            key={pt.id}
                             type="button"
                             className="chip"
                             aria-pressed={isSelected}
                             onClick={() => {
-                              setFilters(prev => ({ ...prev, selectedPropertyType: t.id, selectedRooms: [] }));
+                              setFilters(prev => ({ ...prev, selectedPropertyType: pt.id, selectedRooms: [] }));
                             }}
                           >
-                            {t.label}
+                            {pt.label}
                           </button>
                         );
                       })}
@@ -438,7 +440,7 @@ return (
 
                   {availableRoomsForType.salons1.length > 0 && (
                     <div style={{ marginBottom: 12 }}>
-                      <div className="gh" style={{ padding: '0 0 6px 0' }}>1 Salonlu Planlar</div>
+                      <div className="gh" style={{ padding: '0 0 6px 0' }}>{t('hero.oneLiving')}</div>
                       <div className="chips">
                         {availableRoomsForType.salons1.map((room) => (
                           <button
@@ -457,7 +459,7 @@ return (
 
                   {availableRoomsForType.salons2.length > 0 && (
                     <div style={{ marginBottom: 16 }}>
-                      <div className="gh" style={{ padding: '0 0 6px 0' }}>2 Salonlu Geniş Planlar</div>
+                      <div className="gh" style={{ padding: '0 0 6px 0' }}>{t('hero.twoLiving')}</div>
                       <div className="chips">
                         {availableRoomsForType.salons2.map((room) => (
                           <button
@@ -479,7 +481,7 @@ return (
                     style={{ width: '100%', padding: '10px', background: 'var(--btn)', color: 'var(--btn-text)', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}
                     onClick={() => setActiveDropdown(null)}
                   >
-                    Uygula
+                    {t('hero.apply')}
                   </button>
                 </div>
               )}
@@ -487,10 +489,10 @@ return (
 
             {/* ОТСЕК 3: БЮДЖЕТ */}
             <div className="fld">
-              <small>Bütçe</small>
+              <small>{t('hero.budget')}</small>
               <select
                 id="budget"
-                aria-label="Bütçe"
+                aria-label={t('hero.budget')}
                 value={(() => {
                   const [lo, hi] = filters.priceRange;
                   const hit = BUDGETS.find((x) => x.range[0] === lo && x.range[1] === hi);
@@ -501,13 +503,13 @@ return (
                   setFilters((prev) => ({ ...prev, priceRange: hit ? hit.range : [0, 50000000] }));
                 }}
               >
-                <option value="">Hepsi</option>
-                {BUDGETS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+                <option value="">{t('hero.budgetAll')}</option>
+                {BUDGETS.map((x) => <option key={x.key} value={x.key}>{t(x.lk, x.v)}</option>)}
               </select>
             </div>
 
             {/* КНОПКА ПОИСКА ИЗ ПРОТОТИПА */}
-            <button className="go" onClick={onSearch}>Ara</button>
+            <button className="go" onClick={onSearch}>{t('hero.search')}</button>
 
           </div>
         </div>
@@ -523,7 +525,7 @@ return (
                 <path d="m8 12 3 3 5-6"/>
               </svg>
             </i>
-            <b>Alıcıdan komisyon yok</b>
+            <b>{t('hero.trustNoFee')}</b>
           </div>
 
           <div className="tr">
@@ -532,7 +534,7 @@ return (
                 <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>
               </svg>
             </i>
-            <b>Onaylı projeler öne çıkar</b>
+            <b>{t('hero.trustVerified')}</b>
           </div>
 
           <div className="tr">
@@ -541,7 +543,7 @@ return (
                 <path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z"/>
               </svg>
             </i>
-            <b>İnşaat aşaması ve teslim tarihi</b>
+            <b>{t('hero.trustStage')}</b>
           </div>
         </div>
       </section>

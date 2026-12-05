@@ -2,36 +2,35 @@ import { isSoldLayout } from '../lib/filters';
 import { track } from '../lib/track';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useT } from '../lib/i18n';
 
 // Этапы стройки — шкала «как у заказа на маркетплейсе»
 const STAGE_ORDER = ['lansman', 'temel', 'kaba_insaat', 'ince_isler', 'teslim'];
-const STAGE_LABELS = { lansman: 'Lansman', temel: 'Temel', kaba_insaat: 'Kaba inşaat', ince_isler: 'İnce işler', teslim: 'Teslim' };
-
-function daysAgoText(iso) {
+function daysAgoText(iso, t) {
   if (!iso) return '';
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
-  if (days <= 0) return 'bugün güncellendi';
-  if (days === 1) return 'dün güncellendi';
-  if (days < 30) return `${days} gün önce güncellendi`;
-  const months = Math.floor(days / 30);
-  return `${months} ay önce güncellendi`;
+  if (days <= 0) return t('stage.today');
+  if (days === 1) return t('stage.yesterday');
+  if (days < 30) return t('stage.daysAgo', { n: days });
+  return t('stage.monthsAgo', { n: Math.floor(days / 30) });
 }
 
 export function StageBar({ stage, updatedAt, deliveryText, projectStatus }) {
+  const { t } = useT();
   let idx = STAGE_ORDER.indexOf(stage);
-  let label = STAGE_LABELS[stage];
+  let label = idx >= 0 ? t(`stage.${stage}`) : '';
   let inProgress = false; // точный этап неизвестен, но стройка идёт
   if (idx < 0) {
     const st = String(projectStatus || '').toLowerCase();
-    if (st.includes('tamam')) { idx = 4; label = 'Teslim edildi'; }
-    else if (st.includes('lansman')) { idx = 0; label = 'Lansman'; }
-    else if (st.includes('devam')) { idx = 0; inProgress = true; label = 'İnşaat devam ediyor'; }
+    if (st.includes('tamam')) { idx = 4; label = t('stage.delivered'); }
+    else if (st.includes('lansman')) { idx = 0; label = t('stage.lansman'); }
+    else if (st.includes('devam')) { idx = 0; inProgress = true; label = t('stage.inProgress'); }
     else return null;
     updatedAt = null;
   }
-  const parts = [label, daysAgoText(updatedAt), deliveryText].filter(Boolean);
+  const parts = [label, daysAgoText(updatedAt, t), deliveryText].filter(Boolean);
   return (
-    <div style={{ margin: '8px 0 6px' }} title="İnşaat aşaması">
+    <div style={{ margin: '8px 0 6px' }} title={t('stage.title')}>
       <div style={{ display: 'flex', gap: 3 }}>
         {STAGE_ORDER.map((st, i) => (
           <div key={st} style={{ flex: 1, height: 5, borderRadius: 3, background: i <= idx ? '#0F6E56' : (inProgress && i < 4 ? 'repeating-linear-gradient(90deg, #9FE1CB 0 6px, #dfe5e3 6px 10px)' : '#dfe5e3') }} />
@@ -57,11 +56,12 @@ function ReferenceCover({ area, compact = false }) {
 const refNoteStyle = { fontSize: 12.5, color: '#5B6B68', background: '#f1f5f4', borderRadius: 8, padding: '8px 10px', margin: '8px 0', lineHeight: 1.4 };
 // Значок «Ruhsatlı» — только если разрешение проверено администратором
 function RuhsatBadge({ show }) {
+  const { t } = useT();
   if (!show) return null;
   return (
-    <span title="Yapı ruhsatı LansmanBul ekibi tarafından kontrol edildi"
+    <span title={t('card.ruhsatTitle')}
       style={{ display: 'inline-flex', alignSelf: 'flex-start', width: 'fit-content', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 700, color: '#085041', background: '#E1F5EE', border: '1px solid #9FE1CB', borderRadius: 999, padding: '2px 9px', margin: '6px 0 2px' }}>
-      Ruhsatlı
+      {t('card.ruhsat')}
     </span>
   );
 }
@@ -72,6 +72,7 @@ function claimLink(id) {
 }
 
 export default function PropertyCard({ property, onImageClick, selectedRooms = [], layout = 'grid' }) {
+  const { t, num: fmtNum, monthYear, date } = useT();
   // 1. Функция безопасного парсинга картинок
   const parseJsonbPhotos = (value) => {
     if (!value) return [];
@@ -171,7 +172,7 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
 
   const isProject = property?.is_project === true;
   const isReference = property?.is_reference === true;
-  const projectName = property?.testproje?.trim() ? property.testproje : 'Yeni Konut Projesi';
+  const projectName = property?.testproje?.trim() ? property.testproje : t('card.newProject');
   const locationText = property?.['İlçe/Semt'] || property?.district || property?.city || 'Ankara';
 
   // 5. Вспомогательная функция форматирования цены
@@ -179,8 +180,8 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
     if (!val) return "";
     const num = typeof val === 'number' ? val : parseInt(String(val).replace(/\D/g, ''));
     if (isNaN(num) || num === 0) return val;
-    const formatted = num.toLocaleString('tr-TR') + " TL";
-    return isStartPrice ? `${formatted}'den` : formatted;
+    const formatted = fmtNum(num) + ' TL';
+    return isStartPrice ? t('card.priceFrom', { price: formatted }) : formatted;
   };
 
   // 6. Вычисляем динамические параметры для отображения
@@ -307,11 +308,11 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
 const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCase() : "";
   const isLansman = cleanStatus === "lansman";
   const isCompleted = cleanStatus.includes('tamam');
-  const badgeLabel = isCompleted ? 'Tamamlandı' : (cleanStatus.includes('lansman') ? 'Lansman' : 'Devam ediyor');
+  const badgeLabel = isCompleted ? t('status.Tamamlandı') : (cleanStatus.includes('lansman') ? t('status.Lansman') : t('status.Devam ediyor'));
 
   // Умный поиск года сдачи
   const rawYr = String(property?.Teslim_Yili || property?.teslim_yili || '').trim();
-  const deliveryText = rawYr ? `Teslim ${rawYr}` : (isCompleted ? 'Teslim hazır' : '');
+  const deliveryText = rawYr ? t('card.delivery', { date: monthYear(rawYr) }) : (isCompleted ? t('card.deliveryReady') : '');
 
   // Сбор планировок для таблицы списка
   const listGroups = {};
@@ -456,7 +457,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
       <div 
         className={`img-container${isReference ? ' is-ref' : ''}`} 
         onClick={() => !isReference && onImageClick && onImageClick(photos, currentSlide)}
-        title={isReference ? undefined : 'Büyük görseli incele'}
+        title={isReference ? undefined : t('card.bigPhoto')}
         style={isReference ? { cursor: 'default' } : undefined}
       >
         {/* Кнопка Избранного (сердечко в белом кругляшке как в прототипе) */}
@@ -464,7 +465,8 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
           type="button"
           className="hrt-btn"
           onClick={toggleFavorite}
-          title={isFavorite ? "Favorilerden Çıkar" : "Favorilere Ekle"}
+          title={isFavorite ? t('card.favRemove') : t('card.favAdd')}
+          aria-label={isFavorite ? t('card.favRemove') : t('card.favAdd')}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill={isFavorite ? "#EF4444" : "none"} stroke={isFavorite ? "#EF4444" : "#5B6B68"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M19.5 12.6 12 20l-7.5-7.4a5 5 0 0 1 7.5-6.6 5 5 0 0 1 7.5 6.6z"/>
@@ -490,20 +492,20 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
 
        {/* Бейдж статуса (Золотой для Devam ediyor / Изумрудный для Tamamlandı) */}
         {soldOut ? (
-          <span className="bdg-pill" style={{ background: '#ffedd5', color: '#9a3412' }}>Tükendi</span>
+          <span className="bdg-pill" style={{ background: '#ffedd5', color: '#9a3412' }}>{t('card.soldOut')}</span>
         ) : (
           <span className={`bdg-pill ${isCompleted ? 'bdg-completed' : 'bdg-active'}`}>
             {badgeLabel}
           </span>
         )}
         {campaign && (
-          <span style={{ position: 'absolute', bottom: 10, right: 10, zIndex: 3, fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#9a3412', color: '#fff' }}>
-            Kampanya
+          <span style={{ position: 'absolute', bottom: 10, insetInlineEnd: 10, zIndex: 3, fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#9a3412', color: '#fff' }}>
+            {t('card.campaign')}
           </span>
         )}
         {!isReference && (
-          <span style={{ position: 'absolute', bottom: 10, left: 10, zIndex: 3, fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 999, background: '#04342C', color: '#E1F5EE' }}>
-            ✓ Onaylı proje
+          <span style={{ position: 'absolute', bottom: 10, insetInlineStart: 10, zIndex: 3, fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 999, background: '#04342C', color: '#E1F5EE' }}>
+            {t('card.verified')}
           </span>
         )}
 
@@ -514,7 +516,8 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
               type="button" 
               className="slider-arrow arrow-left" 
               onClick={prevSlide}
-              title="Önceki fotoğraf"
+              title={t('card.prevPhoto')}
+              aria-label={t('card.prevPhoto')}
             >
               ❮
             </button>
@@ -522,7 +525,8 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
               type="button" 
               className="slider-arrow arrow-right" 
               onClick={nextSlide}
-              title="Sonraki fotoğraf"
+              title={t('card.nextPhoto')}
+              aria-label={t('card.nextPhoto')}
             >
               ❯
             </button>
@@ -543,7 +547,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
             {projectName}
           </h3>
           {isReference && (
-            <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, background: '#f1f5f4', color: '#5B6B68', marginTop: 2 }}>Bilgi kartı</span>
+            <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, background: '#f1f5f4', color: '#5B6B68', marginTop: 2 }}>{t('card.reference')}</span>
           )}
         </div>
 
@@ -554,7 +558,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
             <>
               {property.developer.name}
               {property.developer.is_verified && (
-                <span style={{ color: '#0F6E56', fontWeight: 700, marginLeft: 6, whiteSpace: 'nowrap' }}>✓ Doğrulanmış firma</span>
+                <span style={{ color: '#0F6E56', fontWeight: 700, marginInlineStart: 6, whiteSpace: 'nowrap' }}>{t('card.verifiedCompany')}</span>
               )}
             </>
           ) : null}
@@ -564,8 +568,8 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
         {/* Цена — сразу под названием: первое, что ищет глаз покупателя */}
         {!isReference && (
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, margin: '6px 0 2px' }}>
-            <span className="card-price-modern" style={{ margin: 0, ...(soldOut ? { color: '#9a3412' } : {}) }}>{soldOut ? 'Tüm daireler satıldı' : (cardPrice || 'Fiyat sorunuz')}</span>
-            {selectedRooms.length === 1 && <span style={{ fontSize: 12, color: '#0F6E56' }}>{selectedRooms[0]} için</span>}
+            <span className="card-price-modern" style={{ margin: 0, ...(soldOut ? { color: '#9a3412' } : {}) }}>{soldOut ? t('card.allSold') : (cardPrice || t('card.askPrice'))}</span>
+            {selectedRooms.length === 1 && <span style={{ fontSize: 12, color: '#0F6E56' }}>{t('card.forRoom', { room: selectedRooms[0] })}</span>}
           </div>
         )}
 
@@ -584,15 +588,14 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
             </span>
           )}
           {!isReference && selectedRooms.length !== 1 && !soldOut && soldRooms.map((r) => (
-            <span key={'sold-' + r} title={`${r} tükendi`} style={{ fontSize: 12, padding: '3px 8px', border: '1px solid #e2e8e6', borderRadius: 6, color: '#94a3b8', textDecoration: 'line-through' }}>{r}</span>
+            <span key={'sold-' + r} title={t('card.roomSold', { room: r })} style={{ fontSize: 12, padding: '3px 8px', border: '1px solid #e2e8e6', borderRadius: 6, color: '#94a3b8', textDecoration: 'line-through' }}>{r}</span>
           ))}
-          {!isReference && (property?.Ilk_Pesinat || property?.Vade_Secenegi || property?.Faizsiz || property?.Kredi_Durumu) && (
+          {!isReference && (property?.down_payment_percent || property?.installment_months || property?.Faizsiz || property?.Kredi_Durumu) && (
             <span style={{ fontSize: 12, padding: '3px 8px', borderRadius: 6, background: '#FAEEDA', color: '#633806' }}>
               {[
-                property.Ilk_Pesinat && `${property.Ilk_Pesinat} peşin`,
-                property.Vade_Secenegi && [property.Vade_Secenegi.replace(' Vade', '').replace(/Ay/g, 'ay'), property.Faizsiz].filter(Boolean).join(' '),
-                !property.Vade_Secenegi && property.Faizsiz,
-                property.Kredi_Durumu,
+                property.down_payment_percent ? t('card.downPayment', { n: property.down_payment_percent }) : null,
+                [property.installment_months ? t('card.months', { n: property.installment_months }) : null, property.Faizsiz ? t('card.noInterest') : null].filter(Boolean).join(' '),
+                property.Kredi_Durumu ? t('card.credit') : null,
               ].filter(Boolean).join(' · ')}
             </span>
           )}
@@ -605,8 +608,9 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
                 e.stopPropagation();
                 setIsExpanded(!isExpanded);
               }}
-              title={isReference ? 'Planları göster' : 'Planları ve fiyatları göster'}
-              style={{ marginLeft: 'auto' }}
+              title={isReference ? t('card.showPlans') : t('card.showPlansPrices')}
+              aria-label={isReference ? t('card.showPlans') : t('card.showPlansPrices')}
+              style={{ marginInlineStart: 'auto' }}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="m6 9 6 6 6-6"/>
@@ -618,10 +622,10 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
         {/* Раскрывающаяся таблица планировок */}
         {isExpanded && layouts && layouts.length >= 2 && (
           <div className="lay-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="lay-h">{isReference ? 'Planlar' : 'Planlar ve fiyatlar (başlangıç)'}</div>
+            <div className="lay-h">{isReference ? t('card.plans') : t('card.plansPrices')}</div>
             {listGroupArray.map((g, idx) => {
               const areaString = g.minArea > 0 ? (g.minArea === g.maxArea ? `${g.minArea} m²` : `${g.minArea}–${g.maxArea} m²`) : '';
-              const priceString = isReference ? 'Onay bekliyor' : g.sold ? 'Tükendi' : (g.minPrice > 0 ? `${g.minPrice.toLocaleString('tr-TR')} TL` : 'Fiyat sorunuz');
+              const priceString = isReference ? t('card.awaiting') : g.sold ? t('card.soldOut') : (g.minPrice > 0 ? `${fmtNum(g.minPrice)} TL` : t('card.askPrice'));
               const isMatched = selectedRooms.some(r => g.room.includes(r.replace(' ve üzeri', '').trim()));
               return (
                 <div key={idx} className={`tr ${isMatched ? 'on' : ''}`}>
@@ -637,20 +641,20 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
         {/* Цена или честная плашка */}
         {campaign && !soldOut && (
           <div style={{ fontSize: 13, fontWeight: 700, color: '#9a3412', margin: '2px 0 0', lineHeight: 1.35 }}>
-            {campaign.text} <span style={{ fontWeight: 500, color: '#7c2d12' }}>· son gün {new Date(campaign.until + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}</span>
+            {campaign.text} <span style={{ fontWeight: 500, color: '#7c2d12' }}>· {t('card.lastDay', { date: date(campaign.until) })}</span>
           </div>
         )}
-        {isReference && <p style={refNoteStyle}>Fiyat bilgisi geliştiriciden onay bekliyor</p>}
+        {isReference && <p style={refNoteStyle}>{t('card.refNote')}</p>}
         {!isReference && <div style={{ height: 8 }} />}
 
         {/* Кнопки */}
         {isReference ? (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 'auto' }}>
             <Link href={detailLink} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, padding: '10px 12px', borderRadius: 10, background: '#fff', color: '#0F6E56', border: '1.5px solid #0F6E56', fontWeight: 700, fontSize: 14, textDecoration: 'none' }} onClick={(e) => e.stopPropagation()}>
-              Detaylar
+              {t('card.details')}
             </Link>
             <a href={claimLink(property?.id)} onClick={(e) => e.stopPropagation()} style={{ fontSize: 12, color: '#0F6E56', whiteSpace: 'nowrap' }}>
-              Projenin sahibi misiniz?
+              {t('card.claim')}
             </a>
           </div>
         ) : (
@@ -672,7 +676,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
             </a>
             )}
             <Link href={detailLink} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, padding: '10px 12px', borderRadius: 10, background: '#fff', color: '#1f2d2a', border: '1px solid #d6dedc', fontWeight: 700, fontSize: 14, textDecoration: 'none' }} onClick={(e) => e.stopPropagation()}>
-              Detaylar
+              {t('card.details')}
             </Link>
           </div>
         )}

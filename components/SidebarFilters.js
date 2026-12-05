@@ -1,4 +1,5 @@
 import { hasFeature, FEATURE_RULES, AMENITIES } from '../lib/filters';
+import { useT } from '../lib/i18n';
 import { useEffect, useRef, useState, useMemo } from 'react';
 
 export default function SidebarFilters({
@@ -15,7 +16,8 @@ export default function SidebarFilters({
   usdRate,
   uniqueYears = [],
   uniqueFeatures = []
-}) {const sidebarContainerRef = useRef(null);
+}) {
+  const { ymapsLang, t, num: fmtNum } = useT();const sidebarContainerRef = useRef(null);
   const mapRef = useRef(null);
   const mapInstance = useRef(null);
   const mapLoaded = useRef(false);
@@ -148,7 +150,7 @@ export default function SidebarFilters({
       if (!window.ymaps && !document.getElementById('yandex-maps-script')) {
         const script = document.createElement('script');
         script.id = 'yandex-maps-script';
-        script.src = 'https://api-maps.yandex.ru/2.1/?apikey=' + (process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY || '') + '&lang=tr_TR';
+        script.src = 'https://api-maps.yandex.ru/2.1/?apikey=' + (process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY || '') + '&lang=' + ymapsLang;
         script.type = 'text/javascript';
         script.onload = initMapInstance;
         document.head.appendChild(script);
@@ -190,8 +192,8 @@ export default function SidebarFilters({
       if (!isNaN(lat) && !isNaN(lon)) {
         const title = property.testproje || "Konut Projesi";
         const priceFormatted = property.Fiyat 
-          ? String(property.Fiyat).replace(/[^0-9]/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " TL'den"
-          : "Fiyat Belirtilmemiş";
+          ? t('card.priceFrom', { price: fmtNum(String(property.Fiyat).replace(/[^0-9]/g, '')) + ' TL' })
+          : t('filters.mapNoPrice');
 
         const placemark = new window.ymaps.Placemark([lat, lon], {
           balloonContentHeader: '<strong>' + title + '</strong>',
@@ -339,25 +341,25 @@ return (
         ref={sidebarContainerRef}
         className={'sb ' + (isSidebarHidden ? 'sidebar-hidden' : '') + ' ' + (isMobileSidebarOpen ? 'sidebar-mobile-show' : '')} 
         id="sb"
-        aria-label="Detaylı filtreler"
+        aria-label={t('filters.title')}
       >
         {/* ШАПКА ФИЛЬТРА СТРОГО ПО ПРОТОТИПУ */}
         <div className="sbh">
           <div className="t">
-            <h2>Detaylı filtreler</h2>
+            <h2>{t('filters.title')}</h2>
             <button 
               type="button" 
               className="sbx" 
               onClick={() => setIsMobileSidebarOpen(false)} 
-              aria-label="Kapat"
+              aria-label={t('nav.close')}
             >
               ×
             </button>
           </div>
           <p>
-            <b>{totalCount}</b> proje listeleniyor ·{' '}
+            {t('filters.listed', { n: totalCount })} ·{' '}
             <button type="button" className="clr" onClick={onClearFilters}>
-              Temizle
+              {t('filters.clear')}
             </button>
           </p>
         </div>
@@ -367,32 +369,32 @@ return (
           
           {/* Иностранным покупателям: всегда на виду, без скрытого «режима» */}
             <details>
-              <summary>Yabancı alıcılar için</summary>
+              <summary>{t('filters.foreign')}</summary>
               <div className="dl">
                 {[
-                  { tag: 'Vatandaşlığa Uygun', label: 'Vatandaşlık için uygun daire var', usd: 400000 },
-                  { tag: 'İkamete Uygun', label: 'İkamet izni için uygun daire var', usd: 200000 },
+                  { tag: 'Vatandaşlığa Uygun', label: t('filters.citizenship'), usd: 400000 },
+                  { tag: 'İkamete Uygun', label: t('filters.residence'), usd: 200000 },
                 ].map((o) => (
                   <label key={o.tag} className="row">
                     <input type="checkbox" checked={filters.activeFeatureFilters.includes(o.tag)} onChange={() => handleTagToggle(o.tag)} />
                     <span>
                       {o.label}
                       <small style={{ display: 'block', color: '#5B6B68', fontSize: 11.5 }}>
-                        {`${o.usd.toLocaleString('tr-TR')} $`}
-                        {usdRate ? ` ≈ ${Math.round((o.usd * usdRate) / 100000) / 10} milyon TL ve üzeri` : ' ve üzeri'}
+                        {`${fmtNum(o.usd)} $ `}
+                        {usdRate ? t('filters.approxTl', { n: fmtNum(Math.round((o.usd * usdRate) / 100000) / 10) }) : t('filters.andAbove')}
                       </small>
                     </span>
                   </label>
                 ))}
                 <p style={{ fontSize: 11.5, color: '#5B6B68', lineHeight: 1.45, margin: '6px 0 0' }}>
-                  İkamet izni filtresi, Göç İdaresi'nin yabancı ikametine kapattığı mahallelerdeki projeleri göstermez. Uygunluk liste fiyatına göre tahminidir; kesin değer resmi değerleme raporuyla (ekspertiz) belirlenir.
+                  {t('filters.foreignNote')}
                 </p>
               </div>
             </details>
 
           {/* 1. СТАТУС ПРОЕКТА */}
           <details open>
-            <summary>Proje durumu</summary>
+            <summary>{t('filters.status')}</summary>
             <div className="chips">
               {['Lansman', 'Devam ediyor', 'Tamamlandı'].map((st) => {
                 const isSelected = (filters.selectedStatuses || []).includes(st);
@@ -409,7 +411,7 @@ return (
                       setFilters((prev) => ({ ...prev, selectedStatuses: updated }));
                     }}
                   >
-                    {st}
+                    {t(`status.${st}`)}
                   </button>
                 );
               })}
@@ -419,7 +421,7 @@ return (
           {/* 2. ГОД СДАЧИ */}
           {uniqueYears.length > 0 && (
             <details open>
-              <summary>Teslim yılı</summary>
+              <summary>{t('filters.year')}</summary>
               <div className="chips">
                 {uniqueYears.map((year) => {
                   const isActive = (filters.selectedYears || []).includes(year);
@@ -431,7 +433,7 @@ return (
                       aria-pressed={isActive}
                       onClick={() => handleYearToggle(year)}
                     >
-                      {year}
+                      {year === 'Hazır' ? t('filters.readyNow') : year}
                     </button>
                   );
                 })}
@@ -441,12 +443,12 @@ return (
 
           {/* 3. МЕТРАЖ */}
           <details open>
-            <summary>Metrekare (m²)</summary>
+            <summary>{t('filters.area')}</summary>
             <div className="rng">
               <input 
                 type="text"
                 inputMode="numeric"
-                placeholder="En az"
+                placeholder={t('filters.min')}
                 value={minAreaInput === 0 ? '' : minAreaInput}
                 onChange={(e) => {
                   const val = e.target.value.replace(/\D/g, '');
@@ -465,7 +467,7 @@ return (
               <input 
                 type="text" 
                 inputMode="numeric"
-                placeholder="En çok"
+                placeholder={t('filters.max')}
                 value={maxAreaInput === 500 ? '' : maxAreaInput}
                 onChange={(e) => {
                   const val = e.target.value.replace(/\D/g, '');
@@ -486,12 +488,12 @@ return (
 
           {/* 4. ЭТАЖНОСТЬ */}
           <details>
-            <summary>Kat sayısı</summary>
+            <summary>{t('filters.floors')}</summary>
             <div className="rng">
               <input 
                 type="text" 
                 inputMode="numeric"
-                placeholder="En az"
+                placeholder={t('filters.min')}
                 value={minKatInput === 0 ? '' : minKatInput}
                 onChange={(e) => {
                   const val = e.target.value.replace(/\D/g, '');
@@ -510,7 +512,7 @@ return (
               <input 
                 type="text" 
                 inputMode="numeric"
-                placeholder="En çok"
+                placeholder={t('filters.max')}
                 value={maxKatInput === 40 ? '' : maxKatInput}
                 onChange={(e) => {
                   const val = e.target.value.replace(/\D/g, '');
@@ -531,12 +533,12 @@ return (
 
           {/* 5. ЦЕНА */}
           <details open>
-            <summary>Fiyat aralığı</summary>
+            <summary>{t('filters.price')}</summary>
             <div className="rng">
               <input 
                 type="text"
-                placeholder="En az TL"
-                value={minPriceInput ? minPriceInput.toLocaleString('tr-TR') : ''}
+                placeholder={t('filters.minTl')}
+                value={minPriceInput ? fmtNum(minPriceInput) : ''}
                 onChange={(e) => {
                   const num = parseInt(e.target.value.replace(/\D/g, '')) || 0;
                   setMinPriceInput(num);
@@ -546,8 +548,8 @@ return (
               <span>–</span>
               <input 
                 type="text"
-                placeholder="En çok TL"
-                value={maxPriceInput ? maxPriceInput.toLocaleString('tr-TR') : ''}
+                placeholder={t('filters.maxTl')}
+                value={maxPriceInput ? fmtNum(maxPriceInput) : ''}
                 onChange={(e) => {
                   const num = parseInt(e.target.value.replace(/\D/g, '')) || 0;
                   setMaxPriceInput(num);
@@ -560,11 +562,11 @@ return (
 
           {/* 6. УДОБСТВА ЖК */}
           <details>
-            <summary>Site &amp; sosyal özellikler</summary>
+            <summary>{t('filters.site')}</summary>
             <div className="dl">
               {[
-                ...AMENITIES.filter((x) => x.group !== 'daire').map((x) => ({ id: x.id, label: x.filterLabel || x.id })),
-                { id: 'Deprem', label: 'Deprem Yönetmeliğine Uygun' },
+                ...AMENITIES.filter((x) => x.group !== 'daire').map((x) => ({ id: x.id, label: t(`amenity.${x.id}`) })),
+                { id: 'Deprem', label: t('filters.earthquake') },
               ].map((item) => {
                 const isChecked = filters.activeFeatureFilters.includes(item.id);
                 const matchCount = featureCounts[item.id] || 0;
@@ -585,9 +587,9 @@ return (
 
           {/* 7. ВНУТРЕННИЕ ОСОБЕННОСТИ КВАРТИРЫ */}
           <details>
-            <summary>Daire içi özellikler</summary>
+            <summary>{t('filters.flat')}</summary>
             <div className="dl">
-              {AMENITIES.filter((x) => x.group === 'daire').map((x) => ({ id: x.id, label: x.filterLabel || x.id })).map((item) => {
+              {AMENITIES.filter((x) => x.group === 'daire').map((x) => ({ id: x.id, label: t(`amenity.${x.id}`) })).map((item) => {
                 const isChecked = filters.activeFeatureFilters.includes(item.id);
                 const matchCount = featureCounts[item.id] || 0;
                 return (
@@ -607,12 +609,12 @@ return (
 
           {/* 8. ОПЛАТА */}
           <details>
-            <summary>Ödeme durumu</summary>
+            <summary>{t('filters.payment')}</summary>
             <div className="dl">
               {[
-                { label: 'Banka kredisine uygun', value: 'Krediye uygun' },
-                { label: 'Taksit imkanı', value: 'Taksit imkanı' },
-                { label: 'Faizsiz taksit (%0)', value: 'Faizsiz taksit' }
+                { label: t('filters.payCredit'), value: 'Krediye uygun' },
+                { label: t('filters.payInstallment'), value: 'Taksit imkanı' },
+                { label: t('filters.payNoInterest'), value: 'Faizsiz taksit' }
               ].map((pay) => (
                 <label key={pay.value} className="row">
                   <input 
