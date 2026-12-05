@@ -5,7 +5,22 @@
 const ORS_ROOT = 'https://api.heigit.org/openrouteservice';
 const ORS_BASE = `${ORS_ROOT}/v2`;
 const UA = 'LansmanBul/1.0 (+https://www.lansmanbul.com; info@lansmanbul.com)';
-export const NEARBY_VERSION = 5;
+export const NEARBY_VERSION = 6;
+
+// Подпись под строкой — только когда она помогает покупателю, без технических хвостов из карты
+const CHAINS = /^(bim|a101|şok|migros|carrefoursa|file|macrocenter|metro|happy center|onur market|kim market|bizim toptan|hakmar|tarım kredi)/i;
+function cleanName(type, name, brand) {
+  let n = String(name || '').replace(/\s+/g, ' ').trim();
+  // «Acil Girişi», «Ana Giriş», «B Blok», «Kapı 2» и т.п. — убираем
+  n = n.replace(/\s*[-–,(]?\s*(acil (servis|giri[şs]i?)|acil|ana giri[şs]i?|giri[şs]i?|kap[ıi]s?[ıi]?\s*\d*|[a-z]\s*blok)\)?\s*$/i, '').trim();
+  if (type === 'market') {
+    const b = String(brand || n);
+    return CHAINS.test(b.toLocaleLowerCase('tr-TR')) ? b.replace(/\s+(market|marketi|süpermarket)$/i, '').trim() : ''; // сетевой магазин понятен, «Cesur Büfe» — нет
+  }
+  if (type === 'hospital') return /hastane/i.test(n) ? n : ''; // имя больницы показываем, медцентров — нет
+  if (n.length > 40) return '';
+  return n;
+}
 // Категории openpoiservice (OSM): школа, больница, парк, супермаркет, магазин у дома
 const POI_CATS = { 156: 'school', 206: 'hospital', 280: 'park', 518: 'market', 451: 'market' };
 
@@ -171,10 +186,11 @@ export async function computeNearby(point) {
   for (const type of NEARBY_ORDER) {
     const ok = (x) => (x.walk != null && x.walk <= WALK_MAX) || (x.drive != null && x.drive <= DRIVE_MAX);
     // Рынок: настоящий супермаркет важнее киоска/büfe, если до него тоже недалеко
-    const c = (type === 'market' && best(type, (x) => x.cid === 518 && ok(x))) || best(type, ok);
+    // Рынок: настоящий супермаркет важнее киоска; больница: настоящая «hastane» важнее медцентра
+    const c = (type === 'market' && best(type, (x) => x.cid === 518 && ok(x))) || (type === 'hospital' && best(type, (x) => /hastane/i.test(x.name) && ok(x))) || best(type, ok);
     if (!c) continue;
     const mode = c.walk != null && c.walk <= WALK_MAX ? 'walk' : 'car';
-    rows.push({ type, name: c.name || c.brand || '', mode, min: mode === 'walk' ? c.walk : c.drive });
+    rows.push({ type, name: cleanName(type, c.name, c.brand), mode, min: mode === 'walk' ? c.walk : c.drive });
   }
 
   return {
