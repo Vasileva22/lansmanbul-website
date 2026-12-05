@@ -8,6 +8,7 @@ import { isSoldLayout, AMENITIES } from '../../lib/filters';
 import { LISTING_STATUSES } from '../../lib/adminFields';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
+import NearbyBlock from '../../components/NearbyBlock';
 import { useT } from '../../lib/i18n';
 import { FEATURE_WORDS, featureKey } from '../../lib/i18nCatalog';
 const FEATURE_INDEX = Object.fromEntries(Object.entries(FEATURE_WORDS).map(([k, v]) => [featureKey(k), v]));
@@ -72,7 +73,7 @@ function ForeignBuyerBlock({ foreign, isReference, district }) {
   );
 }
 
-export default function PropertyDetail({ property, similar = [], error, adminPreview = false, foreign, origin = '' }) {
+export default function PropertyDetail({ property, similar = [], error, adminPreview = false, foreign, nearby = null, origin = '' }) {
   const router = useRouter();
   const { t, locale, ymapsLang, num, date, monthYear } = useT();
   const statusLabel = (v) => { const k = { lansman: 'Lansman', 'devam ediyor': 'Devam ediyor', 'tamamlandı': 'Tamamlandı' }[String(v || '').toLocaleLowerCase('tr-TR').trim()]; return k ? t(`status.${k}`) : v; };
@@ -259,17 +260,6 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
       : t('card.priceFrom', { price: num(Number(numOnly)) + ' TL' });
   };
 
-  const getEmoji = (label) => {
-    const lower = label.toLowerCase();
-    if (lower.includes('metro') || lower.includes('tramvay') || lower.includes('istasyon')) return '🚇';
-    if (lower.includes('park') || lower.includes('bahçe') || lower.includes('orman')) return '🌳';
-    if (lower.includes('avm') || lower.includes('market') || lower.includes('mağaza') || lower.includes('alışveriş')) return '🛍️';
-    if (lower.includes('hastane') || lower.includes('klinik') || lower.includes('tıp') || lower.includes('eczane')) return '🏥';
-    if (lower.includes('okul') || lower.includes('kolej') || lower.includes('üniversite')) return '🎓';
-    if (lower.includes('durak') || lower.includes('otobüs')) return '🚌';
-    return '📍';
-  };
-
   const parseFeatures = (featuresVal) => {
     if (!featuresVal) return [];
     if (Array.isArray(featuresVal)) return featuresVal;
@@ -281,23 +271,6 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
   const allFeatures = parseFeatures(property.Özellikler);
   const featuresList = allFeatures.filter((f) => !NEARBY_RE.test(f) || /otopark|oyun parkı|çocuk park/i.test(f));
   const nearbyList = allFeatures.filter((f) => NEARBY_RE.test(f) && !/otopark|oyun parkı|çocuk park/i.test(f));
-
-  const distancesRaw = property['Konum Mesafeler'] || property['Konum_Mesafeler'] || '';
-  const parsedDistances = distancesRaw
-    ? distancesRaw.split(',').map(item => {
-        const trimmedItem = item.trim();
-        if (trimmedItem.includes(':')) {
-          const parts = trimmedItem.split(':');
-          return { label: parts[0].trim(), value: parts[1].trim() };
-        }
-        // Если двоеточия нет, делим строку по первой встретившейся цифре времени
-        const match = trimmedItem.match(/^(.*?)\s*(\d+.*)$/);
-        if (match) {
-          return { label: match[1].trim(), value: match[2].trim() };
-        }
-        return null;
-      }).filter(Boolean)
-    : [];
 
   const waNum = property.WhatsApp ? String(property.WhatsApp).replace(/\D/g, '') : '';
   // Без номера застройщика кнопки WhatsApp не показываем (не подменяем номером LansmanBul)
@@ -696,12 +669,15 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
               <ForeignBuyerBlock foreign={foreign} isReference={isReference} district={property.district} />
 
-             {/* Местоположение и Расстояния */}
-              {showMap && (parsedDistances.length > 0 || property.latitude || property.Harita_Link) && (
+             {/* Что рядом: метро крупно + до 4 строк (только хорошее) */}
+              <NearbyBlock nearby={nearby} />
+
+             {/* Местоположение (карта) */}
+              {showMap && (property.latitude || property.Harita_Link) && (
                 <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
                   <h2>{t('detail.locationTitle')}</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="w-full h-full min-h-[250px] bg-gray-50 rounded-xl overflow-hidden border border-gray-100">
+                  <div className={`grid grid-cols-1 ${isReference && !nearby ? 'md:grid-cols-2' : ''} gap-6`}>
+                    <div className="w-full h-full min-h-[280px] bg-gray-50 rounded-xl overflow-hidden border border-gray-100">
                       {property.latitude && property.longitude ? (
                         <div ref={mapRef} className="w-full h-full" />
                       ) : property.Harita_Link ? (
@@ -711,7 +687,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                       )}
                     </div>
 
-                    {isReference ? (
+                    {isReference && !nearby ? (
                       <div className="flex flex-col justify-center gap-2 text-sm text-slate-500 leading-relaxed">
                         <p className="font-semibold text-slate-700">{t('detail.approxLocation')}</p>
                         <p>{t('detail.approxLocationText')}</p>
@@ -721,42 +697,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                           </div>
                         )}
                       </div>
-                    ) : parsedDistances.length > 0 ? (
-                      <div className="space-y-3 justify-center flex flex-col">
-                        {parsedDistances.map((item, idx) => {
-                          const isWalk = item.value.includes('🚶') || item.value.toLowerCase().includes('walk');
-                          const cleanTime = item.value.replace(/[🚶🚗🚌]/g, '').trim();
-
-                          return (
-                            <div key={idx} className="flex items-center justify-between text-sm py-2 border-b border-slate-100 last:border-0">
-                              <div className="flex items-center gap-2.5">
-                                <span className="text-base">{getEmoji(item.label)}</span>
-                                <span className="font-semibold text-slate-700">{item.label}</span>
-                              </div>
-
-                              <span className="inline-flex items-center gap-1.5 font-bold text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100 text-xs">
-                                {isWalk ? (
-                                  /* Серый значок пешехода */
-                                  <svg className="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7z"/>
-                                  </svg>
-                                ) : (
-                                  /* Серый значок автомобиля */
-                                  <svg className="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/>
-                                  </svg>
-                                )}
-                                <span>{cleanTime}</span>
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-center text-sm text-gray-400">
-                        {t('detail.noDistances')}
-                      </div>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               )}
@@ -1126,8 +1067,32 @@ export async function getServerSideProps(context) {
       const { foreignFor } = await import('../../lib/projectsServer');
       foreign = await foreignFor(property);
     } catch { foreign = null; }
+    // «Yakın çevre»: только для проверенной точки; кэш в properties.nearby.
+    // На превью (не продакшен) можно проверить любую точку: ?nearbyTest=1[&lat=..&lng=..] — без сохранения.
+    let nearby = null;
+    try {
+      const testMode = process.env.VERCEL_ENV !== 'production' && context.query.nearbyTest === '1';
+      const lat = Number(testMode && context.query.lat ? context.query.lat : property.latitude);
+      const lng = Number(testMode && context.query.lng ? context.query.lng : property.longitude);
+      if ((property.location_verified === true || testMode) && Number.isFinite(lat) && Number.isFinite(lng) && lat && lng) {
+        const { computeNearby, nearbyIsFresh } = await import('../../services/nearbyService');
+        const { getSupabaseAdmin } = await import('../../lib/supabaseAdmin');
+        const db = getSupabaseAdmin();
+        if (!testMode) {
+          const { data } = await db.from('properties').select('nearby').eq('id', property.id).single();
+          if (nearbyIsFresh(data?.nearby, lat, lng)) nearby = data.nearby;
+        }
+        if (!nearby) {
+          nearby = await computeNearby({ lat, lng });
+          if (!testMode) await db.from('properties').update({ nearby }).eq('id', property.id);
+        }
+      }
+    } catch (e) {
+      console.error('[nearby]', e.message || e);
+      nearby = null;
+    }
     const { siteOrigin } = await import('../../lib/siteOrigin');
-    return { props: { property: toCardShape(property), similar, foreign, error: false, adminPreview, origin: siteOrigin(context.req) } };
+    return { props: { property: toCardShape(property), similar, foreign, nearby, error: false, adminPreview, origin: siteOrigin(context.req) } };
   } catch (err) {
     console.error('Server side props error:', err);
     return { props: { property: null, error: true } };
