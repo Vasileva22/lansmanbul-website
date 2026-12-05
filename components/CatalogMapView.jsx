@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useT } from '../lib/i18n';
 
 export default function CatalogMapView({ properties = [] }) {
+  const { ymapsLang, t, num: fmtNum, monthYear } = useT();
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
 
@@ -16,18 +18,18 @@ export default function CatalogMapView({ properties = [] }) {
 
   // Форматирование короткой цены для кругляшка метки на карте (например, "1.4 mn", "22 mn")
   const formatShortPrice = (val) => {
-    if (!val) return 'Fiyat sor';
+    if (!val) return t('card.mapShortAsk');
     const num = parseInt(String(val).replace(/\D/g, ''));
-    if (!num) return 'Fiyat sor';
+    if (!num) return t('card.mapShortAsk');
     const mn = num / 1000000;
-    return (mn % 1 === 0 ? mn : mn.toFixed(1).replace('.', ',')) + ' mn';
+    return fmtNum(mn % 1 === 0 ? mn : Number(mn.toFixed(1))) + ' ' + t('card.mln');
   };
 
   const formatPriceFull = (val) => {
-    if (!val) return 'Fiyat Belirtilmemiş';
+    if (!val) return t('filters.mapNoPrice');
     const num = parseInt(String(val).replace(/\D/g, ''));
     if (!num) return String(val);
-    return num.toLocaleString('tr-TR') + " TL'den";
+    return t('card.priceFrom', { price: fmtNum(num) + ' TL' });
   };
 
   useEffect(() => {
@@ -119,7 +121,7 @@ export default function CatalogMapView({ properties = [] }) {
     if (!window.ymaps && !document.getElementById('yandex-maps-script')) {
       const script = document.createElement('script');
       script.id = 'yandex-maps-script';
-      script.src = 'https://api-maps.yandex.ru/2.1/?apikey=' + (process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY || '') + '&lang=tr_TR';
+      script.src = 'https://api-maps.yandex.ru/2.1/?apikey=' + (process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY || '') + '&lang=' + ymapsLang;
       script.type = 'text/javascript';
       script.onload = initMap;
       document.head.appendChild(script);
@@ -175,11 +177,11 @@ export default function CatalogMapView({ properties = [] }) {
   // Статус и срок сдачи
   const rawStatus = String(selectedProperty?.konutcesit || '').toLowerCase().trim();
   const isCompleted = rawStatus.includes('tamam');
-  const badgeLabel = isCompleted ? 'Tamamlandı' : (rawStatus.includes('lansman') ? 'Lansman' : 'Devam ediyor');
+  const badgeLabel = isCompleted ? t('status.Tamamlandı') : (rawStatus.includes('lansman') ? t('status.Lansman') : t('status.Devam ediyor'));
 
   const rawYr = String(selectedProperty?.Teslim_Yili || selectedProperty?.teslim_yili || '').trim();
   const yrMatch = rawYr.match(/\b(20\d\d)\b/) || String(selectedProperty?.Açıklama || '').match(/\b(202\d)\b/);
-  const deliveryText = yrMatch ? `Teslim ${yrMatch[1]}` : (isCompleted ? 'Teslim hazır' : 'Ankara');
+  const deliveryText = rawYr ? t('card.delivery', { date: monthYear(rawYr) }) : yrMatch ? t('card.delivery', { date: yrMatch[1] }) : (isCompleted ? t('card.deliveryReady') : 'Ankara');
 
   // Комнаты и метраж
   const cleanRoomSet = new Set();
@@ -254,7 +256,7 @@ export default function CatalogMapView({ properties = [] }) {
               href={projectLink} 
               className="mini-photo" 
               style={photoUrl ? { backgroundImage: `url('${photoUrl}')` } : { background: '#E1F5EE' }}
-              title="Projeyi İncele"
+              title={t('card.viewProject')}
             ></a>
             <span 
               className={`bdg-pill ${isCompleted ? 'bdg-completed' : 'bdg-active'}`} 
@@ -267,13 +269,13 @@ export default function CatalogMapView({ properties = [] }) {
           {/* Название ЖК */}
           <h3>
             <a href={projectLink} style={{ color: 'inherit', textDecoration: 'none' }}>
-              {selectedProperty.testproje?.trim() ? selectedProperty.testproje : 'Yeni Konut Projesi'}
+              {selectedProperty.testproje?.trim() ? selectedProperty.testproje : t('card.newProject')}
             </a>
           </h3>
 
           {/* Цена */}
           <p className="pc" style={{ margin: '4px 0 6px 0', fontSize: 19 }}>
-            {selectedProperty.is_reference ? 'Fiyat bilgisi onay bekliyor' : formatPriceFull(selectedProperty.Fiyat)}
+            {selectedProperty.is_reference ? t('card.mapAwaiting') : formatPriceFull(selectedProperty.Fiyat)}
           </p>
 
           {/* Строка комнат + стрелочка планировок */}
@@ -293,7 +295,7 @@ export default function CatalogMapView({ properties = [] }) {
                   setIsExpanded(!isExpanded);
                 }}
                 style={{ width: 24, height: 24 }}
-                title="Planları göster"
+                title={t('card.showPlans')}
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="m6 9 6 6 6-6"/>
@@ -311,7 +313,7 @@ export default function CatalogMapView({ properties = [] }) {
                 if (g.minArea > 0 && g.maxArea > 0) {
                   aStr = g.minArea === g.maxArea ? `${g.minArea} m²` : `${g.minArea}–${g.maxArea} m²`;
                 }
-                const pStr = selectedProperty.is_reference ? 'Onay bekliyor' : (g.minPrice > 0 ? `${g.minPrice.toLocaleString('tr-TR')} TL` : 'Fiyat sorunuz');
+                const pStr = selectedProperty.is_reference ? t('card.awaiting') : (g.minPrice > 0 ? `${fmtNum(g.minPrice)} TL` : t('card.askPrice'));
 
                 return (
                   <div key={idx} className="tr" style={{ padding: '4px 8px', fontSize: 12 }}>
@@ -332,7 +334,7 @@ export default function CatalogMapView({ properties = [] }) {
           {/* Кнопка WhatsApp (у справочной карточки — переход к деталям) */}
           {(selectedProperty.is_reference || !finalWaLink) ? (
             <a href={'/properties/' + selectedProperty.id} className="wa" style={{ marginTop: 10, padding: 9, fontSize: 13.5, background: '#fff', color: '#0F6E56', border: '1.5px solid #0F6E56' }}>
-              <span>Detaylar</span>
+              <span>{t('card.details')}</span>
             </a>
           ) : (
           <a 

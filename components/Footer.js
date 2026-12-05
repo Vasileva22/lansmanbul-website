@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
+import { useT } from '../lib/i18n';
 
 export default function Footer({ setFilters }) {
   const router = useRouter();
+  const { t } = useT();
   // Ссылки на районы — только там, где есть проекты (с количеством)
   const [districts, setDistricts] = useState([]);
   useEffect(() => {
@@ -34,7 +36,7 @@ export default function Footer({ setFilters }) {
           {/* КОЛОНКА 1: ЛОГОТИП И ОПИСАНИЕ */}
           <div className="v3-col">
             {/* Заменили <Link> на стандартный <a> для прямой работы со стилями */}
-            <a href="/" className="v3-logo">
+            <Link href="/" className="v3-logo">
               <div className="v3-logo-icon">
                 <svg className="v3-logo-svg" viewBox="0 0 24 24" width="18" height="18">
                   <path d="M19 2H9c-1.1 0-2 .9-2 2v3H3c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM5 20H3V9h2v11zm4 0H7v-3h2v3zm0-5H7v-3h2v3zm0-5H7V7h2v3zm10 10H11V4h8v16zm-2-12h-4v2h4V8zm0 4h-4v2h4v-2zm0 4h-4v2h4v-2z"/>
@@ -43,29 +45,29 @@ export default function Footer({ setFilters }) {
               <span className="v3-logo-text">
                 LANSMAN<span className="v3-logo-accent">BUL</span>
               </span>
-            </a>
+            </Link>
             <p className="v3-description">
-              Ankara'daki yeni konut projelerini tek yerde toplayan, onaylı projeleri öne çıkaran bilgi platformu.
+              {t('footer.about')}
             </p>
           </div>
 
           {/* КОЛОНКА 2: ПРОЕКТЫ */}
           <div className="v3-col">
-            <h4 className="v3-title">Projeler</h4>
+            <h4 className="v3-title">{t('footer.projects')}</h4>
             <ul className="v3-links">
               <li>
                 <button onClick={() => handleStatusRedirect('Lansman')} className="btn-reset">
-                  Lansman
+                  {t('status.Lansman')}
                 </button>
               </li>
               <li>
                 <button onClick={() => handleStatusRedirect('Devam ediyor')} className="btn-reset">
-                  Devam ediyor
+                  {t('status.Devam ediyor')}
                 </button>
               </li>
               <li>
                 <button onClick={() => handleStatusRedirect('Tamamlandı')} className="btn-reset">
-                  Tamamlandı
+                  {t('status.Tamamlandı')}
                 </button>
               </li>
             </ul>
@@ -73,47 +75,47 @@ export default function Footer({ setFilters }) {
 
           {/* КОЛОНКА: ПОПУЛЯРНЫЕ РАЙОНЫ И ДЛЯ ЗАСТРОЙЩИКОВ */}
           <div className="v3-col">
-            <h4 className="v3-title">Popüler ilçeler</h4>
+            <h4 className="v3-title">{t('footer.popularDistricts')}</h4>
             <ul className="v3-links">
               {districts.map((d) => (
-                <li key={d.name}><Link href={`/?ilce=${encodeURIComponent(d.name)}`}>{d.name} projeleri ({d.count})</Link></li>
+                <li key={d.name}><Link href={`/?ilce=${encodeURIComponent(d.name)}`}>{t('footer.districtProjects', { name: d.name, count: d.count })}</Link></li>
               ))}
             </ul>
             <div style={{ height: 26 }} aria-hidden="true" />
-            <h4 className="v3-title">Geliştiriciler için</h4>
+            <h4 className="v3-title">{t('footer.forDevelopers')}</h4>
             <ul className="v3-links">
-              <li><Link href="/gelistirici/kayit">Projenizi ücretsiz ekleyin</Link></li>
-              <li><Link href="/gelistirici">Geliştirici girişi</Link></li>
+              <li><Link href="/gelistirici/kayit">{t('nav.addProject')}</Link></li>
+              <li><Link href="/gelistirici">{t('nav.developerLogin')}</Link></li>
             </ul>
           </div>
 
           {/* КОЛОНКА 3: ССЫЛКИ НА ПОЛИТИКИ */}
           <div className="v3-col">
-            <h4 className="v3-title">Gizlilik ve Kullanım</h4>
+            <h4 className="v3-title">{t('footer.privacyTitle')}</h4>
             <ul className="v3-links">
               <li>
                 <Link href="/kullanim-kosullari">
-                  Kullanım koşulları
+                  {t('footer.terms')}
                 </Link>
               </li>
               <li>
                 <Link href="/kisisel-verilerin-korunmasi">
-                  Kişisel Verilerin Korunması
+                  {t('footer.kvkk')}
                 </Link>
               </li>
               <li>
                 <Link href="/cerez-politikasi">
-                  Çerez Politikası
+                  {t('footer.cookiePolicy')}
                 </Link>
               </li>
               <li>
                 <Link href="/gizlilik-politikasi">
-                  Gizlilik politikası
+                  {t('footer.privacy')}
                 </Link>
               </li>
               <li>
                 <button type="button" className="btn-reset" onClick={() => window.dispatchEvent(new Event('lb-open-consent'))}>
-                  Çerez tercihleri
+                  {t('footer.cookiePrefs')}
                 </button>
               </li>
             </ul>
@@ -121,13 +123,13 @@ export default function Footer({ setFilters }) {
 
           {/* КОЛОНКА 4: КОНТАКТЫ */}
           <div className="v3-col">
-            <h4 className="v3-title">İletişim</h4>
+            <h4 className="v3-title">{t('footer.contact')}</h4>
             <div className="v3-contacts">
               <a href="tel:+905459418536" className="v3-contact-item">
                 <svg className="v3-contact-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.79 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
                 </svg>
-                <span>+90 545 941 85 36</span>
+                <span dir="ltr">+90 545 941 85 36</span>
               </a>
               <a href="mailto:info@lansmanbul.com" className="v3-contact-item">
                 <svg className="v3-contact-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2">
@@ -140,7 +142,7 @@ export default function Footer({ setFilters }) {
                 <svg className="v3-wa-icon" viewBox="0 0 24 24" width="16" height="16">
                   <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.003 5.156 5.156 0 11.487 0c3.067.001 5.95 1.196 8.114 3.363 2.164 2.167 3.357 5.053 3.355 8.12-.003 6.325-5.157 11.48-11.485 11.48-1.999-.001-3.968-.521-5.71-1.513L0 24zm6.59-4.846c1.642.975 3.251 1.489 4.84 1.49 4.996 0 9.06-4.061 9.062-9.058 0-2.42-1.014-4.701-2.731-6.418C16.035 3.45 13.84 2.502 11.487 2.502 6.49 2.502 2.428 6.564 2.426 11.56c-.001 1.638.484 3.235 1.401 4.7l-.955 3.486 3.575-.937z"/>
                 </svg>
-                <span>Bize Ulaşın</span>
+                <span>{t('footer.contactUs')}</span>
               </a>
             </div>
           </div>
@@ -148,7 +150,7 @@ export default function Footer({ setFilters }) {
         </div>
         <div className="v3-bottom">
           <p className="v3-disclaimer">
-            © 2026 lansmanbul.com | Tüm Hakları Saklıdır. LansmanBul bir yeni konut bilgi platformudur. Web sitemizde yer alan bilgiler bilgilendirme amaçlıdır; yatırım tavsiyesi veya resmi teklif niteliği taşımaz. Fiyat ve proje bilgileri geliştirici firmalara aittir; satın alma öncesinde firmadan teyit ediniz.
+            {t('footer.disclaimer')}
           </p>
         </div>
       </div>

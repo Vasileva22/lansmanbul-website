@@ -6,6 +6,7 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import PropertyCard from '../components/PropertyCard';
 import { fetchProjectsByIds } from '../lib/projects';
+import { useT } from '../lib/i18n';
 
 const FAV_KEY = 'kb-favorites';
 const readFavs = () => {
@@ -17,6 +18,7 @@ const parseIds = (v) => String(v || '').split(',').map(Number).filter((n) => Num
 // Список можно отправить ссылкой /favorites?ids=1,2,3 — у получателя он открывается как «Size gönderilen projeler».
 export default function FavoritesPage() {
   const router = useRouter();
+  const { t } = useT();
   const sharedIds = router.isReady ? parseIds(router.query.ids) : [];
   const isShared = sharedIds.length > 0;
 
@@ -57,10 +59,11 @@ export default function FavoritesPage() {
     return () => window.removeEventListener('favorites-updated', load);
   }, [load, isShared]);
 
+  const prefix = router.locale && router.locale !== router.defaultLocale ? `/${router.locale}` : '';
   const shareUrl = typeof window !== 'undefined' && items.length
-    ? `${window.location.origin}/favorites?ids=${items.map((p) => p.id).join(',')}`
+    ? `${window.location.origin}${prefix}/favorites?ids=${items.map((p) => p.id).join(',')}`
     : '';
-  const waText = `LansmanBul'da beğendiğim projeler: ${shareUrl}`;
+  const waText = t('fav.waText', { url: shareUrl });
 
   const copy = async () => {
     try {
@@ -77,14 +80,14 @@ export default function FavoritesPage() {
     setAdded(true);
   };
 
-  const title = isShared ? 'Size gönderilen projeler' : 'Favorilerim';
+  const title = isShared ? t('fav.sharedTitle') : t('fav.title');
   const count = items.length;
 
   return (
     <>
       <Head>
         <title>{`${title} | LansmanBul`}</title>
-        <meta name="description" content="Kaydettiğiniz yeni konut projeleri" />
+        <meta name="description" content={t('fav.metaDescription')} />
         <meta name="robots" content="noindex" />
       </Head>
 
@@ -92,43 +95,43 @@ export default function FavoritesPage() {
 
       <main className="bg-slate-50 min-h-screen pt-6 md:pt-10 pb-16 text-slate-800 antialiased">
         <div className="max-w-[1440px] mx-auto px-4 md:px-6">
-          <Link href="/" className="text-sm font-bold text-[#0F6E56] hover:text-[#04342C]">← Kataloğa dön</Link>
+          <Link href="/" className="text-sm font-bold text-[#0F6E56] hover:text-[#04342C]">{t('fav.back')}</Link>
 
           <div className="mt-3 mb-5 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div>
               <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900">{title}</h1>
-              {!isLoading && count > 0 && <p className="text-sm text-slate-500 mt-1">{count} proje</p>}
+              {!isLoading && count > 0 && <p className="text-sm text-slate-500 mt-1">{t('fav.count', { n: count })}</p>}
             </div>
 
             {!isLoading && count > 0 && !isShared && (
               <div className="grid grid-cols-2 gap-2 md:w-[420px]">
                 <a href={`https://wa.me/?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer"
                   className="min-h-[44px] rounded-xl bg-[#25D366] text-white font-extrabold text-sm flex items-center justify-center hover:opacity-90">
-                  WhatsApp&apos;ta paylaş
+                  {t('fav.shareWa')}
                 </a>
                 <button type="button" onClick={copy}
                   className="min-h-[44px] rounded-xl border-[1.5px] border-[#04342C] bg-white text-[#04342C] font-extrabold text-sm hover:bg-slate-50">
-                  {copied ? 'Kopyalandı ✓' : 'Linki kopyala'}
+                  {copied ? t('fav.copied') : t('fav.copy')}
                 </button>
               </div>
             )}
             {!isLoading && count > 0 && isShared && (
               <button type="button" onClick={addAll} disabled={added}
                 className="min-h-[44px] px-5 rounded-xl bg-[#04342C] text-white font-extrabold text-sm disabled:opacity-60 md:w-auto">
-                {added ? 'Favorilerinize eklendi ✓' : 'Hepsini favorilerime ekle'}
+                {added ? t('fav.added') : t('fav.addAll')}
               </button>
             )}
           </div>
 
           {!isLoading && count > 0 && !isShared && (
             <p className="mb-6 rounded-xl bg-[#E1F5EE] text-[#085041] text-[13px] leading-relaxed px-4 py-3 max-w-3xl">
-              Favoriler bu cihazda saklanır. Eşinize göndermek veya başka cihazda açmak için listeyi paylaşın — üyelik gerekmez.
+              {t('fav.note')}
             </p>
           )}
 
           {isLoading ? (
             <div className="flex justify-center items-center py-24 text-slate-400">
-              <span className="animate-pulse">Projeler yükleniyor…</span>
+              <span className="animate-pulse">{t('fav.loading')}</span>
             </div>
           ) : count > 0 ? (
             /* обёртки — чтобы карточки получили те же стили, что в каталоге */
@@ -147,13 +150,13 @@ export default function FavoritesPage() {
                 <path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" />
               </svg>
               <h2 className="text-lg font-bold text-slate-900 mb-2">
-                {isShared ? 'Bu listedeki projeler artık yayında değil' : 'Henüz favori proje eklemediniz'}
+                {isShared ? t('fav.sharedEmptyTitle') : t('fav.emptyTitle')}
               </h2>
               <p className="text-sm text-slate-500 mb-6 leading-relaxed">
-                Beğendiğiniz projeleri kaydetmek için kartlardaki kalp simgesine dokunun.
+                {t('fav.emptyText')}
               </p>
               <Link href="/" className="px-6 py-3 bg-[#0F6E56] hover:bg-[#04342C] text-white rounded-xl font-bold transition inline-block">
-                Projeleri keşfet
+                {t('fav.explore')}
               </Link>
             </div>
           )}

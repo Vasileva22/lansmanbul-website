@@ -1,25 +1,13 @@
-import Head from 'next/head';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
+import { useT } from '../lib/i18n';
+import LegalPage from '../components/LegalPage';
+import * as L from '../content/legal/cerez';
 
 export default function CerezPolitikasi() {
+  const { locale } = useT();
+  const tx = L[locale];
+  if (tx) { const Body = tx.Body; return <LegalPage title={tx.title} description={tx.description} updated="2026-11-27"><Body /></LegalPage>; }
   return (
-    <>
-      <Head>
-        <title>Çerez Politikası | lansmanbul.com</title>
-        <meta name="description" content="lansmanbul.com Çerez Aydınlatma Metni" />
-      </Head>
-
-      <Header setFilters={() => {}} />
-
-      <main className="bg-slate-50 min-h-screen pt-6 md:pt-10 pb-16 text-slate-800 antialiased">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8 md:p-12">
-            <h1 className="text-2xl md:text-3xl font-black text-slate-900 border-b border-slate-100 pb-4 mb-8 uppercase tracking-wide">
-              İnternet Sitesinde Kullanılan Çerezlere İlişkin Aydınlatma Metni
-            </h1>
-            
-            <div className="space-y-6 text-sm md:text-base leading-relaxed text-slate-600">
+    <LegalPage title="İnternet Sitesinde Kullanılan Çerezlere İlişkin Aydınlatma Metni" description="lansmanbul.com Çerez Aydınlatma Metni" updated="2026-11-27">
               <p>
                 İşbu çerez aydınlatma metni (“Çerez Aydınlatma Metni”) 6698 sayılı Kişisel Verilerin Korunması Kanunu (“Kanun”) kapsamında veri sorumlusu sıfatıyla www.lansmanbul.com (“LANSMANBUL”) tarafından hazırlanmıştır.
               </p>
@@ -89,12 +77,6 @@ export default function CerezPolitikasi() {
               <p className="text-xs text-slate-400 pt-4 border-t border-slate-100">
                 Başvurunuzda adınızın, soyadınızın, T.C. kimlik numaranızın, iletişim adresinizin ve talep konunuzun bulunması yasal zorunluluktur. LANSMANBUL'un kişisel verilerinizin hukuka aykırı paylaşımının önlenmesi amacıyla kimliğinizi doğrulama hakkı saklıdır.
               </p>
-            </div>
-          </div>
-        </div>
-      </main>
-
-      <Footer setFilters={() => {}} />
-    </>
+    </LegalPage>
   );
 }

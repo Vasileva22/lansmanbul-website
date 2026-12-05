@@ -5,6 +5,13 @@
 const indexingOn = String(process.env.SITE_INDEXING || '').trim() === 'on';
 
 const nextConfig = {
+  // Языки: турецкий основной (без префикса), остальные — /en, /ru, /ar.
+  // Автоматически по браузеру не перенаправляем: язык выбирает человек (и Google видит все версии).
+  i18n: {
+    locales: ['tr', 'en', 'ru', 'ar'],
+    defaultLocale: 'tr',
+    localeDetection: false,
+  },
   async headers() {
     if (indexingOn) return [];
     return [
