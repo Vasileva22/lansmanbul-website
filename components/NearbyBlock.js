@@ -72,7 +72,7 @@ export default function NearbyBlock({ nearby }) {
               {landmarks.map((l, i) => (
                 <span key={l.id}>
                   {i > 0 && ' · '}
-                  <span dir="ltr">{l.name}</span> <b>~{t('nearby.minutesShort', { n: l.drive })}</b>
+                  <bdi>{l.name} <b>~{t('nearby.minutesShort', { n: l.drive })}</b></bdi>
                 </span>
               ))}
             </span>
@@ -80,7 +80,7 @@ export default function NearbyBlock({ nearby }) {
         )}
 
         <div className="text-[11px] text-slate-400" dir={rtl ? 'rtl' : 'ltr'}>
-          {t('nearby.note')} · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap</a> · openrouteservice
+          {t('nearby.note')} · <bdi dir="ltr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap</a> · openrouteservice</bdi>
         </div>
       </div>
     </div>
