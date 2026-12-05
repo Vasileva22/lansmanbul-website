@@ -5,7 +5,7 @@
 const ORS_ROOT = 'https://api.heigit.org/openrouteservice';
 const ORS_BASE = `${ORS_ROOT}/v2`;
 const UA = 'LansmanBul/1.0 (+https://www.lansmanbul.com; info@lansmanbul.com)';
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 export const NEARBY_VERSION = 2;
 // Категории openpoiservice (OSM): школа, больница, парк, супермаркет, магазин у дома
 const POI_CATS = { 156: 'school', 206: 'hospital', 280: 'park', 518: 'market', 451: 'market' };
@@ -34,8 +34,14 @@ async function fetchJson(url, opts, ms) {
   const timer = setTimeout(() => ctrl.abort(), ms);
   try {
     const r = await fetch(url, { ...opts, signal: ctrl.signal });
-    if (!r.ok) throw new Error(`${url.split('/').slice(0, 3).join('/')} ${r.status}`);
-    return await r.json();
+    const host = url.split('/').slice(0, 3).join('/');
+    if (!r.ok) throw new Error(`${host} ${r.status}`);
+    const text = await r.text();
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new Error(`${host} not JSON: ${text.replace(/\s+/g, ' ').slice(0, 160)}`);
+    }
   } finally {
     clearTimeout(timer);
   }
@@ -71,7 +77,7 @@ async function overpassStations(p) {
         })
         .filter(Boolean);
     } catch (e) {
-      errs.push(e.message || String(e));
+      errs.push(`${url.split('/')[2]}: ${e.cause?.code || e.message || e}`);
     }
   }
   throw new Error('overpass: ' + errs.join(' | '));
