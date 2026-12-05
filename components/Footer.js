@@ -103,7 +103,7 @@ export default function Footer({ setFilters }) {
               </li>
               <li>
                 <Link href="/cerez-politikasi">
-                  Çerez Yönetimi
+                  Çerez Politikası
                 </Link>
               </li>
               <li>

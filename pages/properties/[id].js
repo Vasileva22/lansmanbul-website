@@ -47,18 +47,20 @@ function ForeignBuyerBlock({ foreign, isReference, district }) {
   );
   let resText;
   if (residenceZone === 'closed') resText = `Bu mahalle Göç İdaresi tarafından yeni yabancı ikametine kapatılmıştır; buradan alınan konutla ikamet izni verilmez.`;
+  else if (isReference) resText = 'Fiyatlar geliştirici tarafından onaylandığında hesaplanır.';
   else if (residence) resText = `200.000 $ ve üzeri daire mevcut${rooms(residenceRooms)}.` + (residenceZone === 'unknown' ? ` ${district} ilçesinde ikamete kapalı mahalleler var; mahalleyi satış öncesi teyit edin.` : '') + (residenceNear ? ' Fiyat eşiğe yakın: ekspertiz değeri eşiğin altında kalabilir.' : '');
   else if (residencePriceOk === false) resText = 'Bu projede 200.000 $ eşiğini geçen daire görünmüyor.';
   else resText = 'Fiyat bilgisi olmadığı için değerlendirilemedi.';
   let citText;
-  if (citizenship) citText = `400.000 $ ve üzeri daire mevcut${rooms(citizenshipRooms)}.` + (citizenshipNear ? ' Fiyat eşiğe yakın: ekspertiz değeri eşiğin altında kalabilir.' : '');
+  if (isReference) citText = 'Fiyatlar geliştirici tarafından onaylandığında hesaplanır.';
+  else if (citizenship) citText = `400.000 $ ve üzeri daire mevcut${rooms(citizenshipRooms)}.` + (citizenshipNear ? ' Fiyat eşiğe yakın: ekspertiz değeri eşiğin altında kalabilir.' : '');
   else if (citizenship === false) citText = 'Bu projede 400.000 $ eşiğini geçen daire görünmüyor.';
   else citText = 'Fiyat bilgisi olmadığı için değerlendirilemedi.';
   return (
     <div className="bg-white rounded-2xl border border-slate-100 p-5 md:p-6 shadow-sm">
       <h2 className="text-lg font-extrabold text-slate-900 mb-2">Yabancı alıcılar için</h2>
-      <Row ok={residence === true} title="İkamet izni (oturma izni)" text={resText} />
-      <Row ok={citizenship === true} title="Türk vatandaşlığı" text={citText} />
+      <Row ok={!isReference && residence === true} title="İkamet izni (oturma izni)" text={resText} />
+      <Row ok={!isReference && citizenship === true} title="Türk vatandaşlığı" text={citText} />
       <p className="text-[11.5px] text-slate-400 leading-relaxed mt-2 border-t border-slate-100 pt-3">
         Değerlendirme liste fiyatı ve TCMB kuruna göre tahminidir. Yabancıya satışta resmi değerleme raporu zorunludur ve kesin değer bu raporla belirlenir. Askeri ve güvenlik bölgeleri tapu işlemi sırasında kontrol edilir.
       </p>
@@ -200,7 +202,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
         <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
           <h2 className="text-2xl font-black text-slate-800 mb-2">Proje Bulunamadı</h2>
           <p className="text-slate-500 mb-6">Aradığınız ilan yayından kaldırılmış veya silinmiş olabilir.</p>
-          <Link href="/" className="px-6 py-3 bg-[#0F6E56] text-white rounded-xl font-bold hover:bg-[#00898B] transition">
+          <Link href="/" className="px-6 py-3 bg-[#0F6E56] text-white rounded-xl font-bold hover:bg-[#085041] transition">
             Anasayfaya Dön
           </Link>
         </div>
@@ -232,6 +234,12 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
     }
     return [];
   })();
+  // Справочная карточка: одинаковые планировки из чужих источников («2+1 Tek», «2+1 - A»)
+  // показываем один раз — цены и планы у них всё равно скрыты
+  const roomLabel = (r) => String(r || '').replace(/[\r\n]+/g, ' ').trim().split(/[\s\-–]+/)[0];
+  const shownLayouts = isReference
+    ? layouts.filter((l, i, arr) => arr.findIndex((x) => roomLabel(x.rooms) === roomLabel(l.rooms) && Number(x.area) === Number(l.area)) === i)
+    : layouts;
   // ============================================
 
   const formatPrice = (val) => {
@@ -398,7 +406,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
         </div>
       )}
 
-      <div className="projeland-card-container bg-slate-50 text-slate-800 antialiased min-h-screen relative pt-20 pb-12">
+      <div className="projeland-card-container bg-slate-50 text-slate-800 antialiased min-h-screen relative pt-5 md:pt-8 pb-12">
         <div className="max-w-[1400px] mx-auto px-5">
           
           {/* «Хлебные крошки»: понятно, где ты, и можно вернуться к району */}
@@ -560,7 +568,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                   <p className="text-sm text-slate-500 mb-5">Projede sunulan tüm daire seçenekleri ve planları:</p>
                   
                   <div className="space-y-3">
-                    {layouts.map((layout, idx) => {
+                    {shownLayouts.map((layout, idx) => {
                       const isExpanded = activeAccordion === String(layout.rooms).trim();
                       const isSold = isSoldLayout(layout);
                       const planImage = layout.plan_image;
@@ -580,7 +588,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                             className={`p-4 flex items-center justify-between select-none ${isSold ? 'opacity-50 cursor-not-allowed' : (isReference ? '' : 'cursor-pointer')}`}
                           >
                             <div className="flex items-center gap-3">
-                              <span className="text-base font-extrabold text-slate-800">{String(layout.rooms || '').replace(/\s*-\s*[A-Z]$/, '')}</span>
+                              <span className="text-base font-extrabold text-slate-800">{isReference ? roomLabel(layout.rooms) : String(layout.rooms || '').replace(/\s*-\s*[A-Z]$/, '')}</span>
                               {layout.area ? <span className="text-xs text-slate-400 font-semibold">• {layout.area} m²'den</span> : null}
                             </div>
 
@@ -975,9 +983,6 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
       {/* ЛОКАЛЬНЫЕ ИЗОЛИРОВАННЫЕ СТИЛИ СТРАНИЦЫ */}
       <style jsx global>{`
-        .projeland-card-container {
-          font-family: 'Mulish', sans-serif !important;
-        }
 
         .projeland-card-container h2 {
           border-bottom: 1px solid #E5E7EB !important;
@@ -1027,8 +1032,8 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
           transition: all 0.25s ease !important;
         }
         #whatsapp-btn:hover {
-          background-color: #00898B !important;
-          border-color: #00898B !important;
+          background-color: #085041 !important;
+          border-color: #085041 !important;
           color: #ffffff !important;
         }
 
@@ -1039,8 +1044,8 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
           transition: all 0.25s ease !important;
         }
         #whatsapp-plan-btn:hover {
-          background-color: #00898B !important;
-          border-color: #00898B !important;
+          background-color: #085041 !important;
+          border-color: #085041 !important;
           color: #ffffff !important;
         }
 

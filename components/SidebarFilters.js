@@ -199,7 +199,7 @@ export default function SidebarFilters({
           hintContent: title,
         }, {
           preset: 'islands#dotIcon',
-          iconColor: '#00A4A6',
+          iconColor: '#0F6E56',
         });
 
         mapInstance.current.geoObjects.add(placemark);

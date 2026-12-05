@@ -561,6 +561,14 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
         </p>
         )}
 
+        {/* Цена — сразу под названием: первое, что ищет глаз покупателя */}
+        {!isReference && (
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, margin: '6px 0 2px' }}>
+            <span className="card-price-modern" style={{ margin: 0, ...(soldOut ? { color: '#9a3412' } : {}) }}>{soldOut ? 'Tüm daireler satıldı' : (cardPrice || 'Fiyat sorunuz')}</span>
+            {selectedRooms.length === 1 && <span style={{ fontSize: 12, color: '#0F6E56' }}>{selectedRooms[0]} için</span>}
+          </div>
+        )}
+
         {/* Шкала стройки + срок сдачи */}
         <StageBar stage={property?.construction_stage} updatedAt={property?.stage_updated_at} deliveryText={deliveryText} projectStatus={property?.konutcesit} />
         <RuhsatBadge show={property?.ruhsatli} />
@@ -632,14 +640,8 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
             {campaign.text} <span style={{ fontWeight: 500, color: '#7c2d12' }}>· son gün {new Date(campaign.until + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}</span>
           </div>
         )}
-        {isReference ? (
-          <p style={refNoteStyle}>Fiyat bilgisi geliştiriciden onay bekliyor</p>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, margin: '6px 0 8px' }}>
-            <span className="card-price-modern" style={{ margin: 0, ...(soldOut ? { color: '#9a3412' } : {}) }}>{soldOut ? 'Tüm daireler satıldı' : (cardPrice || 'Fiyat sorunuz')}</span>
-            {selectedRooms.length === 1 && <span style={{ fontSize: 12, color: '#0F6E56' }}>{selectedRooms[0]} için</span>}
-          </div>
-        )}
+        {isReference && <p style={refNoteStyle}>Fiyat bilgisi geliştiriciden onay bekliyor</p>}
+        {!isReference && <div style={{ height: 8 }} />}
 
         {/* Кнопки */}
         {isReference ? (

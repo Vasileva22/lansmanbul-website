@@ -838,7 +838,7 @@ details .chips {
     border-radius: 10px !important;
 }
 .luxe-sidebar-scrollable-body::-webkit-scrollbar-thumb:hover {
-    background: #00A4A6 !important;
+    background: #0F6E56 !important;
 }
 
 /* Скроллбар строго по стилю Emlakjet — только для длинных списков чекбоксов */
@@ -859,7 +859,7 @@ details .chips {
     border-radius: 10px !important;
 }
 .emlakjet-features-scroll::-webkit-scrollbar-thumb:hover {
-    background: #00A4A6 !important;
+    background: #0F6E56 !important;
 }
 /* Деликатный, почти незаметный европейский скроллбар (как на macOS) */
 .luxe-sidebar-scrollable-body::-webkit-scrollbar {
@@ -873,7 +873,7 @@ details .chips {
     border-radius: 10px !important;
 }
 .luxe-sidebar-scrollable-body::-webkit-scrollbar-thumb:hover {
-    background: #00A4A6 !important;
+    background: #0F6E56 !important;
 }
 /* ПЛАВНОЕ СКРЫТИЕ ДЕСКТОП СЛАЙДЕРА */
 .luxe-sidebar.sidebar-hidden {
@@ -934,13 +934,13 @@ details .chips {
 .luxe-sidebar-header .clear-link {
     font-size: 12px;
     font-weight: 800;
-    color: #00A4A6;
+    color: #0F6E56;
     cursor: pointer;
     text-decoration: underline;
     transition: color .2s;
 }
 .luxe-sidebar-header .clear-link:hover {
-    color: #00898B;
+    color: #085041;
 }
 .luxe-divider {
     height: 1px;
@@ -979,7 +979,7 @@ details .chips {
     transition: border-color .2s,background-color .2s;
 }
 .luxe-oval-input:hover, .luxe-oval-input:focus {
-    border-color: #00A4A6;
+    border-color: #0F6E56;
     background-color: #fff;
 }
 .luxe-range-separator {
@@ -1022,7 +1022,7 @@ details .chips {
 .price-live-display {
     font-size: 13.5px;
     font-weight: 700;
-    color: #00A4A6;
+    color: #0F6E56;
     margin-bottom: 12px;
     display: block;
 }
@@ -1084,7 +1084,7 @@ details .chips {
     transition: background-color .2s,transform .1s;
 }
 .price-go-btn:hover {
-    background-color: #00A4A6;
+    background-color: #0F6E56;
 }
 .price-go-btn svg {
     width: 16px;
@@ -1136,16 +1136,16 @@ details .chips {
     transition: stroke .2s !important;
 }
 .luxe-tag-item:hover {
-    border-color: #00A4A6 !important;
+    border-color: #0F6E56 !important;
     background-color: rgba(0, 164, 166, 0.06) !important;
-    color: #00A4A6 !important;
+    color: #0F6E56 !important;
 }
 .luxe-tag-item:hover svg {
-    stroke: #00A4A6 !important;
+    stroke: #0F6E56 !important;
 }
 .luxe-tag-item.active {
-    border-color: #00A4A6 !important;
-    background-color: #00A4A6 !important;
+    border-color: #0F6E56 !important;
+    background-color: #0F6E56 !important;
     color: #fff !important;
     font-weight: 700 !important;
     box-shadow: 0 4px 12px rgba(0,164,166,.15) !important;
@@ -1156,7 +1156,7 @@ details .chips {
 .luxe-more-filters-link {
     font-size: 13px;
     font-weight: 800;
-    color: #00A4A6;
+    color: #0F6E56;
     text-decoration: underline;
     cursor: pointer;
     display: inline-block;
@@ -1164,7 +1164,7 @@ details .chips {
     user-select: none;
 }
 .luxe-more-filters-link:hover {
-    color: #00898B;
+    color: #085041;
 }
 .luxe-checkboxes {
     display: flex;
@@ -1193,11 +1193,11 @@ details .chips {
     transition: all .2s;
 }
 .luxe-checkbox-item:hover .luxe-radio-dot {
-    border-color: #00A4A6;
+    border-color: #0F6E56;
 }
 .luxe-checkbox-item.checked .luxe-radio-dot {
-    border-color: #00A4A6;
-    background-color: #00A4A6;
+    border-color: #0F6E56;
+    background-color: #0F6E56;
 }
 .luxe-radio-dot::after {
     content: '';
@@ -1366,13 +1366,13 @@ details .chips {
     box-sizing: border-box;
 }
 .btn-primary {
-    background-color: #00A4A6;
+    background-color: #0F6E56;
     color: #fff !important;
-    border: 2px solid #00A4A6;
+    border: 2px solid #0F6E56;
 }
 .btn-primary:hover {
-    background-color: #00898B;
-    border-color: #00898B;
+    background-color: #085041;
+    border-color: #085041;
 }
 .btn-outline {
     background-color: transparent;
@@ -1380,8 +1380,8 @@ details .chips {
     border: 2px solid #CBD5E1;
 }
 .btn-outline:hover {
-    border-color: #00A4A6;
-    color: #00A4A6 !important;
+    border-color: #0F6E56;
+    color: #0F6E56 !important;
 }
 
 /* ==========================================================================
@@ -1837,7 +1837,7 @@ details .chips {
 .grid-layout .custom-card .card-price {
     font-size: 19px;
     font-weight: 950;
-    color: #00A4A6;
+    color: #0F6E56;
     margin-bottom: 4px;
 }
 .grid-layout .custom-card .card-description {
@@ -1904,7 +1904,7 @@ details .chips {
 .olanak-tag {
     font-size: 11px !important;
     font-weight: 700 !important;
-    color: #00A4A6 !important;
+    color: #0F6E56 !important;
     background-color: rgba(0,164,166,0.06) !important;
     padding: 4px 10px !important;
     border-radius: 6px !important;
@@ -1917,7 +1917,7 @@ details .chips {
     width: 14px !important;
     height: 14px !important;
     fill: currentColor !important;
-    color: #00A4A6 !important;
+    color: #0F6E56 !important;
     flex-shrink: 0 !important;
 }
 
@@ -2129,7 +2129,7 @@ details .chips {
 .list-layout .custom-card .card-price {
     font-size: 22px;
     font-weight: 950;
-    color: #00A4A6;
+    color: #0F6E56;
     white-space: nowrap;
 }
 .list-layout .custom-card .card-description {
@@ -2255,7 +2255,7 @@ details .chips {
     margin: 0 auto 60px auto;
 }
 .v1-badge {
-    color: #00A4A6;
+    color: #0F6E56;
     font-weight: 900;
     font-size: 12px;
     text-transform: uppercase;
@@ -2274,7 +2274,7 @@ details .chips {
     line-height: 1.2;
 }
 .v1-title span {
-    color: #00A4A6;
+    color: #0F6E56;
 }
 .v1-desc {
     font-size: 16px;
@@ -2300,7 +2300,7 @@ details .chips {
 .v1-card:hover {
     transform: translateY(-8px) scale(1.02);
     box-shadow: 0 20px 40px rgba(0, 164, 166, 0.08);
-    border-color: #00A4A6;
+    border-color: #0F6E56;
 }
 .v1-icon-box {
     width: 64px;
@@ -2310,7 +2310,7 @@ details .chips {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #00A4A6;
+    color: #0F6E56;
     margin-bottom: 25px;
     transition: all .4s ease;
 }
@@ -2323,7 +2323,7 @@ details .chips {
     transition: transform .6s cubic-bezier(.175,.885,.32,1.275);
 }
 .v1-card:hover .v1-icon-box {
-    background-color: #00A4A6;
+    background-color: #0F6E56;
     color: #fff;
     transform: scale(1.1) rotate(15deg);
 }
@@ -2410,7 +2410,7 @@ details .chips {
     bottom: 20px !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
-    background-color: #00A4A6 !important;
+    background-color: #0F6E56 !important;
     color: #ffffff !important;
     font-weight: 800 !important;
     padding: 14px 28px !important;
@@ -2497,7 +2497,7 @@ details .chips {
     z-index: 100 !important;
 }
 .lightbox-arrow:hover {
-    background-color: #00A4A6 !important;
+    background-color: #0F6E56 !important;
     transform: translateY(-50%) scale(1.05) !important;
 }
 .lightbox-arrow-left { left: 15px !important; }
@@ -2532,7 +2532,7 @@ details .chips {
     z-index: 101 !important;
 }
 .custom-lightbox-close:hover {
-    color: #00A4A6 !important;
+    color: #0F6E56 !important;
 }
 
 /* КУКИ-БАННЕР */
@@ -2575,7 +2575,7 @@ details .chips {
     min-width: 280px !important;
 }
 .cookie-consent-text a {
-    color: #00A4A6 !important;
+    color: #0F6E56 !important;
     text-decoration: underline !important;
     font-weight: 700 !important;
 }
@@ -2594,11 +2594,11 @@ details .chips {
     border: none !important;
 }
 .cookie-btn-accept {
-    background-color: #00A4A6 !important;
+    background-color: #0F6E56 !important;
     color: #fff !important;
 }
 .cookie-btn-accept:hover {
-    background-color: #00898B !important;
+    background-color: #085041 !important;
 }
 .cookie-btn-reject {
     background-color: #f1f5f9 !important;
@@ -2622,7 +2622,7 @@ details .chips {
     z-index: 101 !important;
 }
 .cookie-consent-close:hover {
-    color: #00A4A6 !important;
+    color: #0F6E56 !important;
 }
 
 /* ==========================================================================
@@ -2656,7 +2656,7 @@ details .chips {
     }
     .hero-search-container {
         padding: 110px 20px 24px 20px !important;
-        background: linear-gradient(180deg,#00A4A6 0%,#062228 100%) !important;
+        background: linear-gradient(180deg,#0F6E56 0%,#062228 100%) !important;
         border-radius: 0 !important;
         width: 100% !important;
         box-sizing: border-box !important;
@@ -2702,7 +2702,7 @@ details .chips {
     }
     .city-tab-item.active {
         background-color: #fff !important;
-        color: #00A4A6 !important;
+        color: #0F6E56 !important;
         box-shadow: 0 3px 8px rgba(0,0,0,.08) !important;
     }
     .city-tab-item.disabled {
@@ -2833,7 +2833,7 @@ details .chips {
         max-width: 100% !important;
         height: 48px !important;
         border-radius: 12px !important;
-        background-color: #00A4A6 !important;
+        background-color: #0F6E56 !important;
         box-shadow: 0 4px 14px rgba(0,164,166,0.3) !important;
         font-size: 16px !important;
         font-weight: 800 !important;
@@ -3049,7 +3049,7 @@ details .chips {
         box-sizing: border-box !important;
     }
     .luxe-sidebar-mobile-footer .c-button--primary {
-        background-color: #00A4A6 !important;
+        background-color: #0F6E56 !important;
         color: #fff !important;
         border: none !important;
     }
@@ -3130,7 +3130,7 @@ details .chips {
     .custom-card .card-price {
         font-size: 19px !important;
         font-weight: 900 !important;
-        color: #00A4A6 !important;
+        color: #0F6E56 !important;
         margin-bottom: 4px !important;
     }
     .custom-card .features-row {
@@ -3267,7 +3267,7 @@ details .chips {
 }
 
 .layout-price {
-  color: #00A4A6;
+  color: #0F6E56;
   font-weight: 800;
 }
 

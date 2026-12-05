@@ -12,7 +12,7 @@ export default function CerezPolitikasi() {
 
       <Header setFilters={() => {}} />
 
-      <main className="bg-slate-50 min-h-screen pt-28 pb-16 text-slate-800 antialiased font-mulish">
+      <main className="bg-slate-50 min-h-screen pt-6 md:pt-10 pb-16 text-slate-800 antialiased">
         <div className="max-w-4xl mx-auto px-6">
           <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8 md:p-12">
             <h1 className="text-2xl md:text-3xl font-black text-slate-900 border-b border-slate-100 pb-4 mb-8 uppercase tracking-wide">
