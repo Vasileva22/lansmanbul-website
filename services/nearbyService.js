@@ -87,7 +87,19 @@ async function orsPlaces(p) {
     filters: { category_ids: Object.keys(POI_CATS).map(Number) },
     limit: 500,
   };
-  const j = await fetchJson(`${ORS_ROOT}/pois`, { method: 'POST', body: JSON.stringify(body), headers: { Authorization: key, 'Content-Type': 'application/json', 'User-Agent': UA } }, 9000);
+  // Новый адрес api.heigit.org ещё не у всех сервисов; прежний api.openrouteservice.org — запасной
+  const urls = [`${ORS_ROOT}/pois`, 'https://api.heigit.org/pois', 'https://api.openrouteservice.org/pois'];
+  let j = null;
+  const errs = [];
+  for (const url of urls) {
+    try {
+      j = await fetchJson(url, { method: 'POST', body: JSON.stringify(body), headers: { Authorization: key, 'Content-Type': 'application/json', 'User-Agent': UA } }, 9000);
+      break;
+    } catch (e) {
+      errs.push(e.message || String(e));
+    }
+  }
+  if (!j) throw new Error('pois: ' + errs.join(' | '));
   const feats = j.features || (Array.isArray(j) ? j.flatMap((x) => x.features || []) : []);
   return feats
     .map((f) => {
