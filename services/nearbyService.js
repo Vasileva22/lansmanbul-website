@@ -51,7 +51,7 @@ async function fetchJson(url, opts, ms) {
   try {
     const r = await fetch(url, { ...opts, signal: ctrl.signal });
     const host = url.split('/').slice(0, 3).join('/');
-    if (!r.ok) throw new Error(`${host} ${r.status}`);
+    if (!r.ok) throw new Error(`${host} ${r.status} ${(await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300)}`);
     const text = await r.text();
     try {
       return JSON.parse(text);
