@@ -157,7 +157,7 @@ body, html, .modern-header, .modern-header * {
 .nav-item {
     font-size: 15px !important; font-weight: 600 !important; color: rgba(255, 255, 255, 0.9) !important; text-decoration: none !important;
     display: flex !important; align-items: center !important; gap: 6px !important; cursor: pointer !important; transition: color 0.2s ease !important;
-    padding: 8px 0 !important; position: relative !important; user-select: none !important;
+    padding: 8px 0 !important; position: relative !important; user-select: none !important; white-space: nowrap !important;
 }
 
 .nav-item::after {
