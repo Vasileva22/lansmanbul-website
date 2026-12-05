@@ -7,7 +7,7 @@ const ORS_BASE = `${ORS_ROOT}/v2`;
 const UA = 'LansmanBul/1.0 (+https://www.lansmanbul.com; info@lansmanbul.com)';
 export const NEARBY_VERSION = 3;
 // Категории openpoiservice (OSM): школа, больница, парк, супермаркет, магазин у дома
-const POI_CATS = { 156: 'school', 206: 'hospital', 280: 'park', 518: 'market', 451: 'market', 604: 'station' };
+const POI_CATS = { 156: 'school', 206: 'hospital', 280: 'park', 518: 'market', 451: 'market' };
 
 // Станции метро и Ankaray (M1–M4, A1). «M» рисуем только для них; любая другая ж/д станция —
 // нейтрально «до станции» (так нельзя по ошибке назвать пригородный поезд метро).
@@ -51,7 +51,7 @@ async function fetchJson(url, opts, ms) {
   try {
     const r = await fetch(url, { ...opts, signal: ctrl.signal });
     const host = url.split('/').slice(0, 3).join('/');
-    if (!r.ok) throw new Error(`${host} ${r.status} ${(await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 2500)}`);
+    if (!r.ok) throw new Error(`${host} ${r.status} ${(await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300)}`);
     const text = await r.text();
     try {
       return JSON.parse(text);
@@ -63,42 +63,52 @@ async function fetchJson(url, opts, ms) {
   }
 }
 
-// Станции, школы, рынки, больницы, парки — из POI-сервиса openrouteservice (OSM, радиус до 2 км)
-async function orsPlaces(p) {
+const POI_URL = 'https://api.heigit.org/openpoiservice/v0/pois'; // после переезда HeiGIT (старый адрес выключен в сентябре 2026)
+
+async function poiRequest(p, categoryIds, buffer) {
   const key = process.env.ORS_API_KEY;
   if (!key) throw new Error('ORS_API_KEY missing');
   const body = {
     request: 'pois',
-    geometry: { geojson: { type: 'Point', coordinates: [p.lng, p.lat] }, buffer: 2000 },
-    filters: { category_ids: Object.keys(POI_CATS).map(Number) },
+    geometry: { geojson: { type: 'Point', coordinates: [p.lng, p.lat] }, buffer },
+    filters: { category_ids: categoryIds },
     limit: 500,
   };
-  // Адрес POI после переезда HeiGIT (старый api.openrouteservice.org выключен в сентябре 2026)
-  const urls = ['https://api.heigit.org/openpoiservice/v0/pois'];
-  let j = null;
+  const j = await fetchJson(POI_URL, { method: 'POST', body: JSON.stringify(body), headers: { Authorization: key, 'Content-Type': 'application/json', 'User-Agent': UA } }, 9000);
+  return j.features || (Array.isArray(j) ? j.flatMap((x) => x.features || []) : []);
+}
+
+function toPlace(p, f, forcedType) {
+  const [lng, lat] = f.geometry?.coordinates || [];
+  const tags = f.properties?.osm_tags || {};
+  let type = forcedType || POI_CATS[Object.keys(f.properties?.category_ids || {})[0]];
+  if (type === 'station') type = stationKind(tags.name);
+  if (!type || !Number.isFinite(lat)) return null;
+  return { type, name: tags.name || '', brand: tags.brand || '', lat, lng, d: f.properties?.distance ?? haversine(p, { lat, lng }) };
+}
+
+// Школы, рынки, больницы, парки — из POI-сервиса openrouteservice (OSM, радиус 2 км)
+async function orsPlaces(p) {
+  const ids = Object.keys(POI_CATS).map(Number).filter((id) => POI_CATS[id] !== 'station');
+  const feats = await poiRequest(p, ids, 2000);
+  // Больница и парк без названия — скорее всего мусор в данных
+  return feats.map((f) => toPlace(p, f)).filter((x) => x && (x.name || !['hospital', 'park'].includes(x.type)));
+}
+
+// Станции — отдельным запросом: на публичном сервере набор транспортных категорий может отличаться.
+// Пробуем по очереди; не вышло — блок строится без плашки метро (это не ошибка для покупателя).
+const STATION_CATS = [604, 610, 597];
+async function orsStations(p) {
   const errs = [];
-  for (const url of urls) {
+  for (const id of STATION_CATS) {
     try {
-      j = await fetchJson(url, { method: 'POST', body: JSON.stringify(body), headers: { Authorization: key, 'Content-Type': 'application/json', 'User-Agent': UA } }, 9000);
-      break;
+      const feats = await poiRequest(p, [id], 2000);
+      return feats.map((f) => toPlace(p, f, 'station')).filter((x) => x && x.name);
     } catch (e) {
-      errs.push(e.message || String(e));
+      errs.push(`${id}: ${String(e.message || e).slice(0, 80)}`);
     }
   }
-  if (!j) throw new Error('pois: ' + errs.join(' | '));
-  const feats = j.features || (Array.isArray(j) ? j.flatMap((x) => x.features || []) : []);
-  return feats
-    .map((f) => {
-      const [lng, lat] = f.geometry?.coordinates || [];
-      const cid = Object.keys(f.properties?.category_ids || {})[0];
-      let type = POI_CATS[cid];
-      if (type === 'station') type = stationKind(f.properties?.osm_tags?.name);
-      if (!type || !Number.isFinite(lat)) return null;
-      const tags = f.properties?.osm_tags || {};
-      return { type, name: tags.name || '', brand: tags.brand || '', lat, lng, d: f.properties?.distance ?? haversine(p, { lat, lng }) };
-    })
-    // Больница и парк без названия — скорее всего мусор в данных
-    .filter((x) => x && (x.name || !['hospital', 'park', 'metro', 'rail'].includes(x.type)));
+  throw new Error('stations: ' + errs.join(' | '));
 }
 
 async function matrix(profile, origin, dests) {
@@ -117,7 +127,10 @@ async function matrix(profile, origin, dests) {
 
 // Главная функция: точка → { hero, rows, landmarks }
 export async function computeNearby(point) {
-  const places = await orsPlaces(point);
+  const [po, st] = await Promise.allSettled([orsPlaces(point), orsStations(point)]);
+  if (po.status === 'rejected') throw po.reason; // без основных мест блок не строим
+  if (st.status === 'rejected') console.error('[nearby]', st.reason?.message || st.reason);
+  const places = [...po.value, ...(st.status === 'fulfilled' ? st.value : [])];
 
   // До 3 ближайших (по прямой) кандидатов на тип — время считаем только для них
   const byType = {};
