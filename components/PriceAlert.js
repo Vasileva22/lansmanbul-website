@@ -37,7 +37,7 @@ export default function PriceAlert({ projectId }) {
   }
 
   return (
-    <form onSubmit={submit} className="rounded-2xl border border-slate-100 p-4 flex flex-col gap-3" noValidate>
+    <form onSubmit={submit} style={{ position: 'relative' }} className="rounded-2xl border border-slate-100 p-4 flex flex-col gap-3" noValidate>
       <div>
         <div className="font-extrabold text-slate-800">🔔 {t('alert.title')}</div>
         <div className="text-xs text-slate-500 mt-1">{t('alert.text')}</div>
@@ -55,7 +55,7 @@ export default function PriceAlert({ projectId }) {
         className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm"
         style={{ fontSize: 16 }}
       />
-      <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} name="website" />
+      <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0, opacity: 0 }} name="website" />
       <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" style={{ width: 18, height: 18, flexShrink: 0 }} />
         <span>
