@@ -23,12 +23,13 @@ export default function KisiselVerilerinKorunmasi() {
       <p>Veri sorumlusu LANSMANBUL’dur. Başvuru ve sorularınız için: <a href="mailto:info@lansmanbul.com" className="text-emerald-700 underline">info@lansmanbul.com</a>.</p>
 
       <H2>2. Portal Ziyaretçileri</H2>
-      <p>Portal’da proje incelemek için üyelik gerekmez ve sizden ad, telefon veya e-posta istenmez.</p>
+      <p>Portal’da proje incelemek için üyelik gerekmez ve sizden ad, telefon veya e-posta istenmez. Yalnızca kendiniz “Fiyat açıklanınca haber ver” formunu doldurursanız e-posta adresiniz alınır.</p>
       <UL>
         <li><strong>WhatsApp ile iletişim:</strong> “WhatsApp” butonuna tıkladığınızda doğrudan WhatsApp uygulamasına yönlendirilirsiniz. Mesajınız ve telefon numaranız LANSMANBUL’a değil, doğrudan mesaj gönderdiğiniz firmaya ulaşır; bu yazışmalardan ilgili firma ve WhatsApp sorumludur.</li>
         <li><strong>Favoriler ve tercihler:</strong> Favorilerinize eklediğiniz projeler ve çerez tercihiniz yalnızca kendi tarayıcınızda saklanır, bize gönderilmez.</li>
         <li><strong>Anonim proje istatistikleri:</strong> Bir projenin görüntülenme, WhatsApp tıklama ve favoriye eklenme sayıları kimliğinizi belirlemeden, yalnızca “hangi proje, hangi işlem, ne zaman” bilgisi olarak tutulur. IP adresi veya cihaz bilgisi kaydedilmez.</li>
         <li><strong>Google Analytics (yalnızca izninizle):</strong> Çerez bildiriminde “Kabul Et” seçeneğini işaretlerseniz ziyaret istatistikleri Google Analytics ile ölçülür. Ayrıntılar <Link href="/cerez-politikasi" className="text-emerald-700 underline">Çerez Politikası</Link>’ndadır.</li>
+        <li><strong>Fiyat bildirimi (yalnızca isterseniz):</strong> Bir projenin fiyatı açıklandığında haber almak için e-posta adresinizi bırakırsanız; e-posta adresiniz, hangi proje için istediğiniz, dil tercihiniz ve onay tarihi saklanır. Bu bilgi yalnızca o bildirimi göndermek için kullanılır, firmalarla paylaşılmaz; bildirim gönderildikten sonra veya en geç 12 ay içinde silinir. Silinmesini istediğiniz zaman info@lansmanbul.com adresine yazabilirsiniz. Hukuki sebep: açık rızanız.</li>
         <li><strong>Teknik kayıtlar:</strong> Portal’ı barındıran altyapı sağlayıcısı, güvenlik ve 5651 sayılı Kanun kapsamındaki yükümlülükler için erişim kayıtlarını (IP adresi, tarih-saat, istenen sayfa) tutabilir.</li>
       </UL>
 
