@@ -2,7 +2,7 @@ import { requireDeveloper } from '../../../../lib/developerAuth';
 import { getSupabaseAdmin } from '../../../../lib/supabaseAdmin';
 import { normalizeCabinetInput, missingForSubmit, diffForLog, MAX_PHOTOS, MAX_CONSTRUCTION_PHOTOS } from '../../../../lib/cabinetProject';
 
-const FIELDS = 'id, name, description, features, district, neighborhood, address, latitude, longitude, project_status, construction_stage, stage_updated_at, delivery_year, delivery_month, floor_count, block_count, unit_count, layouts, room_types, area_min, area_max, price_min, price_max, down_payment_percent, installment_months, interest_free, credit_eligible, contact_whatsapp, publish_prices, publish_photos, listing_status, created_via, submitted_at, has_building_permit, building_permit_path, photo_rights_confirmed_at, developer_id, updated_at, amenities, deed_type, has_occupancy_permit, campaign_text, campaign_until';
+const FIELDS = 'id, name, property_type, description, features, district, neighborhood, address, latitude, longitude, project_status, construction_stage, stage_updated_at, delivery_year, delivery_month, floor_count, block_count, unit_count, layouts, room_types, area_min, area_max, price_min, price_max, down_payment_percent, installment_months, interest_free, credit_eligible, contact_whatsapp, publish_prices, publish_photos, listing_status, created_via, submitted_at, has_building_permit, building_permit_path, photo_rights_confirmed_at, developer_id, updated_at, amenities, deed_type, has_occupancy_permit, campaign_text, campaign_until';
 
 // Загрузить проект и убедиться, что он принадлежит этой компании
 export async function loadOwnProject(supabase, id, developerId) {

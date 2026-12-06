@@ -10,6 +10,7 @@ const BUDGETS = [
 ];
 import { useRouter } from 'next/router';
 import { useT } from '../lib/i18n';
+import { PROPERTY_TYPES, typeMatches, existingRooms, QUICK_ROOMS, roomsOf, roomMatches } from '../lib/filters';
 
 export default function HeroSearch({
   filters,
@@ -60,58 +61,33 @@ export default function HeroSearch({
     const spamWords = ['müşteri', 'hizmet', 'sahibinden', 'emlakjet', 'telefon', 'call', 'center', '054', '055', 'danışman'];
     return !spamWords.some(w => lower.includes(w));
   };
-// Определение типа жилья проекта
-  const getPropertyType = (p) => {
-    const rawType = String(p.property_type || '').toLowerCase();
-    const rawTitle = String(p.testproje || '').toLowerCase();
-    const rawRooms = String(p['card odalar'] || '').toLowerCase();
-    const rawDesc = String(p.Açıklama || '').toLowerCase();
+// Проекты текущего города
+  const cityProps = useMemo(() => properties.filter((p) => {
+    const pCity = (p.city || 'Ankara').toLowerCase();
+    return currentCity === 'Tümü' || pCity.includes(currentCity.toLowerCase());
+  }), [properties, currentCity]);
 
-    if (rawType.includes('villa') || rawTitle.includes('villa') || rawRooms.includes('villa')) return 'Villa';
-    if (rawType.includes('penthouse') || rawTitle.includes('penthouse') || rawDesc.includes('penthouse')) return 'Penthouse';
-    return 'Daire';
-  };
+  // Типы жилья, которые реально есть (кнопки «Daire / Villa» показываем, только если вилл > 0)
+  const typeCounts = useMemo(() => Object.fromEntries(
+    PROPERTY_TYPES.map((t) => [t, cityProps.filter((p) => typeMatches(p, t)).length])
+  ), [cityProps]);
+  const showTypes = PROPERTY_TYPES.filter((t) => typeCounts[t] > 0).length > 1;
 
-  // Сбор только тех комнат, которые РЕАЛЬНО есть в базе для выбранного типа
+  // Планировки, которые РЕАЛЬНО есть у проектов выбранного типа: 1 салон и 2+ салона
   const availableRoomsForType = useMemo(() => {
-    const currentType = filters.selectedPropertyType || 'Daire';
+    const type = filters.selectedPropertyType;
+    const scoped = !type || type === 'all' ? cityProps : cityProps.filter((p) => typeMatches(p, type));
+    const rooms = existingRooms(scoped);
+    return {
+      hasProjects: scoped.length > 0,
+      salons1: rooms.filter((r) => Number(r.split('+')[1]) <= 1),
+      salons2: rooms.filter((r) => Number(r.split('+')[1]) >= 2),
+    };
+  }, [cityProps, filters.selectedPropertyType]);
 
-    // 1. Проекты текущего города и текущего типа
-    const matchedProps = properties.filter((p) => {
-      const pCity = (p.city || 'Ankara').toLowerCase();
-      if (currentCity !== 'Tümü' && !pCity.includes(currentCity.toLowerCase())) return false;
-      return getPropertyType(p) === currentType;
-    });
+  // Быстрые кнопки — только те, для которых есть проекты
+  const quickRooms = useMemo(() => QUICK_ROOMS.filter((q) => cityProps.some((p) => roomsOf(p).some((r) => roomMatches(r, q.value)))), [cityProps]);
 
-    if (matchedProps.length === 0) {
-      return { hasProjects: false, salons1: [], salons2: [] };
-    }
-
-    // 2. Собираем все строки комнат из карточки и планировок
-    const rawRooms = matchedProps.flatMap((p) => {
-      const list = [p['card odalar']];
-      if (Array.isArray(p.layouts)) {
-        p.layouts.forEach((l) => list.push(l.rooms));
-      }
-      return list.filter(Boolean).map((r) => String(r).toLowerCase());
-    });
-
-    // 3. Проверяем наличие стандартных типов
-    const standard1Salon = ['1+0', '1+1', '2+1', '3+1', '4+1', '5+1 ve üzeri'];
-    const standard2Salon = ['2+2', '3+2', '4+2', '5+2 ve üzeri'];
-
-    const salons1 = standard1Salon.filter((std) => {
-      const clean = std.replace(' ve üzeri', '').trim().toLowerCase();
-      return rawRooms.some((r) => r.includes(clean));
-    });
-
-    const salons2 = standard2Salon.filter((std) => {
-      const clean = std.replace(' ve üzeri', '').trim().toLowerCase();
-      return rawRooms.some((r) => r.includes(clean));
-    });
-
-    return { hasProjects: true, salons1, salons2 };
-  }, [properties, currentCity, filters.selectedPropertyType]);
   // 1. ДИНАМИЧЕСКИЙ РАСЧЕТ ГОРОДОВ И КОЛИЧЕСТВА ПРОЕКТОВ ИЗ БАЗЫ
   const availableCities = useMemo(() => {
     const targetCities = ['Ankara', 'İstanbul', 'Antalya'];
@@ -364,17 +340,17 @@ return (
             <div className="fld" style={{ position: 'relative' }}>
               <small>{t('hero.rooms')}</small>
               <div className="chips" id="pl">
-                {['1+1', '2+1', '3+1', '4+1', '5+1'].map((plan) => {
-                  const isSelected = (filters.selectedRooms || []).includes(plan);
+                {quickRooms.map(({ value, label }) => {
+                  const isSelected = (filters.selectedRooms || []).includes(value);
                   return (
                     <button
-                      key={plan}
+                      key={value}
                       type="button"
                       className="chip"
                       aria-pressed={isSelected}
-                      onClick={() => handleRoomToggle(plan)}
+                      onClick={() => handleRoomToggle(value)}
                     >
-                      {plan}
+                      {label}
                     </button>
                   );
                 })}
@@ -382,15 +358,15 @@ return (
                 <button
                   type="button"
                   className="chip"
-                  aria-pressed={activeDropdown === 'room' || (filters.selectedPropertyType && !['Daire', 'all'].includes(filters.selectedPropertyType))}
+                  aria-pressed={activeDropdown === 'room' || (filters.selectedPropertyType && filters.selectedPropertyType !== 'all') || (filters.selectedRooms || []).some((r) => !QUICK_ROOMS.some((q) => q.value === r))}
                   onClick={(e) => {
                     e.stopPropagation();
                     setActiveDropdown(activeDropdown === 'room' ? null : 'room');
                   }}
                   title={t('hero.allRoomsTitle')}
                 >
-                  {filters.selectedPropertyType && !['Daire', 'all'].includes(filters.selectedPropertyType)
-                    ? filters.selectedPropertyType
+                  {filters.selectedPropertyType && filters.selectedPropertyType !== 'all'
+                    ? (filters.selectedPropertyType === 'Villa' ? t('hero.typeVilla') : t('hero.typeFlat'))
                     : t('hero.all')}
                 </button>
               </div>
@@ -407,36 +383,31 @@ return (
                     <button 
                       type="button"
                       style={{ background: 'none', border: 0, fontSize: 12, color: 'var(--muted)', cursor: 'pointer', textDecoration: 'underline' }}
-                      onClick={() => setFilters(prev => ({ ...prev, selectedRooms: [], selectedPropertyType: 'Daire' }))}
+                      onClick={() => setFilters(prev => ({ ...prev, selectedRooms: [], selectedPropertyType: 'all' }))}
                     >
                       {t('hero.reset')}
                     </button>
                   </div>
 
-                  <div style={{ marginBottom: 14 }}>
-                    <div className="chips" style={{ gap: 4 }}>
-                      {[
-                        { id: 'Daire', label: t('hero.typeFlat') },
-                        { id: 'Villa', label: t('hero.typeVilla') },
-                        { id: 'Penthouse', label: t('hero.typePenthouse') }
-                      ].map((pt) => {
-                        const isSelected = (filters.selectedPropertyType || 'Daire') === pt.id;
-                        return (
-                          <button
-                            key={pt.id}
-                            type="button"
-                            className="chip"
-                            aria-pressed={isSelected}
-                            onClick={() => {
-                              setFilters(prev => ({ ...prev, selectedPropertyType: pt.id, selectedRooms: [] }));
-                            }}
-                          >
-                            {pt.label}
-                          </button>
-                        );
-                      })}
+                  {showTypes && (
+                    <div style={{ marginBottom: 14 }}>
+                      <div className="chips" style={{ gap: 4 }}>
+                        {[{ id: 'all', label: t('hero.all') }, { id: 'Daire', label: t('hero.typeFlat') }, { id: 'Villa', label: t('hero.typeVilla') }]
+                          .filter((pt) => pt.id === 'all' || typeCounts[pt.id] > 0)
+                          .map((pt) => (
+                            <button
+                              key={pt.id}
+                              type="button"
+                              className="chip"
+                              aria-pressed={(filters.selectedPropertyType || 'all') === pt.id}
+                              onClick={() => setFilters(prev => ({ ...prev, selectedPropertyType: pt.id, selectedRooms: [] }))}
+                            >
+                              {pt.label}{pt.id !== 'all' ? ` · ${typeCounts[pt.id]}` : ''}
+                            </button>
+                          ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {availableRoomsForType.salons1.length > 0 && (
                     <div style={{ marginBottom: 12 }}>

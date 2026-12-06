@@ -6,7 +6,7 @@ import CabinetLayout, { C, inputStyle, primaryBtn, Field } from '../../../compon
 import { getBrowserSupabase, cabinetFetch } from '../../../lib/supabaseBrowser';
 import { compressImage } from '../../../lib/imageCompress';
 import {
-  ANKARA_DISTRICTS, PROJECT_STATUSES, STAGE_OPTIONS, MONTHS_TR, ROOM_TYPES, STEPS, MAX_PHOTOS, MAX_CONSTRUCTION_PHOTOS,
+  ANKARA_DISTRICTS, PROJECT_STATUSES, PROPERTY_TYPE_OPTIONS, STAGE_OPTIONS, MONTHS_TR, ROOM_TYPES, STEPS, MAX_PHOTOS, MAX_CONSTRUCTION_PHOTOS,
   DEED_OPTIONS, CAMPAIGN_MAX_LEN, CAMPAIGN_MAX_DAYS, CAMPAIGN_TEMPLATES, todayTR, addDays, normalizeCabinetInput,
 } from '../../../lib/cabinetProject';
 import { AMENITIES, AMENITY_GROUPS, guessAmenities } from '../../../lib/filters';
@@ -16,7 +16,7 @@ import PropertyCard from '../../../components/PropertyCard';
 const MapPicker = dynamic(() => import('../../../components/cabinet/MapPicker'), { ssr: false });
 
 const STEP_FIELDS = {
-  genel: ['name', 'project_status', 'description', 'amenities', 'features', 'block_count', 'floor_count', 'unit_count'],
+  genel: ['name', 'property_type', 'project_status', 'description', 'amenities', 'features', 'block_count', 'floor_count', 'unit_count'],
   konum: ['district', 'neighborhood', 'address', 'latitude', 'longitude'],
   planlar: ['layouts'],
   foto: [],
@@ -37,7 +37,7 @@ const fmtPhone = (v) => {
 function toForm(p) {
   const s = (v) => (v === null || v === undefined ? '' : String(v));
   return {
-    name: s(p.name), project_status: s(p.project_status), description: s(p.description), features: s(p.features),
+    name: s(p.name), property_type: s(p.property_type) || 'daire', project_status: s(p.project_status), description: s(p.description), features: s(p.features),
     // до появления галочек удобства писали текстом — отмечаем найденные в нём
     amenities: Array.isArray(p.amenities) ? p.amenities : guessAmenities(p.features),
     block_count: s(p.block_count), floor_count: s(p.floor_count), unit_count: s(p.unit_count),
@@ -387,6 +387,11 @@ function ProjectForm({ id }) {
           <>
             <Field label="Proje adı *" error={err('name')}>
               <input value={form.name} onChange={(e) => set('name', e.target.value)} style={inputStyle} />
+            </Field>
+            <Field label="Konut tipi" hint="Karma: aynı projede hem daire hem villa var.">
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {PROPERTY_TYPE_OPTIONS.map((o) => <Pill key={o.value} active={form.property_type === o.value} onClick={() => set('property_type', o.value)}>{o.label}</Pill>)}
+              </div>
             </Field>
             <Field label="Satış durumu *" error={err('project_status')}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
