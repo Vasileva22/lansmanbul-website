@@ -52,7 +52,7 @@ function Field({ field, value, onChange, error, developers = [] }) {
   );
 }
 
-export default function EditProject({ project, developers, approvals, origin, cabinet }) {
+export default function EditProject({ project, developers, approvals, origin, cabinet, draft }) {
   const initial = Object.fromEntries(ALL_FIELDS.map((f) => [f.key, toFormValue(f, project[f.key])]));
   const [values, setValues] = useState(initial);
   const [savedValues, setSavedValues] = useState(initial);
@@ -115,6 +115,7 @@ export default function EditProject({ project, developers, approvals, origin, ca
           projectName={values.name}
           approvals={approvals}
           origin={origin}
+          draft={draft}
           onLinkCreated={() => {
             // ссылка переводит проект в «Ждёт одобрения» — синхронизируем форму, чтобы не затереть статус
             if (values.listing_status !== 'confirmed') {
@@ -169,7 +170,7 @@ export async function getServerSideProps(context) {
   const { data: developers } = await supabase.from('developers').select('id, name, is_verified').order('name');
   const { data: approvals } = await supabase
     .from('project_approvals')
-    .select('id, token, status, sent_to_phone, sent_at, opened_at, decided_at, expires_at, approver_name, approver_title, company_name, tax_number, approver_phone, allow_photos, allow_prices, correction_note')
+    .select('id, token, status, sent_to_phone, sent_at, opened_at, decided_at, expires_at, approver_name, approver_title, company_name, tax_number, approver_phone, allow_photos, allow_prices, correction_note, edits')
     .eq('property_id', id)
     .order('sent_at', { ascending: false })
     .limit(5);
@@ -188,5 +189,6 @@ export async function getServerSideProps(context) {
     }
     cabinet = { ...extra, photos: imgs?.[0]?.image_url || [], construction: imgs?.[0]?.Construction || [], log: log || [], permitUrl };
   }
-  return { props: { project: data, developers: developers || [], approvals: approvals || [], origin: siteOrigin(context.req), cabinet } };
+  const draft = extra?.created_via === 'import' && data.listing_status !== 'confirmed';
+  return { props: { project: data, developers: developers || [], approvals: approvals || [], origin: siteOrigin(context.req), cabinet, draft } };
 }

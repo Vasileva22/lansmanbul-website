@@ -3,6 +3,8 @@ import Head from 'next/head';
 import PropertyCard from '../../components/PropertyCard';
 import { getSupabaseAdmin } from '../../lib/supabaseAdmin';
 import { toCardShape, formatTL, formatDelivery } from '../../lib/projects';
+import { ROOM_TYPES, MONTHS_TR } from '../../lib/cabinetProject';
+import { isDraftRow } from '../../lib/approvals';
 
 const C = { green: '#0F6E56', dark: '#064e3b', muted: '#5B6B68', line: '#e2e8e6', bg: '#f6f7f5', danger: '#dc2626' };
 const input = { width: '100%', boxSizing: 'border-box', padding: '11px 12px', borderRadius: 10, border: `1.5px solid #cbd5e1`, fontSize: 15, fontFamily: 'inherit', background: '#fff' };
@@ -51,7 +53,93 @@ function Check({ checked, onChange, children, error }) {
   );
 }
 
-export default function ApprovalPage({ state, token, project }) {
+const small = { ...input, padding: '9px 10px', fontSize: 14 };
+const digits = (v) => String(v ?? '').replace(/[^\d]/g, '');
+const groupTL = (v) => { const d = digits(v); return d ? Number(d).toLocaleString('tr-TR') : ''; };
+
+// Застройщик может сразу поправить цены, планировки и условия — без регистрации
+function EditBlock({ edits, setEdits, errors }) {
+  const setL = (i, k, v) => setEdits((e) => ({ ...e, layouts: e.layouts.map((l, j) => (j === i ? { ...l, [k]: v } : l)) }));
+  const addL = () => setEdits((e) => ({ ...e, layouts: [...e.layouts, { rooms: '', area: '', price: '', status: 'satista' }] }));
+  const delL = (i) => setEdits((e) => ({ ...e, layouts: e.layouts.filter((_, j) => j !== i) }));
+  const set = (k, v) => setEdits((e) => ({ ...e, [k]: v }));
+  const err = (k) => errors[`edit_${k}`] && <div className="lb-err" style={{ fontSize: 12, color: C.danger, marginTop: 4 }}>{errors[`edit_${k}`]}</div>;
+  const lbl = { display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 };
+
+  return (
+    <div style={{ display: 'grid', gap: 14 }}>
+      <div>
+        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 2 }}>Daire tipleri ve fiyatlar</div>
+        <div style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>Fiyatı boş bırakırsanız sitede "Fiyat için iletişime geçin" yazar.</div>
+        <div style={{ display: 'grid', gap: 8 }}>
+          {edits.layouts.map((l, i) => (
+            <div key={i} style={{ border: `1px solid ${errors[`edit_layout_${i}`] ? C.danger : C.line}`, borderRadius: 12, padding: 10, display: 'grid', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8, alignItems: 'center' }}>
+                <select aria-label="Oda" value={l.rooms} onChange={(e) => setL(i, 'rooms', e.target.value)} style={small}>
+                  <option value="">Oda</option>
+                  {ROOM_TYPES.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+                <div style={{ position: 'relative' }}>
+                  <input aria-label="Brüt m²" inputMode="numeric" value={l.area} onChange={(e) => setL(i, 'area', digits(e.target.value))} placeholder="Brüt" style={{ ...small, paddingRight: 32 }} />
+                  <span style={{ position: 'absolute', right: 10, top: 10, fontSize: 13, color: C.muted }}>m²</span>
+                </div>
+                <button type="button" onClick={() => delL(i)} aria-label="Satırı sil" style={{ width: 34, height: 34, borderRadius: 8, border: `1px solid ${C.line}`, background: '#fff', cursor: 'pointer', fontSize: 16, color: C.muted }}>×</button>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8, alignItems: 'center' }}>
+                <div style={{ position: 'relative' }}>
+                  <input aria-label="Fiyat" inputMode="numeric" value={groupTL(l.price)} onChange={(e) => setL(i, 'price', digits(e.target.value))} placeholder="Fiyat" style={{ ...small, paddingRight: 30 }} />
+                  <span style={{ position: 'absolute', right: 10, top: 10, fontSize: 13, color: C.muted }}>₺</span>
+                </div>
+                <div style={{ display: 'flex', background: C.bg, borderRadius: 9, padding: 3 }}>
+                  {[['satista', 'Satışta'], ['tukendi', 'Tükendi']].map(([v, t]) => (
+                    <button key={v} type="button" onClick={() => setL(i, 'status', v)} style={{ border: 'none', borderRadius: 7, padding: '7px 9px', fontSize: 12, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', background: l.status === v ? (v === 'tukendi' ? '#64748b' : C.green) : 'transparent', color: l.status === v ? '#fff' : C.muted }}>{t}</button>
+                  ))}
+                </div>
+              </div>
+              {errors[`edit_layout_${i}`] && <div className="lb-err" style={{ fontSize: 12, color: C.danger }}>{errors[`edit_layout_${i}`]}</div>}
+            </div>
+          ))}
+        </div>
+        <button type="button" onClick={addL} style={{ marginTop: 8, border: `1.5px dashed ${C.green}`, background: '#fff', color: C.green, borderRadius: 10, padding: '9px 12px', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', width: '100%' }}>+ Daire tipi ekle</button>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div>
+          <label style={lbl}>Teslim yılı</label>
+          <input inputMode="numeric" value={edits.delivery_year} onChange={(e) => set('delivery_year', digits(e.target.value).slice(0, 4))} placeholder="2027" style={small} />
+          {err('delivery_year')}
+        </div>
+        <div>
+          <label style={lbl}>Teslim ayı</label>
+          <select value={edits.delivery_month} onChange={(e) => set('delivery_month', e.target.value)} style={small}>
+            <option value="">—</option>
+            {MONTHS_TR.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+          </select>
+        </div>
+        <div>
+          <label style={lbl}>Peşinat (%)</label>
+          <input inputMode="numeric" value={edits.down_payment_percent} onChange={(e) => set('down_payment_percent', digits(e.target.value).slice(0, 3))} placeholder="örn. 30" style={small} />
+          {err('down_payment_percent')}
+        </div>
+        <div>
+          <label style={lbl}>Vade (ay)</label>
+          <input inputMode="numeric" value={edits.installment_months} onChange={(e) => set('installment_months', digits(e.target.value).slice(0, 3))} placeholder="örn. 24" style={small} />
+          {err('installment_months')}
+        </div>
+      </div>
+      <Check checked={edits.interest_free} onChange={(v) => set('interest_free', v)}>Taksitler faizsiz</Check>
+      <div>
+        <label style={lbl}>Alıcıların yazacağı WhatsApp numarası</label>
+        <input inputMode="tel" value={edits.contact_whatsapp} onChange={(e) => set('contact_whatsapp', e.target.value)} placeholder="05xx xxx xx xx" style={small} />
+        <div style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>Sitedeki "WhatsApp" butonu doğrudan bu numaraya yazar.</div>
+        {err('contact_whatsapp')}
+      </div>
+    </div>
+  );
+}
+
+export default function ApprovalPage({ state, token, project, draft, initialEdits }) {
+  const [edits, setEdits] = useState(initialEdits || { layouts: [] });
   const [form, setForm] = useState({
     approver_name: '', approver_title: '', company_name: project?.developer?.name || '', tax_number: '', approver_phone: '',
     allow_photos: true, allow_prices: true, consent_authority: false, consent_media_rights: false, consent_kvkk: false, correction_note: '',
@@ -76,7 +164,7 @@ export default function ApprovalPage({ state, token, project }) {
     setSending(true); setMessage(''); setErrors({});
     try {
       const decision = mode;
-      const res = await fetch(`/api/onay/${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, decision }) });
+      const res = await fetch(`/api/onay/${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, decision, edits: decision === 'approve' ? edits : undefined }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErrors(json.fields || {});
@@ -114,8 +202,9 @@ export default function ApprovalPage({ state, token, project }) {
     <Shell>
       <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 8px' }}>{project.testproje}</h1>
       <p style={{ color: C.muted, margin: '0 0 22px', lineHeight: 1.6, maxWidth: 720 }}>
-        Projeniz LansmanBul'da şu an <b>bilgi kartı</b> olarak, fiyat ve fotoğraf olmadan yer alıyor. Onaylarsanız aşağıdaki gibi
-        fotoğraf, fiyat ve planlarla <b>"Onaylı proje"</b> rozetiyle listenin üst sıralarında gösterilecek. Hizmet ücretsizdir.
+        {draft
+          ? <>Projeniz için bu sayfayı hazırladık. <b>Onayınız olmadan yayınlanmaz.</b> Bilgileri kontrol edin, gerekirse fiyat ve koşulları düzeltin ve onaylayın — sayfanız <b>"Onaylı proje"</b> rozetiyle yayınlanır. Üyelik gerekmez, hizmet ücretsizdir.</>
+          : <>Projeniz LansmanBul'da şu an <b>bilgi kartı</b> olarak, fiyat ve fotoğraf olmadan yer alıyor. Onaylarsanız aşağıdaki gibi fotoğraf, fiyat ve planlarla <b>"Onaylı proje"</b> rozetiyle listenin üst sıralarında gösterilecek. Hizmet ücretsizdir.</>}
       </p>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24, alignItems: 'start' }}>
@@ -131,7 +220,7 @@ export default function ApprovalPage({ state, token, project }) {
                 <span style={{ color: C.muted }}>{k}</span><span style={{ fontWeight: 600, textAlign: 'right' }}>{v}</span>
               </div>
             ))}
-            <p style={{ fontSize: 12, color: C.muted, margin: '10px 0 0' }}>Bilgiler kamuya açık kaynaklardan derlenmiştir. Hatalı bir bilgi varsa "Düzeltme istiyorum" seçeneğini kullanın.</p>
+            <p style={{ fontSize: 12, color: C.muted, margin: '10px 0 0' }}>Bilgiler kamuya açık kaynaklardan derlenmiştir. Fiyat, daire tipleri ve ödeme koşullarını sağdaki formda düzeltebilirsiniz; diğer düzeltmeler için "Düzeltme istiyorum" seçeneğini kullanın.</p>
           </div>
         </section>
 
@@ -147,6 +236,13 @@ export default function ApprovalPage({ state, token, project }) {
           </div>
 
           <div style={{ display: 'grid', gap: 14 }}>
+            {mode === 'approve' && (
+              <>
+                <div style={{ fontSize: 15, fontWeight: 800, color: C.dark }}>1. Bilgileri kontrol edin</div>
+                <EditBlock edits={edits} setEdits={setEdits} errors={errors} />
+                <div style={{ fontSize: 15, fontWeight: 800, color: C.dark, borderTop: `1px solid ${C.line}`, paddingTop: 14 }}>2. Onaylayan kişi</div>
+              </>
+            )}
             {field('approver_name', 'Adınız soyadınız *', { autoComplete: 'name' })}
             {mode === 'approve' && field('approver_title', 'Göreviniz *', { placeholder: 'Satış müdürü' })}
             {field('company_name', 'Firma adı *', { autoComplete: 'organization' })}
@@ -221,5 +317,20 @@ export async function getServerSideProps(context) {
 
   // Предпросмотр «как будет после одобрения»: всё собранное + значок подтверждённой карточки
   const project = toCardShape({ ...row, listing_status: 'confirmed' }, { preview: true });
-  return { props: { state: 'ok', token, project } };
+  const str = (v) => (v === null || v === undefined ? '' : String(v));
+  const initialEdits = {
+    layouts: (Array.isArray(row.layouts) ? row.layouts : []).map((l) => ({
+      rooms: ROOM_TYPES.includes(l?.rooms) ? l.rooms : '',
+      area: str(l?.area || ''),
+      price: str(l?.price || ''),
+      status: l?.status === 'tukendi' || l?.status === 'sold' ? 'tukendi' : 'satista',
+    })),
+    delivery_year: str(row.delivery_year),
+    delivery_month: str(row.delivery_month),
+    down_payment_percent: str(row.down_payment_percent),
+    installment_months: str(row.installment_months),
+    interest_free: row.interest_free === true,
+    contact_whatsapp: str(row.contact_whatsapp),
+  };
+  return { props: { state: 'ok', token, project, draft: isDraftRow(row), initialEdits } };
 }

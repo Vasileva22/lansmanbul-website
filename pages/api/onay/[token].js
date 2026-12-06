@@ -1,4 +1,6 @@
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
+import { normalizeCabinetInput } from '../../../lib/cabinetProject';
+import { APPROVAL_EDIT_KEYS } from '../../../lib/approvals';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const clean = (v, max = 200) => String(v || '').trim().slice(0, max);
@@ -43,6 +45,15 @@ export default async function handler(req, res) {
     if (b.consent_kvkk !== true) errors.consent_kvkk = 'Onay gerekli';
     if (b.allow_photos === true && b.consent_media_rights !== true) errors.consent_media_rights = 'Fotoğraflar için kullanım hakkı onayı gerekli';
   }
+  // Правки застройщика (цены, сроки, рассрочка) — проверяем теми же правилами, что и в кабинете
+  let edits = null;
+  if (decision === 'approve' && b.edits && typeof b.edits === 'object') {
+    const picked = Object.fromEntries(APPROVAL_EDIT_KEYS.filter((k) => k in b.edits).map((k) => [k, b.edits[k]]));
+    const { data, errors: editErrors } = normalizeCabinetInput(picked);
+    Object.entries(editErrors).forEach(([k, v]) => { errors[`edit_${k}`] = v; });
+    if (Array.isArray(data.layouts) && !data.layouts.length) delete data.layouts; // пустую таблицу не применяем
+    if (Object.keys(data).length) edits = data;
+  }
   if (decision === 'changes' && !clean(b.correction_note, 2000)) errors.correction_note = 'Neyin düzeltilmesini istediğinizi yazın';
   if (Object.keys(errors).length) return res.status(400).json({ error: 'Lütfen işaretli alanları kontrol edin.', fields: errors });
 
@@ -57,6 +68,7 @@ export default async function handler(req, res) {
     allow_prices: decision === 'approve' && b.allow_prices === true,
     allow_layouts: decision === 'approve',
     correction_note: clean(b.correction_note, 2000) || null,
+    edits,
     ip_address: String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim().slice(0, 64),
     user_agent: String(req.headers['user-agent'] || '').slice(0, 300),
   };
