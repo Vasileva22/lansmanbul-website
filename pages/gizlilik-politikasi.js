@@ -13,7 +13,7 @@ export default function GizlilikPolitikasi() {
 
       <H2>Ziyaretçiler için</H2>
       <UL>
-        <li>Projeleri incelemek için üye olmanız veya ad, telefon, e-posta vermeniz gerekmez.</li>
+        <li>Projeleri incelemek için üye olmanız veya ad, telefon, e-posta vermeniz gerekmez. E-posta yalnızca “Fiyat açıklanınca haber ver” formunu kendiniz doldurursanız alınır ve sadece o bildirim için kullanılır.</li>
         <li>WhatsApp ile yazdığınızda mesajınız doğrudan firmaya gider; LANSMANBUL bu yazışmaları görmez.</li>
         <li>Reklam, yeniden hedefleme veya sizi başka sitelerde takip eden çerezler kullanmıyoruz.</li>
         <li>Ziyaret istatistikleri (Google Analytics) yalnızca izin vermeniz halinde çalışır; izninizi sayfanın altındaki “Çerez tercihleri” bağlantısından istediğiniz zaman geri alabilirsiniz.</li>

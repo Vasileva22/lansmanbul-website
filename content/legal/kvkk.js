@@ -16,12 +16,13 @@ export const en = {
       <p>The data controller is LANSMANBUL. For applications and questions: <Mail />.</p>
 
       <H2>2. Portal visitors</H2>
-      <p>You do not need an account to browse projects on the Portal, and we do not ask for your name, phone number or e-mail.</p>
+      <p>You do not need an account to browse projects on the Portal, and we do not ask for your name, phone number or e-mail. Your e-mail is collected only if you fill in the “Notify me when the price is announced” form yourself.</p>
       <UL>
         <li><strong>Contacting via WhatsApp:</strong> when you tap a “WhatsApp” button you are taken straight to the WhatsApp app. Your message and phone number go directly to the company you write to, not to LANSMANBUL; that company and WhatsApp are responsible for this correspondence.</li>
         <li><strong>Favourites and preferences:</strong> the projects you add to favourites and your cookie choice are stored only in your own browser and are not sent to us.</li>
         <li><strong>Anonymous project statistics:</strong> the number of views, WhatsApp taps and favourite additions for a project are kept without identifying you, only as “which project, which action, when”. No IP address or device information is recorded.</li>
         <li><strong>Google Analytics (only with your consent):</strong> if you choose “Accept” in the cookie notice, visit statistics are measured with Google Analytics. Details are in the <A href="/cerez-politikasi">Cookie Policy</A>.</li>
+        <li><strong>Price notification (only if you ask):</strong> if you leave your e-mail to be told when a project’s price is announced, we keep your e-mail, which project it is for, your language and the date of consent. It is used only to send that notification and is not shared with developers; it is deleted after the notification is sent or within 12 months at the latest. You can ask for deletion at any time at info@lansmanbul.com. Legal ground: your explicit consent.</li>
         <li><strong>Technical logs:</strong> the hosting provider of the Portal may keep access logs (IP address, date and time, requested page) for security and for obligations under Turkish Law No. 5651.</li>
       </UL>
 
@@ -78,12 +79,13 @@ export const ru = {
       <p>Оператор данных — LANSMANBUL. Обращения и вопросы: <Mail />.</p>
 
       <H2>2. Посетители Портала</H2>
-      <p>Чтобы смотреть проекты на Портале, регистрация не нужна, и мы не спрашиваем ваше имя, телефон или e-mail.</p>
+      <p>Чтобы смотреть проекты на Портале, регистрация не нужна, и мы не спрашиваем ваше имя, телефон или e-mail. E-mail мы получаем, только если вы сами заполните форму «Сообщить, когда появится цена».</p>
       <UL>
         <li><strong>Связь через WhatsApp:</strong> при нажатии кнопки «WhatsApp» вы переходите прямо в приложение WhatsApp. Ваше сообщение и номер телефона получает компания, которой вы пишете, а не LANSMANBUL; за эту переписку отвечают эта компания и WhatsApp.</li>
         <li><strong>Избранное и настройки:</strong> проекты, добавленные в избранное, и ваш выбор по cookie хранятся только в вашем браузере и нам не отправляются.</li>
         <li><strong>Анонимная статистика проектов:</strong> число просмотров, нажатий на WhatsApp и добавлений в избранное хранится без вашей идентификации — только как «какой проект, какое действие, когда». IP-адрес и данные устройства не записываются.</li>
         <li><strong>Google Analytics (только с вашего согласия):</strong> если в уведомлении о cookie вы выберете «Принять», статистика посещений измеряется с помощью Google Analytics. Подробнее — в <A href="/cerez-politikasi">Политике cookie</A>.</li>
+        <li><strong>Уведомление о цене (только по вашему желанию):</strong> если вы оставите e-mail, чтобы узнать, когда появится цена проекта, мы храним e-mail, проект, язык и дату согласия. Это используется только для этого уведомления и не передаётся застройщикам; удаляется после отправки уведомления или не позднее чем через 12 месяцев. Удалить можно в любой момент, написав на info@lansmanbul.com. Правовое основание: ваше явное согласие.</li>
         <li><strong>Технические журналы:</strong> хостинг-провайдер Портала может хранить журналы доступа (IP-адрес, дата и время, запрошенная страница) для безопасности и в рамках обязанностей по турецкому Закону № 5651.</li>
       </UL>
 
@@ -140,12 +142,13 @@ export const ar = {
       <p>المسؤول عن البيانات هو LANSMANBUL. للطلبات والاستفسارات: <Mail />.</p>
 
       <H2>2. زوار البوابة</H2>
-      <p>لا يلزم إنشاء حساب لتصفّح المشاريع على البوابة، ولا نطلب منك اسمك أو رقم هاتفك أو بريدك الإلكتروني.</p>
+      <p>لا يلزم إنشاء حساب لتصفّح المشاريع على البوابة، ولا نطلب منك اسمك أو رقم هاتفك أو بريدك الإلكتروني. لا نحصل على بريدك الإلكتروني إلا إذا ملأت بنفسك نموذج «أبلغني عند إعلان السعر».</p>
       <UL>
         <li><strong>التواصل عبر واتساب:</strong> عند الضغط على زر «واتساب» تنتقل مباشرةً إلى تطبيق واتساب. تصل رسالتك ورقم هاتفك مباشرةً إلى الشركة التي تراسلها، لا إلى LANSMANBUL؛ وتكون تلك الشركة وواتساب مسؤولتين عن هذه المراسلات.</li>
         <li><strong>المفضلة والتفضيلات:</strong> تُحفظ المشاريع التي تضيفها إلى المفضلة واختيارك بشأن ملفات تعريف الارتباط في متصفحك فقط، ولا تُرسل إلينا.</li>
         <li><strong>إحصاءات المشاريع المجهولة:</strong> تُحفظ أعداد المشاهدات ونقرات واتساب والإضافة إلى المفضلة لكل مشروع دون التعرّف على هويتك، بصيغة «أي مشروع، أي إجراء، متى» فقط. لا يُسجَّل عنوان IP ولا معلومات الجهاز.</li>
         <li><strong>Google Analytics (بموافقتك فقط):</strong> إذا اخترت «قبول» في إشعار ملفات تعريف الارتباط، تُقاس إحصاءات الزيارات عبر Google Analytics. التفاصيل في <A href="/cerez-politikasi">سياسة ملفات تعريف الارتباط</A>.</li>
+        <li><strong>إشعار السعر (بطلبك فقط):</strong> إذا تركت بريدك الإلكتروني لإبلاغك عند إعلان سعر مشروع، نحفظ بريدك والمشروع ولغتك وتاريخ الموافقة. يُستخدم ذلك لإرسال هذا الإشعار فقط ولا يُشارك مع المطوّرين، ويُحذف بعد إرسال الإشعار أو خلال 12 شهرًا كحد أقصى. يمكنك طلب الحذف في أي وقت عبر info@lansmanbul.com. الأساس القانوني: موافقتك الصريحة.</li>
         <li><strong>السجلات التقنية:</strong> قد يحتفظ مزوّد الاستضافة بسجلات الوصول (عنوان IP، التاريخ والوقت، الصفحة المطلوبة) لأغراض الأمان وللالتزامات بموجب القانون التركي رقم 5651.</li>
       </UL>
 

@@ -9,6 +9,8 @@ import { LISTING_STATUSES } from '../../lib/adminFields';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import NearbyBlock from '../../components/NearbyBlock';
+import PriceAlert from '../../components/PriceAlert';
+import InstallmentCalc from '../../components/InstallmentCalc';
 import { useT } from '../../lib/i18n';
 import { FEATURE_WORDS, featureKey } from '../../lib/i18nCatalog';
 const FEATURE_INDEX = Object.fromEntries(Object.entries(FEATURE_WORDS).map(([k, v]) => [featureKey(k), v]));
@@ -575,6 +577,13 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                             <div className="flex items-center gap-3">
                               <span className="text-base font-extrabold text-slate-800">{isReference ? roomLabel(layout.rooms) : String(layout.rooms || '').replace(/\s*-\s*[A-Z]$/, '')}</span>
                               {layout.area ? <span className="text-xs text-slate-400 font-semibold">• {t('detail.fromArea', { n: layout.area })}</span> : null}
+                              {(() => {
+                                // Цена за м² — только когда застройщик указал и цену, и площадь
+                                const pr = Number(String(layout.price ?? '').replace(/[^0-9]/g, ''));
+                                const ar = Number(String(layout.area ?? '').replace(',', '.'));
+                                if (isReference || isSold || !pr || !ar) return null;
+                                return <span className="text-xs text-slate-500 font-semibold hidden sm:inline">· {t('detail.perM2', { n: num(Math.round(pr / ar / 100) * 100) })}</span>;
+                              })()}
                             </div>
 
                             {!isReference && (<div className="flex items-center gap-4">
@@ -772,6 +781,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                     <p className="text-sm text-slate-500 leading-relaxed">
                       {t('detail.refText')}
                     </p>
+                    <PriceAlert projectId={property.id} />
                     <a href={`/gelistirici/sahiplen/${property.id}`} className="block w-full text-center py-3 px-4 rounded-xl font-bold text-sm" style={{ border: '1.5px solid #0F6E56', color: '#0F6E56' }}>
                       {t('detail.claimConfirm')}
                     </a>
@@ -825,6 +835,20 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                     </div>
                   );
                 })()}
+
+                {/* Калькулятор рассрочки — только если застройщик указал срок */}
+                {!property.sold_out && Number(property.installment_months) >= 2 && (
+                  <InstallmentCalc
+                    layouts={layouts}
+                    basePrice={property.Fiyat}
+                    downPercent={property.down_payment_percent}
+                    months={property.installment_months}
+                    interestFree={!!property.Faizsiz}
+                  />
+                )}
+
+                {/* Цены ещё нет — можно подписаться на уведомление */}
+                {!property.sold_out && !Number(String(property.Fiyat ?? '').replace(/[^0-9]/g, '')) && <PriceAlert projectId={property.id} />}
 
                 <div className="space-y-2">
                   {hasWa ? (
@@ -1095,7 +1119,16 @@ export async function getServerSideProps(context) {
       nearby = null;
     }
     const { siteOrigin } = await import('../../lib/siteOrigin');
-    return { props: { property: toCardShape(property), similar, foreign, nearby, error: false, adminPreview, origin: siteOrigin(context.req) } };
+    let shaped = toCardShape(property);
+    // Превью (не продакшен): ?payTest=1 — пример условий оплаты, чтобы проверить калькулятор и цену за м²
+    if (process.env.VERCEL_ENV !== 'production' && context.query.payTest === '1') {
+      shaped = { ...shaped, is_reference: false, Fiyat: '4250000', down_payment_percent: 30, Ilk_Pesinat: '%30', installment_months: 24, Vade_Secenegi: '24 Ay Vade', Faizsiz: 'Vade farksız',
+        layouts: [{ rooms: '2+1', area: 95, price: 4250000 }, { rooms: '3+1', area: 130, price: 5600000 }, { rooms: '4+1', area: 165, price: 7100000, status: 'tukendi' }] };
+    }
+    if (process.env.VERCEL_ENV !== 'production' && context.query.payTest === 'noprice') {
+      shaped = { ...shaped, is_reference: false, Fiyat: '', layouts: [] };
+    }
+    return { props: { property: shaped, similar, foreign, nearby, error: false, adminPreview, origin: siteOrigin(context.req) } };
   } catch (err) {
     console.error('Server side props error:', err);
     return { props: { property: null, error: true } };

@@ -13,7 +13,7 @@ export const en = {
       <p>LANSMANBUL is an information platform that stands on the buyer’s side. In short, this is our approach to privacy:</p>
       <H2>For visitors</H2>
       <UL>
-        <li>You don’t need an account, and you don’t need to give your name, phone or e-mail to browse projects.</li>
+        <li>You don’t need an account, and you don’t need to give your name, phone or e-mail to browse projects. Your e-mail is collected only if you fill in the “Notify me when the price is announced” form yourself, and is used only for that notification.</li>
         <li>When you write on WhatsApp, your message goes directly to the company; LANSMANBUL does not see this correspondence.</li>
         <li>We do not use advertising, retargeting or cookies that follow you on other websites.</li>
         <li>Visit statistics (Google Analytics) run only if you allow them; you can withdraw consent at any time via the “Cookie preferences” link at the bottom of the page.</li>
@@ -39,7 +39,7 @@ export const ru = {
       <p>LANSMANBUL — информационная платформа на стороне покупателя. Коротко о нашем подходе к конфиденциальности:</p>
       <H2>Для посетителей</H2>
       <UL>
-        <li>Чтобы смотреть проекты, не нужно регистрироваться и оставлять имя, телефон или e-mail.</li>
+        <li>Чтобы смотреть проекты, не нужно регистрироваться и оставлять имя, телефон или e-mail. E-mail мы получаем, только если вы сами заполните форму «Сообщить, когда появится цена», и используем только для этого уведомления.</li>
         <li>Когда вы пишете в WhatsApp, сообщение уходит прямо в компанию; LANSMANBUL эту переписку не видит.</li>
         <li>Мы не используем рекламу, ретаргетинг и cookie, которые следят за вами на других сайтах.</li>
         <li>Статистика посещений (Google Analytics) работает только с вашего разрешения; отозвать его можно в любой момент по ссылке «Настройки cookie» внизу страницы.</li>
@@ -65,7 +65,7 @@ export const ar = {
       <p>LANSMANBUL منصة معلومات تقف إلى جانب المشتري. باختصار، هذا نهجنا في الخصوصية:</p>
       <H2>للزوار</H2>
       <UL>
-        <li>لا تحتاج إلى حساب، ولا إلى تقديم اسمك أو هاتفك أو بريدك الإلكتروني لتصفّح المشاريع.</li>
+        <li>لا تحتاج إلى حساب، ولا إلى تقديم اسمك أو هاتفك أو بريدك الإلكتروني لتصفّح المشاريع. لا نحصل على بريدك إلا إذا ملأت بنفسك نموذج «أبلغني عند إعلان السعر»، ونستخدمه لهذا الإشعار فقط.</li>
         <li>عندما تراسل عبر واتساب تذهب رسالتك مباشرةً إلى الشركة؛ ولا ترى LANSMANBUL هذه المراسلات.</li>
         <li>لا نستخدم الإعلانات أو إعادة الاستهداف أو ملفات تعريف الارتباط التي تتعقبك على مواقع أخرى.</li>
         <li>تعمل إحصاءات الزيارات (Google Analytics) فقط إذا سمحت بها؛ ويمكنك سحب موافقتك في أي وقت عبر رابط «تفضيلات ملفات تعريف الارتباط» أسفل الصفحة.</li>
