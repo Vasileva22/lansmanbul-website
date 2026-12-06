@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from '../../lib/supabaseAdmin';
+import { isPublicRow } from '../../lib/visibility';
 
 // «Fiyat açıklanınca haber ver»: сохраняем e-mail по явному согласию (KVKK). Письма — после настройки домена (Resend).
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
@@ -21,7 +22,7 @@ export default async function handler(req, res) {
 
   const supabase = getSupabaseAdmin();
   const { data: p } = await supabase.from('properties').select('id, listing_status, created_via').eq('id', id).single();
-  const visible = p && p.listing_status !== 'archived' && (!p.created_via || p.listing_status === 'confirmed');
+  const visible = isPublicRow(p);
   if (!visible) return res.status(404).json({ error: 'project' });
 
   // Не больше 20 подписок с одного адреса — защита от злоупотреблений

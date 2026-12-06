@@ -2,8 +2,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import AdminLayout, { StatusBadge } from '../../../components/admin/AdminLayout';
 import ApprovalPanel from '../../../components/admin/ApprovalPanel';
+import ReferencePanel from '../../../components/admin/ReferencePanel';
 import CabinetReviewPanel from '../../../components/admin/CabinetReviewPanel';
-import { siteOrigin } from '../../../lib/approvals';
+import { siteOrigin, isDraftRow } from '../../../lib/approvals';
 import { requireAdminPage } from '../../../lib/adminAuth';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { FIELD_GROUPS, ALL_FIELDS, LISTING_STATUSES, toFormValue } from '../../../lib/adminFields';
@@ -52,7 +53,7 @@ function Field({ field, value, onChange, error, developers = [] }) {
   );
 }
 
-export default function EditProject({ project, developers, approvals, origin, cabinet, draft }) {
+export default function EditProject({ project, developers, approvals, origin, cabinet, draft, createdVia }) {
   const initial = Object.fromEntries(ALL_FIELDS.map((f) => [f.key, toFormValue(f, project[f.key])]));
   const [values, setValues] = useState(initial);
   const [savedValues, setSavedValues] = useState(initial);
@@ -108,6 +109,11 @@ export default function EditProject({ project, developers, approvals, origin, ca
           </div>
         </div>
 
+        {createdVia === 'import' && ['draft', 'reference', 'pending_approval'].includes(values.listing_status) && (
+          <ReferencePanel projectId={project.id} status={values.listing_status} values={values}
+            onChange={(st) => { setValues((v) => ({ ...v, listing_status: st })); setSavedValues((v) => ({ ...v, listing_status: st })); }} />
+        )}
+
         {cabinet && <CabinetReviewPanel cabinet={cabinet} status={values.listing_status} />}
 
         {!cabinet && <ApprovalPanel
@@ -118,7 +124,7 @@ export default function EditProject({ project, developers, approvals, origin, ca
           draft={draft}
           onLinkCreated={() => {
             // ссылка переводит проект в «Ждёт одобрения» — синхронизируем форму, чтобы не затереть статус
-            if (values.listing_status !== 'confirmed') {
+            if (values.listing_status !== 'confirmed' && !(createdVia === 'import' && values.listing_status === 'reference')) {
               setValues((v) => ({ ...v, listing_status: 'pending_approval' }));
               setSavedValues((v) => ({ ...v, listing_status: 'pending_approval' }));
             }
@@ -177,7 +183,7 @@ export async function getServerSideProps(context) {
   // Проект из кабинета застройщика: фото, документ, журнал изменений
   let cabinet = null;
   const { data: extra } = await supabase.from('properties')
-    .select('created_via, submitted_at, building_permit_path, photo_rights_confirmed_at, latitude, longitude, layouts')
+    .select('created_via, source_url, submitted_at, building_permit_path, photo_rights_confirmed_at, latitude, longitude, layouts')
     .eq('id', id).single();
   if (extra?.created_via === 'cabinet') {
     const { data: imgs } = await supabase.from('property_images').select('image_url, Construction').eq('property_id', id).order('id').limit(1);
@@ -189,6 +195,6 @@ export async function getServerSideProps(context) {
     }
     cabinet = { ...extra, photos: imgs?.[0]?.image_url || [], construction: imgs?.[0]?.Construction || [], log: log || [], permitUrl };
   }
-  const draft = extra?.created_via === 'import' && data.listing_status !== 'confirmed';
-  return { props: { project: data, developers: developers || [], approvals: approvals || [], origin: siteOrigin(context.req), cabinet, draft } };
+  const draft = isDraftRow({ created_via: extra?.created_via, listing_status: data.listing_status });
+  return { props: { project: data, developers: developers || [], approvals: approvals || [], origin: siteOrigin(context.req), cabinet, draft, createdVia: extra?.created_via || null } };
 }

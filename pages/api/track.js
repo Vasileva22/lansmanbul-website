@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from '../../lib/supabaseAdmin';
+import { isPublicRow } from '../../lib/visibility';
 
 // Приём анонимных событий: просмотр, WhatsApp, избранное. Личных данных не храним.
 const TYPES = new Set(['view', 'whatsapp', 'favorite']);
@@ -18,7 +19,7 @@ export default async function handler(req, res) {
 
   const supabase = getSupabaseAdmin();
   const { data: p } = await supabase.from('properties').select('id, listing_status, created_via').eq('id', id).single();
-  const visible = p && p.listing_status !== 'archived' && (!p.created_via || p.listing_status === 'confirmed');
+  const visible = isPublicRow(p);
   if (visible) await supabase.from('project_events').insert({ property_id: id, event_type: type });
   return res.status(204).end();
 }
