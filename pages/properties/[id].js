@@ -715,11 +715,11 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
               )}
 
               {/* Описание */}
-              {(property.Açıklama || featuresList.length > 0) && (
+              {(property.Açıklama || featuresList.length > 0 || isReference) && (
                 <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
                   <h2>{isReference ? t('detail.featuresTitleRef') : t('detail.aboutTitle')}</h2>
                   {isReference ? (
-                    <p className="text-sm text-slate-500 leading-relaxed">{t('detail.featuresRefText')}</p>
+                    <p className="text-sm text-slate-500 leading-relaxed">{featuresList.length ? t('detail.featuresRefText') : t('detail.featuresPending')}</p>
                   ) : (
                     <>
                     {locale !== 'tr' && <p className="text-xs text-slate-400 mb-2">{t('detail.descOriginal')}</p>}
