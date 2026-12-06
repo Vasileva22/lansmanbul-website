@@ -9,7 +9,28 @@ function fmt(iso) {
 }
 
 // Блок «Одобрение застройщика» на странице проекта в админке
-export default function ApprovalPanel({ projectId, projectName, approvals: initial, origin, onLinkCreated }) {
+const EDIT_LABELS = { delivery_year: 'Год сдачи', delivery_month: 'Месяц сдачи', down_payment_percent: 'Взнос, %', installment_months: 'Рассрочка, мес.', interest_free: 'Без процентов', contact_whatsapp: 'WhatsApp' };
+
+// Что застройщик поправил на странице /onay — применится при публикации
+function EditsSummary({ edits }) {
+  if (!edits) return null;
+  const rows = Object.entries(EDIT_LABELS).filter(([k]) => k in edits).map(([k, l]) => [l, edits[k] === true ? 'да' : edits[k] === false ? 'нет' : edits[k] ?? '—']);
+  return (
+    <div style={{ gridColumn: '1 / -1', background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, padding: 10 }}>
+      <b>Правки застройщика (применятся при публикации):</b>
+      {Array.isArray(edits.layouts) && (
+        <div style={{ marginTop: 6 }}>
+          {edits.layouts.map((l, i) => (
+            <div key={i}>{l.rooms} · {l.area} м² · {l.price ? Number(l.price).toLocaleString('tr-TR') + ' ₺' : 'без цены'}{l.status === 'tukendi' ? ' · продано' : ''}</div>
+          ))}
+        </div>
+      )}
+      {rows.length > 0 && <div style={{ marginTop: 6 }}>{rows.map(([l, v]) => `${l}: ${v}`).join(' · ')}</div>}
+    </div>
+  );
+}
+
+export default function ApprovalPanel({ projectId, projectName, approvals: initial, origin, onLinkCreated, draft = false }) {
   const [approvals, setApprovals] = useState(initial || []);
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,7 +40,7 @@ export default function ApprovalPanel({ projectId, projectName, approvals: initi
 
   const latest = approvals[0];
   const latestUrl = latest ? `${origin}/onay/${latest.token}` : '';
-  const text = latest ? approvalMessage(projectName, latestUrl) : '';
+  const text = latest ? approvalMessage(projectName, latestUrl, { draft }) : '';
   const active = latest && ['sent', 'opened'].includes(latest.status);
 
   async function createLink() {
@@ -52,7 +73,8 @@ export default function ApprovalPanel({ projectId, projectName, approvals: initi
     <section style={box}>
       <h2 style={{ fontSize: 15, fontWeight: 800, margin: '0 0 6px', color: '#064e3b' }}>Одобрение застройщика</h2>
       <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 14px' }}>
-        Застройщик получает закрытую ссылку, видит свою карточку с фото и ценами и подтверждает публикацию.
+        Застройщик получает закрытую ссылку, видит свою карточку с фото и ценами, может поправить цены и условия и подтверждает публикацию.
+        {draft && <b> Это закрытый черновик — на сайте его не видно до публикации.</b>}
       </p>
 
       {latest && (
@@ -87,6 +109,7 @@ export default function ApprovalPanel({ projectId, projectName, approvals: initi
                 <div><b>Разрешил:</b> {[latest.allow_photos && 'фото', latest.allow_prices && 'цены', 'планировки'].filter(Boolean).join(', ')}</div>
               )}
               {latest.correction_note && <div style={{ gridColumn: '1 / -1' }}><b>Просит исправить:</b> {latest.correction_note}</div>}
+              {latest.status === 'approved' && <EditsSummary edits={latest.edits} />}
             </div>
           )}
 

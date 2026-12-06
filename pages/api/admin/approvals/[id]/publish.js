@@ -38,6 +38,8 @@ export default async function handler(req, res) {
   const { error } = await supabase
     .from('properties')
     .update({
+      // правки застройщика со страницы /onay (уже проверены при отправке)
+      ...(approval.edits && typeof approval.edits === 'object' ? approval.edits : {}),
       listing_status: 'confirmed',
       publish_photos: approval.allow_photos,
       publish_prices: approval.allow_prices,
