@@ -1,7 +1,7 @@
 // Районы, где есть опубликованные проекты, с количеством — для ссылок в подвале
 import { getSupabaseAdmin } from '../../lib/supabaseAdmin';
 
-const PUBLIC_OR = 'created_via.is.null,listing_status.eq.confirmed';
+import { PUBLIC_OR } from '../../lib/visibility';
 
 export default async function handler(req, res) {
   try {

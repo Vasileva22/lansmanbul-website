@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   const phone = String(req.body?.phone || '').trim() || null;
   const supabase = getSupabaseAdmin();
 
-  const { data: project } = await supabase.from('properties').select('id, listing_status').eq('id', propertyId).single();
+  const { data: project } = await supabase.from('properties').select('id, listing_status, created_via').eq('id', propertyId).single();
   if (!project) return res.status(404).json({ error: 'Проект не найден' });
 
   // Старые неиспользованные ссылки этого проекта закрываем, чтобы действовала только одна
@@ -26,7 +26,8 @@ export default async function handler(req, res) {
     .single();
   if (error) return res.status(400).json({ error: error.message });
 
-  if (project.listing_status !== 'confirmed') {
+  // Справочную карточку из сборщика не прячем, пока застройщик думает (иначе она исчезнет с сайта)
+  if (project.listing_status !== 'confirmed' && !(project.created_via === 'import' && project.listing_status === 'reference')) {
     await supabase.from('properties').update({ listing_status: 'pending_approval', updated_at: new Date().toISOString() }).eq('id', propertyId);
   }
 
