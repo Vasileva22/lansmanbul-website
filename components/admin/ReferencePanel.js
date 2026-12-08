@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { referenceProblems } from '../../lib/referenceCheck';
+import { referenceProblems, isPortalSource } from '../../lib/referenceCheck';
 
 const box = { background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 14, padding: 20, marginBottom: 16 };
 const btn = (bg, color = '#fff') => ({ padding: '10px 16px', borderRadius: 10, border: bg === '#fff' ? '1px solid #cbd5e1' : 'none', background: bg, color, fontWeight: 700, fontSize: 14, cursor: 'pointer' });
@@ -32,9 +32,14 @@ export default function ReferencePanel({ projectId, status, values, onChange }) 
       <p style={{ fontSize: 13, color: '#475569', margin: '0 0 12px', lineHeight: 1.5 }}>
         {isRef
           ? 'На сайте показаны только факты (без цен, фото и описаний). После одобрения застройщиком карточка станет «Onaylı».'
-          : 'Сверьте название, район, квартал, планировки и срок сдачи с сайтом застройщика или новостью, впишите ссылку на источник, сохраните — и опубликуйте как справочную карточку (без цен и фото).'}
+          : 'Сверьте название, район, квартал, планировки и срок сдачи с источником (сайт застройщика, новость или его объявление на sahibinden/emlakjet), впишите ссылку, сохраните — и опубликуйте как справочную карточку (без цен и фото).'}
       </p>
 
+      {!isRef && isPortalSource(values?.source_url) && (
+        <div style={{ fontSize: 13, color: '#0c4a6e', background: '#e0f2fe', borderRadius: 8, padding: '8px 10px', marginBottom: 12, lineHeight: 1.5 }}>
+          Источник — портал объявлений. Берём только факты (название, район, планировки, м², срок сдачи) и только если объявление размещено <b>самим застройщиком</b>, а не агентством. Цены, фото и тексты не переносим.
+        </div>
+      )}
       {!isRef && problems.length > 0 && (
         <ul style={{ margin: '0 0 12px', paddingLeft: 18, fontSize: 13, color: '#b45309' }}>
           {problems.map((x) => <li key={x}>Не хватает: {x}</li>)}
