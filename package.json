@@ -8,18 +8,18 @@
     "start": "next start"
   },
   "dependencies": {
-    "next": "latest",
-    "react": "latest",
-    "react-dom": "latest",
-    "@supabase/supabase-js": "latest",
-    "nouislider": "latest",
-    "cheerio": "latest",
-    "axios": "latest"
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "nouislider": "^15.8.1",
+    "cheerio": "^1.2.0",
+    "axios": "^1.22.0"
   },
   "devDependencies": {
-    "tailwindcss": "latest",
-    "@tailwindcss/postcss": "latest",
-    "postcss": "latest",
-    "autoprefixer": "latest"
+    "tailwindcss": "^4.3.5",
+    "@tailwindcss/postcss": "^4.3.5",
+    "postcss": "^8.5.35",
+    "autoprefixer": "^10.7.1"
   }
 }
