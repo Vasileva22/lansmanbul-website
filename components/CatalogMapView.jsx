@@ -59,6 +59,8 @@ export default function CatalogMapView({ properties = [] }) {
         const geoObjects = [];
 
         properties.forEach((property) => {
+          // Справочная карточка: точку показываем только после проверки по адресу (как на странице проекта)
+          if (property.is_reference && property.location_verified !== true) return;
           let lat = parseFloat(property.latitude);
           let lon = parseFloat(property.longitude);
 
@@ -136,6 +138,9 @@ export default function CatalogMapView({ properties = [] }) {
       }
     };
   }, [properties]);
+
+  // Сколько проектов можно показать на карте (у справочных — только с проверенной точкой)
+  const mappableCount = properties.filter((p) => !(p.is_reference && p.location_verified !== true)).length;
 
   // Закрытие карточки по крестику
   const handleCloseCard = () => {
@@ -235,6 +240,13 @@ export default function CatalogMapView({ properties = [] }) {
     <div className="mapw">
       {/* Контейнер карты */}
       <div ref={mapContainerRef} style={{ width: '100%', height: '100%' }}></div>
+
+      {/* Нет проектов с проверенной точкой — объясняем, почему карта пустая */}
+      {properties.length > 0 && mappableCount < properties.length && (
+        <div style={{ position: 'absolute', left: 12, right: 12, bottom: 12, zIndex: 5, background: 'rgba(255,255,255,0.96)', border: '1px solid #E6E1D6', borderRadius: 12, padding: '10px 14px', fontSize: 13.5, lineHeight: 1.45, color: '#334155', boxShadow: '0 4px 14px rgba(0,0,0,0.08)', pointerEvents: 'none' }}>
+          {mappableCount === 0 ? t('filters.mapNoneVerified') : t('filters.mapSomeHidden', { n: properties.length - mappableCount })}
+        </div>
+      )}
 
       {/* Всплывающая карточка (.mini) */}
       {selectedProperty && (

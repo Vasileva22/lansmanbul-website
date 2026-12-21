@@ -183,7 +183,7 @@ export async function getServerSideProps(context) {
   // Проект из кабинета застройщика: фото, документ, журнал изменений
   let cabinet = null;
   const { data: extra } = await supabase.from('properties')
-    .select('created_via, source_url, submitted_at, building_permit_path, photo_rights_confirmed_at, latitude, longitude, layouts')
+    .select('created_via, source_url, submitted_at, building_permit_path, photo_rights_confirmed_at, latitude, longitude, layouts, developer:developers(id, name, account_status, tax_number)')
     .eq('id', id).single();
   if (extra?.created_via === 'cabinet') {
     const { data: imgs } = await supabase.from('property_images').select('image_url, Construction').eq('property_id', id).order('id').limit(1);

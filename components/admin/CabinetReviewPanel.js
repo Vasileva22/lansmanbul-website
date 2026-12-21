@@ -32,6 +32,9 @@ export default function CabinetReviewPanel({ cabinet, status }) {
         </p>
       )}
       <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 12px', fontSize: 14, lineHeight: 1.8 }}>
+        {cabinet.developer && check(cabinet.developer.account_status === 'active', cabinet.developer.account_status === 'active'
+          ? `Фирма проверена: ${cabinet.developer.name}`
+          : <span>Фирма «{cabinet.developer.name}» ещё не проверена{cabinet.developer.tax_number ? ` (VKN ${cabinet.developer.tax_number})` : ' (VKN ещё не указан)'} — сначала проверьте её в <a href={`/admin/developers/${cabinet.developer.id}`}>разделе «Застройщики»</a>, потом публикуйте</span>)}
         {check(Boolean(cabinet.submitted_at), cabinet.submitted_at ? `Отправлен на проверку ${new Date(cabinet.submitted_at).toLocaleString('ru-RU')}` : 'Ещё не отправлен (черновик)')}
         {check(Boolean(cabinet.photo_rights_confirmed_at), 'Застройщик подтвердил права на фото')}
         {check(Number.isFinite(cabinet.latitude), Number.isFinite(cabinet.latitude)
