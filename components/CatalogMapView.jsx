@@ -241,9 +241,9 @@ export default function CatalogMapView({ properties = [] }) {
       {/* Контейнер карты */}
       <div ref={mapContainerRef} style={{ width: '100%', height: '100%' }}></div>
 
-      {/* Нет проектов с проверенной точкой — объясняем, почему карта пустая */}
+      {/* Часть проектов без проверенной точки — объясняем вверху карты (внизу логотип Яндекса, его нельзя закрывать) */}
       {properties.length > 0 && mappableCount < properties.length && (
-        <div style={{ position: 'absolute', left: 12, right: 12, bottom: 12, zIndex: 5, background: 'rgba(255,255,255,0.96)', border: '1px solid #E6E1D6', borderRadius: 12, padding: '10px 14px', fontSize: 13.5, lineHeight: 1.45, color: '#334155', boxShadow: '0 4px 14px rgba(0,0,0,0.08)', pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', left: 12, right: 56, top: 12, zIndex: 5, background: 'rgba(255,255,255,0.96)', border: '1px solid #E6E1D6', borderRadius: 12, padding: '10px 14px', fontSize: 13.5, lineHeight: 1.45, color: '#334155', boxShadow: '0 4px 14px rgba(0,0,0,0.08)', pointerEvents: 'none' }}>
           {mappableCount === 0 ? t('filters.mapNoneVerified') : t('filters.mapSomeHidden', { n: properties.length - mappableCount })}
         </div>
       )}
