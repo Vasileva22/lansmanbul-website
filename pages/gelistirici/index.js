@@ -63,14 +63,14 @@ export default function Cabinet() {
             {developer.is_verified && <span style={{ marginLeft: 8, color: C.green, fontWeight: 700 }}>✓ Doğrulanmış firma</span>}
           </div>
         </div>
-        <Link href="/gelistirici/proje/yeni" style={primaryBtn(pending)} aria-disabled={pending} onClick={(e) => { if (pending) e.preventDefault(); }}>
+        <Link href="/gelistirici/proje/yeni" style={primaryBtn(false)}>
           + Yeni proje ekle
         </Link>
       </div>
 
       {pending && (
         <div style={{ background: C.amberBg, color: C.amberText, borderRadius: 12, padding: 14, marginBottom: 16, fontSize: 14, lineHeight: 1.5 }}>
-          <b>Firmanız doğrulanıyor.</b> Vergi bilgilerinizi kontrol ediyoruz, genellikle 1 iş günü sürer. Doğrulama tamamlanınca proje ekleyebileceksiniz.
+          <b>Firmanız doğrulanıyor.</b> Bu sırada projenizi şimdiden ekleyip doldurabilirsiniz. Projeniz, firma doğrulaması ve kontrolümüz tamamlandıktan sonra sitede yayınlanır.
         </div>
       )}
 
@@ -101,7 +101,7 @@ export default function Cabinet() {
       <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14 }}>
         {projects.length === 0 && (
           <div style={{ padding: 28, textAlign: 'center', color: C.muted, fontSize: 14 }}>
-            Henüz projeniz yok. {pending ? 'Doğrulamadan sonra ilk projenizi ekleyebilirsiniz.' : 'İlk projenizi ekleyin — birkaç dakika sürer.'}
+            Henüz projeniz yok. İlk projenizi ekleyin — birkaç dakika sürer.
           </div>
         )}
         {projects.map((p, i) => {

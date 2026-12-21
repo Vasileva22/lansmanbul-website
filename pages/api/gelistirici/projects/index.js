@@ -2,10 +2,11 @@ import { requireDeveloper } from '../../../../lib/developerAuth';
 import { getSupabaseAdmin } from '../../../../lib/supabaseAdmin';
 import { normalizeCabinetInput } from '../../../../lib/cabinetProject';
 
-// Кабинет: создать черновик проекта (первый шаг формы)
+// Кабинет: создать черновик проекта (первый шаг формы).
+// Можно и до проверки фирмы: на сайт проект попадает только после публикации администратором.
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
-  const ctx = await requireDeveloper(req, res, { activeOnly: true });
+  const ctx = await requireDeveloper(req, res);
   if (!ctx) return;
 
   const { data, errors } = normalizeCabinetInput({ name: req.body?.name });

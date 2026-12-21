@@ -24,7 +24,7 @@ function cleanUrls(list, id, max) {
 }
 
 export default async function handler(req, res) {
-  const ctx = await requireDeveloper(req, res, { activeOnly: true });
+  const ctx = await requireDeveloper(req, res);
   if (!ctx) return;
   const id = Number(req.query.id);
   if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Geçersiz proje' });

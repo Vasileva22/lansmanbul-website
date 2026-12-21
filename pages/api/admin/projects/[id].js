@@ -36,6 +36,13 @@ export default async function handler(req, res) {
     const { data: cur } = await supabase.from('properties').select('address').eq('id', id).single();
     if (cur && (cur.address || '') !== (data.address || '')) { data.latitude = null; data.longitude = null; }
   }
+  // Публикация проекта из кабинета — только после проверки фирмы (account_status = active)
+  if (data.listing_status === 'confirmed') {
+    const { data: cur } = await supabase.from('properties').select('created_via, developer:developers(account_status)').eq('id', id).single();
+    if (cur?.created_via === 'cabinet' && cur?.developer?.account_status && cur.developer.account_status !== 'active') {
+      return res.status(400).json({ error: 'Фирма застройщика ещё не проверена. Сначала проверьте фирму в разделе «Застройщики», потом публикуйте проект.' });
+    }
+  }
   data.updated_at = new Date().toISOString();
 
   const { data: saved, error } = await supabase
