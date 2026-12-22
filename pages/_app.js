@@ -11,7 +11,7 @@ const SITE = 'https://www.lansmanbul.com';
 
 export default function App({ Component, pageProps }) {
   useEffect(() => { installWhatsAppTracking(); }, []);
-  const { asPath } = useRouter();
+  const { asPath, locale = DEFAULT_LOCALE } = useRouter();
   const path = (asPath || '/').split(/[?#]/)[0];
   const href = (loc) => `${SITE}${loc === DEFAULT_LOCALE ? '' : `/${loc}`}${path === '/' && loc !== DEFAULT_LOCALE ? '' : path}`;
   const isPrivate = path.startsWith('/admin') || path.startsWith('/gelistirici') || path.startsWith('/onay/');
@@ -23,6 +23,9 @@ export default function App({ Component, pageProps }) {
         <Head>
           {LOCALES.map((loc) => <link key={loc} rel="alternate" hrefLang={loc} href={href(loc)} />)}
           <link rel="alternate" hrefLang="x-default" href={href(DEFAULT_LOCALE)} />
+          {/* У каждой языковой версии свой основной адрес — иначе Google оставит только турецкую */}
+          <link rel="canonical" href={href(locale)} />
+          <meta property="og:url" content={href(locale)} />
         </Head>
       )}
       <Component {...pageProps} />

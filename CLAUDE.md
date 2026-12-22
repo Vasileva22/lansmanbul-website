@@ -19,7 +19,7 @@
 - Next.js (Pages Router), Tailwind v4 + styled-jsx. Репозиторий `Vasileva22/lansmanbul-website` (сейчас **публичный** — рекомендовано сделать приватным).
 - Vercel: превью на каждую ветку, продакшен из `main` → https://lansmanbul-website-lansman-bul.vercel.app. Домен lansmanbul.com пока у знакомого (ждём DNS для Resend).
 - Supabase (Postgres, Auth, Storage: `images` публичный, `documents` приватный). Все таблицы под RLS без публичных политик; сайт читает базу только на сервере через service role (`lib/supabaseAdmin.js`). Браузерный клиент — только для входа застройщика.
-- Карты: Yandex на публичных страницах, Leaflet/OSM в кабинете. Места рядом — Foursquare (`services/poiService.js`).
+- Карты: Yandex на публичных страницах, Leaflet/OSM в кабинете. Места рядом — openrouteservice (`services/nearbyService.js`). Точка по адресу — Yandex Geocoder (`services/geocodeService.js`, вебхук базы `/api/update-poi`); адрес без улицы («Çankaya, Ankara») не геокодируем — получился бы центр города.
 - Курс USD — ЦБ Турции (TCMB), обновление раз в сутки (`lib/fx.js`).
 - GA4 только с согласия (`lib/analytics.js`, `components/CookieConsent.js`). Статистика проектов без cookies (`lib/track.js`, `/api/track`).
 - Ветка → PR → проверка превью → squash-merge. Пуш: `git -c push.negotiate=true push`.
@@ -36,6 +36,9 @@
 | Кабинет застройщика | `pages/gelistirici/*`, `lib/cabinetProject.js` (шаги, поля, missingForSubmit), `pages/api/gelistirici/*` |
 | Страница застройщика по ссылке | `pages/onay/[token].js`, `components/onay/OnayWizard.js` (5 шагов), `lib/onayForm.js` (правила), `lib/approvalPublish.js` (публикация), `pages/api/onay/*` |
 | Админка | `pages/admin/*`, `lib/adminFields.js` |
+| Что уходит в браузер покупателя | `PUBLIC_FIELDS` в `lib/projects.js` — новое поле карточки добавлять туда |
+| Возврат в каталог (фильтры, страница) | `lib/catalogPlace.js`, `pages/index.js` |
+| Тексты застройщиков в HTML | `lib/safeHtml.js` (`jsonLd`, `escapeHtml`) |
 | Превью ссылок | `pages/api/og.js` |
 | Юр. страницы | `pages/kisisel-verilerin-korunmasi.js`, `gizlilik-politikasi.js`, `cerez-politikasi.js`, `kullanim-kosullari.js` |
 
@@ -46,7 +49,7 @@
 - /onay: одобрение = публикация (решение владелицы 22.12.2026). Застройщик проходит шаги (проект, квартиры и цены, фото, фирма и ruhsat, публикация) и нажимает «Projemi yayınla» — проект сразу на сайте, без шага в админке. Новая фирма получает `account_status = pending`; незнакомый номер WhatsApp (`pending_whatsapp`) скрыт от покупателей, пока админ не подтвердит; номер ruhsat сам по себе значок «Ruhsatlı» не даёт. Не публикуется само (`hold_reason`), если vergi no не совпал с закреплённой фирмой, фирма отклонена или проект из кабинета. В админке — вкладка «⚑ Опубликовали сами», там же «Скрыть с сайта». Телефон по SMS пока не проверяется.
 - Кнопка WhatsApp только с номером застройщика (без подмены номером LansmanBul).
 - Режим «Liste» убран: Galeri + Harita. Сравнение — через подсказки в «Benzer projeler» (позже — из избранного).
-- Сборщик с projedefirsat.com отключён (`/api/scrape-sincan` → 410). Источник для справочной карточки: сайт застройщика, новость или объявление **самого застройщика** на sahibinden/emlakjet (решение владелицы 8.12.2026) — только факты (название, район, планировки, м², срок), без цен, фото и текстов; ссылка на источник хранится в админке, покупателям не показывается. Таблицу показываем владелице до публикации.
+- Сборщик с projedefirsat.com удалён. Источник для справочной карточки: сайт застройщика, новость или объявление **самого застройщика** на sahibinden/emlakjet (решение владелицы 8.12.2026) — только факты (название, район, планировки, м², срок), без цен, фото и текстов; ссылка на источник хранится в админке, покупателям не показывается. Таблицу показываем владелице до публикации.
 - Проекты добавляем **только после** того, как сайт полностью готов (аудит главной, детальной, пути застройщика, шапки/подвала, юр. текстов, переводов).
 
 ## План (обновлено 7 декабря 2026)

@@ -15,6 +15,8 @@ export default async function handler(req, res) {
 
   const { data: project } = await supabase.from('properties').select('id, listing_status, created_via').eq('id', propertyId).single();
   if (!project) return res.status(404).json({ error: 'Проект не найден' });
+  // Архивная старая карточка от создания ссылки снова появилась бы на сайте
+  if (project.listing_status === 'archived') return res.status(400).json({ error: 'Проект в архиве. Сначала поменяйте его статус и сохраните, потом создавайте ссылку.' });
 
   // Старые неиспользованные ссылки этого проекта закрываем, чтобы действовала только одна
   await supabase.from('project_approvals').update({ status: 'expired' }).eq('property_id', propertyId).in('status', ['sent', 'opened']);

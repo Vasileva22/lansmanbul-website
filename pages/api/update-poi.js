@@ -1,58 +1,23 @@
-import { updatePropertyPOIs } from '../../services/poiService';
+import { locateProperty } from '../../services/geocodeService';
 import { requireAdminSecret } from '../../lib/requireAdminSecret';
 
+// Вебхук базы (триггер auto_update_poi): проект добавлен или изменён → находим точку по адресу.
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed. Use POST.' });
-  }
-
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed. Use POST.' });
   // Вызывать может только вебхук Supabase (он передаёт пароль в заголовке x-admin-secret)
   if (!requireAdminSecret(req, res)) return;
 
+  const { type, table, record, old_record: old } = req.body || {};
+  if (table !== 'properties' || !record?.id) return res.status(400).json({ error: 'Invalid payload' });
+
+  // Адрес не менялся — делать нечего (и защита от бесконечного круга: запись точки снова вызывает вебхук)
+  const same = (k) => String(record[k] || '').trim() === String(old?.[k] || '').trim();
+  if (type === 'UPDATE' && old && same('address') && same('city') && same('district')) return res.status(200).json({ result: 'unchanged' });
+
   try {
-    const { type, table, record, old_record } = req.body;
-
-
-    if (table !== 'properties') {
-      return res.status(400).json({ error: 'Invalid table trigger' });
-    }
-
-    const id = record?.id;
-    if (!id) {
-      return res.status(400).json({ error: 'No record ID found in payload' });
-    }
-
-    // ЖЕЛЕЗОБЕТОННАЯ ЗАЩИТА ОТ БЕСКОНЕЧНОЙ РЕКУРСИИ:
-    if (type === 'UPDATE' && old_record) {
-      const newAddress = (record?.address || record?.adress || '').trim();
-      const oldAddress = (old_record?.address || old_record?.adress || '').trim();
-      const newCity = (record?.city || '').trim();
-      const oldCity = (old_record?.city || '').trim();
-
-      // Если адрес и город НЕ менялись — это технический апдейт координат или POI.
-      // Прерываем выполнение немедленно, не тратя лимиты API сторонних сервисов.
-      const samePoint = record?.latitude === old_record?.latitude && record?.longitude === old_record?.longitude;
-      if (newAddress === oldAddress && newCity === oldCity && samePoint) {
-        return res.status(200).json({ message: 'Address and city did not change. Skipped calculation.' });
-      }
-    }
-
-    const success = await updatePropertyPOIs(id);
-
-    if (success) {
-      return res.status(200).json({ 
-        success: true, 
-        message: `Инфраструктура для ID ${id} успешно рассчитана.` 
-      });
-    } else {
-      return res.status(500).json({ 
-        success: false, 
-        error: `Не удалось рассчитать инфраструктуру для ID ${id}.` 
-      });
-    }
-
+    return res.status(200).json({ result: await locateProperty(record.id) });
   } catch (err) {
-    console.error('[Webhook Error]:', err);
-    return res.status(500).json({ success: false, error: err.message });
+    console.error('[update-poi]', record.id, err.message);
+    return res.status(500).json({ error: err.message });
   }
 }

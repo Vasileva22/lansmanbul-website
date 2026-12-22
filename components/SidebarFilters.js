@@ -1,4 +1,4 @@
-import { hasFeature, FEATURE_RULES, AMENITIES, PERMIT_KEY, matchProject, DEFAULT_FILTERS } from '../lib/filters';
+import { hasFeature, FEATURE_RULES, AMENITIES, PERMIT_KEY, matchProject, DEFAULT_FILTERS, PRICE_MAX } from '../lib/filters';
 import { useT } from '../lib/i18n';
 import { useEffect, useRef, useState, useMemo } from 'react';
 
@@ -18,10 +18,8 @@ export default function SidebarFilters({
   uniqueYears = [],
   uniqueFeatures = []
 }) {
-  const { ymapsLang, t, num: fmtNum } = useT();const sidebarContainerRef = useRef(null);
-  const mapRef = useRef(null);
-  const mapInstance = useRef(null);
-  const mapLoaded = useRef(false);
+  const { t, num: fmtNum } = useT();
+  const sidebarContainerRef = useRef(null);
 
   const areaSliderRef = useRef(null);
   const katSliderRef = useRef(null);
@@ -151,98 +149,6 @@ export default function SidebarFilters({
     setFilters((prev) => ({ ...prev, selectedYears: updated }));
   };
 
-// Яндекс.Карты (отложенная мягкая загрузка, освобождающая главный поток)
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const timer = setTimeout(() => {
-      const initMapInstance = () => {
-        if (window.ymaps && !mapInstance.current && mapRef.current) {
-          window.ymaps.ready(() => {
-            mapInstance.current = new window.ymaps.Map(mapRef.current, {
-              center: [39.9334, 32.8597],
-              zoom: 10,
-              controls: [],
-            });
-            mapLoaded.current = true;
-            drawMapPlacemarks();
-          });
-        }
-      };
-
-      if (!window.ymaps && !document.getElementById('yandex-maps-script')) {
-        const script = document.createElement('script');
-        script.id = 'yandex-maps-script';
-        script.src = 'https://api-maps.yandex.ru/2.1/?apikey=' + (process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY || '') + '&lang=' + ymapsLang;
-        script.type = 'text/javascript';
-        script.onload = initMapInstance;
-        document.head.appendChild(script);
-      } else {
-        initMapInstance();
-      }
-    }, 400); // 400ms задержка дает странице мгновенно отрисоваться без фризов!
-
-    return () => {
-      clearTimeout(timer);
-      if (mapInstance.current) {
-        mapInstance.current.destroy();
-        mapInstance.current = null;
-        mapLoaded.current = false;
-      }
-    };
-  }, []);
-
-  const drawMapPlacemarks = () => {
-    if (!mapInstance.current || !mapLoaded.current) return;
-
-    mapInstance.current.geoObjects.removeAll();
-
-    filteredProperties.forEach((property) => {
-      let lat = parseFloat(property.latitude);
-      let lon = parseFloat(property.longitude);
-
-      if (isNaN(lat) || isNaN(lon)) {
-        const coordRaw = property.Koordinat || property['`Koordinat`'];
-        if (coordRaw) {
-          const parts = String(coordRaw).split(',');
-          if (parts.length === 2) {
-            lat = parseFloat(parts[0].trim());
-            lon = parseFloat(parts[1].trim());
-          }
-        }
-      }
-
-      if (!isNaN(lat) && !isNaN(lon)) {
-        const title = property.testproje || "Konut Projesi";
-        const priceFormatted = property.Fiyat 
-          ? t('card.priceFrom', { price: fmtNum(String(property.Fiyat).replace(/[^0-9]/g, '')) + ' TL' })
-          : t('filters.mapNoPrice');
-
-        const placemark = new window.ymaps.Placemark([lat, lon], {
-          balloonContentHeader: '<strong>' + title + '</strong>',
-          balloonContentBody: priceFormatted,
-          hintContent: title,
-        }, {
-          preset: 'islands#dotIcon',
-          iconColor: '#0F6E56',
-        });
-
-        mapInstance.current.geoObjects.add(placemark);
-      }
-    });
-
-    if (mapInstance.current.geoObjects.getLength() > 0) {
-      mapInstance.current.setBounds(mapInstance.current.geoObjects.getBounds(), {
-        checkZoomRange: true,
-        zoomMargin: 15,
-      });
-    }
-  };
-
-  useEffect(() => {
-    drawMapPlacemarks();
-  }, [filteredProperties]);
-
   // Клиентский импорт noUiSlider и привязка к событию 'slide'
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -348,10 +254,13 @@ export default function SidebarFilters({
   };
 
   const handleManualPriceApply = () => {
-    setFilters((prev) => ({
-      ...prev,
-      priceRange: [minPriceInput, maxPriceInput],
-    }));
+    // Пустое поле «до» = без ограничения; перепутанные «от» и «до» меняем местами
+    const lo = Number(minPriceInput) || 0;
+    const hi = Number(maxPriceInput) || PRICE_MAX;
+    const range = [Math.min(lo, hi), Math.max(lo, hi)];
+    setMinPriceInput(range[0]);
+    setMaxPriceInput(range[1]);
+    setFilters((prev) => ({ ...prev, priceRange: range }));
   };
 return (
     <>

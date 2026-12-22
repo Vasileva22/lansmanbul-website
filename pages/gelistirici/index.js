@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import CabinetLayout, { C, primaryBtn } from '../../components/cabinet/CabinetLayout';
+import { isPublicRow } from '../../lib/visibility';
 import { getBrowserSupabase, cabinetFetch } from '../../lib/supabaseBrowser';
 
 const STATUS = {
@@ -49,7 +50,7 @@ export default function Cabinet() {
   const { developer, member, projects } = state.me;
   const stats = state.me.stats || { days: 30, total: { view: 0, whatsapp: 0, favorite: 0 }, byProject: {} };
   // Справочная карточка (собрана парсером, created_via пусто) уже видна на сайте, даже в статусе draft
-  const isLive = (p) => p.listing_status === 'confirmed' || !p.created_via;
+  const isLive = isPublicRow;
   const hasLive = projects.some(isLive);
   const pending = developer.account_status === 'pending';
 
@@ -105,7 +106,7 @@ export default function Cabinet() {
           </div>
         )}
         {projects.map((p, i) => {
-          const st = p.listing_status !== 'confirmed' && !p.created_via ? STATUS.reference : (STATUS[p.listing_status] || STATUS.draft);
+          const st = !['confirmed', 'in_review'].includes(p.listing_status) && !p.created_via ? STATUS.reference : (STATUS[p.listing_status] || STATUS.draft);
           return (
             <div key={p.id} style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', padding: '12px 14px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
               <div style={{ minWidth: 200 }}>

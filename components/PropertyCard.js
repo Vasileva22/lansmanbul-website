@@ -2,6 +2,7 @@ import { isSoldLayout } from '../lib/filters';
 import { track } from '../lib/track';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useT } from '../lib/i18n';
 
 // Этапы стройки — шкала «как у заказа на маркетплейсе»
@@ -25,7 +26,7 @@ export function StageBar({ stage, updatedAt, deliveryText, projectStatus }) {
     if (st.includes('tamam')) { idx = 4; label = t('stage.delivered'); }
     else if (st.includes('lansman')) { idx = 0; label = t('stage.lansman'); }
     else if (st.includes('devam')) { idx = 0; inProgress = true; label = t('stage.inProgress'); }
-    else return null;
+    else return deliveryText ? <div style={{ fontSize: 12, color: '#5B6B68', margin: '8px 0 6px' }}>{deliveryText}</div> : null; // этап неизвестен — не выдумываем
     updatedAt = null;
   }
   const parts = [label, daysAgoText(updatedAt, t), deliveryText].filter(Boolean);
@@ -73,6 +74,7 @@ function claimLink(id) {
 
 export default function PropertyCard({ property, onImageClick, selectedRooms = [], layout = 'grid' }) {
   const { t, num: fmtNum, monthYear, date } = useT();
+  const router = useRouter();
   // 1. Функция безопасного парсинга картинок
   const parseJsonbPhotos = (value) => {
     if (!value) return [];
@@ -202,11 +204,14 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
     const baseLayouts = forSaleLayouts.length ? forSaleLayouts : layouts;
 
     if (activeRoomFilter) {
-      const matchedLayout = baseLayouts.find(l => String(l.rooms).trim() === activeRoomFilter.trim());
-      if (matchedLayout) {
-        cardRooms = matchedLayout.rooms;
-        cardArea = `${matchedLayout.area} m²'den`;
-        cardPrice = formatPrice(matchedLayout.price, true);
+      // Выбрана одна планировка — показываем только её: площадь и цену «от» по всем её вариантам
+      const matched = baseLayouts.filter((l) => roomKey(l) === activeRoomFilter.trim());
+      if (matched.length) {
+        const areas = matched.map((l) => parseInt(String(l.area || '').replace(/\D/g, ''))).filter(Boolean);
+        const prices = matched.filter((l) => !isSoldLayout(l)).map((l) => parseInt(String(l.price || '').replace(/\D/g, ''))).filter(Boolean);
+        cardRooms = activeRoomFilter.trim();
+        cardArea = areas.length ? (Math.min(...areas) === Math.max(...areas) ? `${areas[0]}` : `${Math.min(...areas)}–${Math.max(...areas)}`) : '';
+        cardPrice = prices.length ? formatPrice(Math.min(...prices), true) : '';
       }
     } else {
       // Собираем уникальные чистые типы комнат (1+1, 2+1...) через точку, как в прототипе
@@ -305,10 +310,16 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
 
   // Передаем активную планировку в URL детальной страницы
   const detailLink = '/properties/' + property?.id + (selectedRooms.length === 1 ? `?room=${encodeURIComponent(selectedRooms[0])}` : '');
+  // Клик по карточке — тот же язык сайта; с Ctrl/⌘ — в новой вкладке, как обычная ссылка
+  const openDetail = (e) => {
+    if (e?.ctrlKey || e?.metaKey) { window.open(`${router.locale && router.locale !== router.defaultLocale ? `/${router.locale}` : ''}${detailLink}`, '_blank', 'noopener'); return; }
+    router.push(detailLink);
+  };
+  const canZoom = !isReference && photos.length > 0 && Boolean(onImageClick);
 const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCase() : "";
   const isLansman = cleanStatus === "lansman";
   const isCompleted = cleanStatus.includes('tamam');
-  const badgeLabel = isCompleted ? t('status.Tamamlandı') : (cleanStatus.includes('lansman') ? t('status.Lansman') : t('status.Devam ediyor'));
+  const badgeLabel = isCompleted ? t('status.Tamamlandı') : cleanStatus.includes('lansman') ? t('status.Lansman') : cleanStatus.includes('devam') ? t('status.Devam ediyor') : ''; // статус неизвестен — значка нет
 
   // Умный поиск года сдачи
   const rawYr = String(property?.Teslim_Yili || property?.teslim_yili || '').trim();
@@ -378,7 +389,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
         </div>
 
         {/* Колонка 2: Заголовок, район и таблица планировок */}
-        <div className="lm" onClick={() => { window.location.href = detailLink; }}>
+        <div className="lm" onClick={openDetail}>
           <h3>
             <Link href={detailLink} onClick={(e) => e.stopPropagation()}>
               {projectName}
@@ -456,9 +467,9 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
       {/* 1. БЛОК ФОТОГРАФИИ (клик открывает полноэкранный просмотр фото) */}
       <div 
         className={`img-container${isReference ? ' is-ref' : ''}`} 
-        onClick={() => !isReference && onImageClick && onImageClick(photos, currentSlide)}
-        title={isReference ? undefined : t('card.bigPhoto')}
-        style={isReference ? { cursor: 'default' } : undefined}
+        onClick={(e) => (canZoom ? onImageClick(photos, currentSlide) : openDetail(e))}
+        title={canZoom ? t('card.bigPhoto') : undefined}
+        style={canZoom ? undefined : { cursor: 'pointer' }}
       >
         {/* Кнопка Избранного (сердечко в белом кругляшке как в прототипе) */}
         <button 
@@ -493,11 +504,11 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
        {/* Бейдж статуса (Золотой для Devam ediyor / Изумрудный для Tamamlandı) */}
         {soldOut ? (
           <span className="bdg-pill" style={{ background: '#ffedd5', color: '#9a3412' }}>{t('card.soldOut')}</span>
-        ) : (
+        ) : badgeLabel ? (
           <span className={`bdg-pill ${isCompleted ? 'bdg-completed' : 'bdg-active'}`}>
             {badgeLabel}
           </span>
-        )}
+        ) : null}
         {campaign && (
           <span style={{ position: 'absolute', bottom: 10, insetInlineEnd: 10, zIndex: 3, fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#9a3412', color: '#fff' }}>
             {t('card.campaign')}
@@ -537,9 +548,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
       {/* 2. ТЕЛО КАРТОЧКИ (по утверждённому макету; клик по карточке открывает проект) */}
       <div 
         className="card-content-modern"
-        onClick={() => {
-          window.location.href = detailLink;
-        }}
+        onClick={openDetail}
       >
         {/* Название */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
@@ -584,7 +593,7 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
           ))}
           {cardArea && (
             <span style={{ fontSize: 12, padding: '3px 8px', border: '1px solid #d6dedc', borderRadius: 6, color: '#1f2d2a' }}>
-              {String(cardArea).replace(" m²'den", '')}{!String(cardArea).includes('m²') ? ' m²' : ''}
+              {cardArea} m²
             </span>
           )}
           {!isReference && selectedRooms.length !== 1 && !soldOut && soldRooms.map((r) => (

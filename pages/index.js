@@ -12,6 +12,8 @@ import CatalogMapView from '../components/CatalogMapView'; // <--- НОВЫЙ И
 import SidebarFilters from '../components/SidebarFilters';
 import { fetchCatalogProjects } from '../lib/projects';
 import { useT } from '../lib/i18n';
+import { jsonLd } from '../lib/safeHtml';
+import { savePlace, returnedPlace } from '../lib/catalogPlace';
 
 // Компонент Лайтбокса встроен напрямую в файл, исключая внешние импорты
 function Lightbox({ photos, activeIndex, onClose, onPrev, onRight }) {
@@ -49,6 +51,19 @@ function Lightbox({ photos, activeIndex, onClose, onPrev, onRight }) {
       </div>
     </div>
   );
+}
+
+// Номера страниц: 1 … 4 5 6 … 11 (null — многоточие)
+function pageNumbers(current, total) {
+  const keep = new Set([1, total, current - 1, current, current + 1]);
+  if (current <= 3) { keep.add(2); keep.add(3); }
+  if (current >= total - 2) { keep.add(total - 1); keep.add(total - 2); }
+  const out = [];
+  for (let i = 1; i <= total; i++) {
+    if (keep.has(i)) out.push(i);
+    else if (out[out.length - 1] !== null) out.push(null);
+  }
+  return out;
 }
 
 export default function Home({ initialProperties, initialUsdRate, origin = '' }) {
@@ -95,6 +110,10 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
 
   // Фильтры → адрес страницы (без перезагрузки и без прыжка наверх)
   const urlSynced = useRef(false);
+  const stateRef = useRef(null);
+  stateRef.current = { filters, sort };
+  const pendingPage = useRef(null); // страница каталога, на которую возвращаем покупателя
+  const pendingScroll = useRef(null); // карточка, к которой его вернуть
   useEffect(() => {
     if (!router.isReady || !urlSynced.current) return;
     const next = filtersToQuery(filters, sort);
@@ -117,27 +136,23 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
     const scrollto = params.get('scrollto');
     // Все фильтры и сортировка берутся из адреса (ссылкой на подборку можно поделиться)
     const parsed = queryToFilters(Object.fromEntries(params.entries()));
-    setFilters(parsed.filters);
-    setSort(parsed.sort);
+    const changed = JSON.stringify([parsed.filters, parsed.sort]) !== JSON.stringify([stateRef.current.filters, stateRef.current.sort]);
+    if (changed) { setFilters(parsed.filters); setSort(parsed.sort); }
     urlSynced.current = true;
 
-    if (scrollto) {
-      setTimeout(() => {
-        const element = document.querySelector('[data-id="' + scrollto + '"]');
-        if (element) {
-          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          element.style.boxShadow = '0 0 25px rgba(0, 164, 166, 0.45)';
-          setTimeout(() => {
-            element.style.boxShadow = '';
-          }, 2500);
-        }
-      }, 800);
-    }
+    if (scrollto) pendingScroll.current = scrollto;
+    return changed;
   };
 
   useEffect(() => {
     if (router.isReady) {
-      syncFiltersFromUrl();
+      const place = returnedPlace(router.asPath); // вернулись кнопкой «Назад» в браузере
+      if (place) {
+        pendingPage.current = place.page;
+        setTimeout(() => window.scrollTo(0, place.y), 150); // карточки этой страницы списка уже на месте
+      }
+      const changed = syncFiltersFromUrl();
+      if (!changed && pendingPage.current) { setCurrentPage(pendingPage.current); pendingPage.current = null; }
     }
   }, [router.isReady]);
 
@@ -215,17 +230,52 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
   }, [filters]);
   const hiddenNoPrice = useMemo(() => unknownPriceCount(masterProperties, filters), [masterProperties, filters]);
 
+  const firstRender = useRef(true);
   useEffect(() => {
-    setCurrentPage(1);
+    if (firstRender.current) { firstRender.current = false; return; } // при открытии страницу списка ставит код выше
+    setCurrentPage(pendingPage.current || 1);
+    pendingPage.current = null;
   }, [filters, sort, isForeigner]);
 
  const itemsPerPage = 12;
+  const goToPage = (page) => {
+    setCurrentPage(page);
+    document.getElementById('custom-catalog-search')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const totalPages = Math.ceil(filteredProperties.length / itemsPerPage);
 
   const paginatedProperties = useMemo(() => {
     const startIdx = (currentPage - 1) * itemsPerPage;
     return filteredProperties.slice(startIdx, startIdx + itemsPerPage);
   }, [filteredProperties, currentPage, itemsPerPage]);
+
+  // «Каталога dön» со страницы проекта: открываем ту страницу списка, где стоит карточка, и показываем её
+  useEffect(() => {
+    const id = pendingScroll.current;
+    if (!id || !urlSynced.current) return undefined;
+    const idx = filteredProperties.findIndex((p) => String(p.id) === String(id));
+    if (idx < 0) return undefined;
+    const page = Math.floor(idx / itemsPerPage) + 1;
+    if (page !== currentPage) { setCurrentPage(page); return undefined; }
+    const timer = setTimeout(() => {
+      pendingScroll.current = null;
+      const element = document.querySelector(`[data-id="${Number(id)}"]`);
+      if (!element) return;
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element.style.boxShadow = '0 0 25px rgba(0, 164, 166, 0.45)';
+      setTimeout(() => { element.style.boxShadow = ''; }, 2500);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [filteredProperties, currentPage]);
+
+  // Запоминаем подборку и страницу, чтобы вернуть покупателя туда же
+  useEffect(() => {
+    if (!router.isReady || !urlSynced.current) return undefined;
+    const save = () => savePlace(router.asPath, currentPage, window.scrollY);
+    save();
+    router.events.on('routeChangeStart', save);
+    return () => router.events.off('routeChangeStart', save);
+  }, [router.isReady, router.asPath, currentPage]);
 
  const handleClearFilters = () => {
     setFilters(DEFAULT_FILTERS);
@@ -258,9 +308,8 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
         <meta property="og:title" content={t('catalog.metaTitle')} />
         <meta property="og:description" content={t('catalog.ogDescription')} />
         {origin && <meta property="og:image" content={`${origin}/api/og`} />}
-        {origin && <meta property="og:url" content={`${origin}/`} />}
         <meta name="twitter:card" content="summary_large_image" />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
           '@context': 'https://schema.org',
           '@type': 'WebSite',
           name: 'LansmanBul',
@@ -463,21 +512,21 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
             <div className="pagination-container">
               <button 
                 className="pagination-item" 
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                aria-label={t('catalog.prevPage')}
+                onClick={() => goToPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
                 style={{ opacity: currentPage === 1 ? 0.4 : 1, cursor: currentPage === 1 ? 'not-allowed' : 'pointer' }}
               >
                 ❮
               </button>
               
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              {/* На телефоне 8+ кнопок не помещаются: показываем первую, последнюю и соседние страницы */}
+              {pageNumbers(currentPage, totalPages).map((page, i) => page === null ? <span key={`gap-${i}`} aria-hidden="true" style={{ alignSelf: 'center', color: '#94a3b8' }}>…</span> : (
                 <button 
                   key={page}
                   className={'pagination-item ' + (currentPage === page ? 'active' : '')}
-                  onClick={() => {
-                    setCurrentPage(page);
-                    document.getElementById('custom-catalog-search').scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
+                  aria-current={currentPage === page ? 'page' : undefined}
+                  onClick={() => goToPage(page)}
                 >
                   {page}
                 </button>
@@ -485,7 +534,8 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
 
               <button 
                 className="pagination-item" 
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                aria-label={t('catalog.nextPage')}
+                onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage === totalPages}
                 style={{ opacity: currentPage === totalPages ? 0.4 : 1, cursor: currentPage === totalPages ? 'not-allowed' : 'pointer' }}
               >

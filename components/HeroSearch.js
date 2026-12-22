@@ -10,7 +10,7 @@ const BUDGETS = [
 ];
 import { useRouter } from 'next/router';
 import { useT } from '../lib/i18n';
-import { PROPERTY_TYPES, typeMatches, existingRooms, QUICK_ROOMS, roomsOf, roomMatches } from '../lib/filters';
+import { PROPERTY_TYPES, typeMatches, existingRooms, QUICK_ROOMS, roomsOf, roomMatches, normSearch } from '../lib/filters';
 
 export default function HeroSearch({
   filters,
@@ -152,7 +152,7 @@ export default function HeroSearch({
 
   // 3. УМНЫЙ ПОИСК (OMNIBOX) ПРИ ВВОДЕ ТЕКСТА
   const searchResults = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+    const q = normSearch(searchQuery); // «incek» находит «İncek», «golbasi» — «Gölbaşı»
 
     if (!q) {
       return {
@@ -164,16 +164,16 @@ export default function HeroSearch({
     }
 
     // Совпадения по городам
-    const matchedCities = availableCities.filter(c => c.name.toLowerCase().includes(q));
+    const matchedCities = availableCities.filter(c => normSearch(c.name).includes(q));
 
     // Совпадения по районам
-    const matchedDistricts = cityDistrictsWithCount.filter(d => d.name.toLowerCase().includes(q));
+    const matchedDistricts = cityDistrictsWithCount.filter(d => normSearch(d.name).includes(q));
 
     // Совпадения по махалле (микрорайонам)
     const mahalleMap = new Map();
     properties.forEach(p => {
       const m = p.mahalle;
-      if (isCleanString(m) && m.toLowerCase().includes(q)) {
+      if (isCleanString(m) && normSearch(m).includes(q)) {
         const districtName = p.district || p['İlçe/Semt'] || '';
         const cityName = p.city || 'Ankara';
         const key = `${m} (${districtName} / ${cityName})`;
@@ -184,8 +184,8 @@ export default function HeroSearch({
 
     // Совпадения по названиям конкретных ЖК
     const matchedProjects = properties
-      .filter(p => (p.testproje || '').toLowerCase().includes(q))
-      .slice(0, 4);
+      .filter(p => normSearch(p.testproje).includes(q))
+      .slice(0, 6);
 
     return {
       matchedCities,
@@ -256,7 +256,7 @@ export default function HeroSearch({
     if (type === 'status') {
       const count = filters.selectedStatuses.length;
       if (count === 0) return t('hero.statusPlaceholder');
-      if (count === 1) return filters.selectedStatuses[0];
+      if (count === 1) return t(`status.${filters.selectedStatuses[0]}`);
       return t('hero.statusesSelected', { n: count });
     }
   };
@@ -298,7 +298,7 @@ return (
                   <div className="plist">
                     {searchResults.matchedDistricts.length > 0 && (
                       <div>
-                        <div className="gh">{currentCity} · İlçeler</div>
+                        <div className="gh">{t('hero.districts')}</div>
                         {searchResults.matchedDistricts.map((d) => {
                           const isChecked = filters.selectedLocations.includes(d.name);
                           return (
@@ -316,9 +316,22 @@ return (
                       </div>
                     )}
 
+                    {searchResults.matchedMahalles.length > 0 && (
+                      <div>
+                        <div className="gh">{t('hero.mahalles')}</div>
+                        {searchResults.matchedMahalles.map((m) => (
+                          <label key={`${m.mahalle}-${m.district}`} className="row" onClick={() => handleLocationToggle(m.mahalle)}>
+                            <input type="checkbox" checked={filters.selectedLocations.includes(m.mahalle)} onChange={() => {}} />
+                            <span>{m.mahalle}</span>
+                            <em>{m.district}</em>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+
                     {searchResults.matchedProjects.length > 0 && (
                       <div>
-                        <div className="gh">Projeler</div>
+                        <div className="gh">{t('nav.projects')}</div>
                         {searchResults.matchedProjects.map((p) => (
                           <div 
                             key={p.id} 
@@ -330,6 +343,9 @@ return (
                           </div>
                         ))}
                       </div>
+                    )}
+                    {searchQuery.trim() && !searchResults.matchedDistricts.length && !searchResults.matchedMahalles.length && !searchResults.matchedProjects.length && (
+                      <div style={{ padding: '10px 12px', fontSize: 14, color: '#5B6B68' }}>{t('hero.nothingFound')}</div>
                     )}
                   </div>
                 </div>

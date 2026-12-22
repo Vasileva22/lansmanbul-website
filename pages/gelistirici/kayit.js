@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import CabinetLayout, { C, Field, inputStyle, primaryBtn } from '../../components/cabinet/CabinetLayout';
 import { getBrowserSupabase } from '../../lib/supabaseBrowser';
 
 export default function DeveloperSignup() {
   const claimId = (() => { const n = Number(typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('proje') : ''); return Number.isInteger(n) && n > 0 ? n : null; })();
+  // Пришёл забрать свой проект и уже есть аккаунт — после входа вернём к этому проекту
+  const [loginHref, setLoginHref] = useState('/gelistirici/giris');
+  useEffect(() => { if (claimId) setLoginHref(`/gelistirici/giris?proje=${claimId}`); }, [claimId]);
   const [f, setF] = useState({ company_name: '', contact_name: '', contact_title: '', phone: '', email: '', password: '', kvkk: false, terms: false });
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
@@ -88,7 +91,7 @@ export default function DeveloperSignup() {
   );
 
   return (
-    <CabinetLayout title="Kayıt" narrow right={<Link href="/gelistirici/giris" style={{ color: '#e7d3a7' }}>Giriş yap</Link>}>
+    <CabinetLayout title="Kayıt" narrow right={<Link href={loginHref} style={{ color: '#e7d3a7' }}>Giriş yap</Link>}>
       <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 6px' }}>Projenizi ücretsiz ekleyin</h1>
       <p style={{ color: C.muted, margin: '0 0 20px', lineHeight: 1.6 }}>
         Geliştirici firmalar için ücretsiz panel: projelerinizi fotoğraf, fiyat ve planlarla yayınlayın, inşaat aşamasını güncelleyin, ilgiyi takip edin.
@@ -115,7 +118,7 @@ export default function DeveloperSignup() {
         {message && <div style={{ color: C.danger, fontSize: 14 }}>{message}</div>}
         <button type="submit" disabled={sending} style={primaryBtn(sending)}>{sending ? 'Gönderiliyor…' : 'Ücretsiz kayıt ol'}</button>
         <div style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>
-          Zaten hesabınız var mı? <Link href="/gelistirici/giris" style={{ color: C.green, fontWeight: 700 }}>Giriş yapın</Link>
+          Zaten hesabınız var mı? <Link href={loginHref} style={{ color: C.green, fontWeight: 700 }}>Giriş yapın</Link>
         </div>
       </form>
     </CabinetLayout>
