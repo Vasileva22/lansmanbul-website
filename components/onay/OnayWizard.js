@@ -26,9 +26,10 @@ function Err({ children }) {
 
 function More({ title, children, open }) {
   return (
-    <details open={open} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: '0 14px' }}>
-      <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: 14, padding: '13px 0' }}>{title}</summary>
-      <div style={{ display: 'grid', gap: 14, paddingBottom: 14 }}>{children}</div>
+    <details open={open} style={{ border: `1px solid ${C.line}`, borderRadius: 12 }}>
+      {/* отступы сверху и снизу, стрелка — общие правила details в globals.css */}
+      <summary style={{ padding: '2px 14px' }}>{title}</summary>
+      <div style={{ display: 'grid', gap: 14, padding: '12px 14px 2px' }}>{children}</div>
     </details>
   );
 }
@@ -234,8 +235,10 @@ function StepFirm({ form, setF, errors, requestUpload }) {
           <p style={note}>Bu projenin yapı ruhsatı alındı mı?</p>
         </div>
         <div>
-          <Segmented label="Yapı ruhsatı" value={form.permit_status} onChange={(v) => setF('permit_status', v)}
-            options={[{ value: 'var', label: 'Evet, alındı', color: '#085041' }, { value: 'yok', label: 'Henüz yok', color: C.dark }]} />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Pill active={form.permit_status === 'var'} onClick={() => setF('permit_status', 'var')}>Evet, alındı</Pill>
+            <Pill active={form.permit_status === 'yok'} onClick={() => setF('permit_status', 'yok')}>Henüz yok</Pill>
+          </div>
           <Err>{errors.permit_status}</Err>
         </div>
         {form.permit_status === 'var' && (
