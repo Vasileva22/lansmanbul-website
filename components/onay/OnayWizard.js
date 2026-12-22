@@ -245,7 +245,7 @@ function StepFirm({ form, setF, errors, requestUpload }) {
           <>
             <div style={two}>
               {f('permit_number', 'Ruhsat no')}
-              {f('permit_date', 'Ruhsat tarihi', { type: 'date', max: todayTR() })}
+              {f('permit_date', 'Ruhsat tarihi', { type: 'date', max: todayTR(), style: { ...inp, padding: '11px 8px', borderColor: errors.permit_date ? C.danger : '#cbd5e1' } })}
             </div>
             {f('permit_authority', 'Ruhsatı veren belediye', { placeholder: 'ör. Sincan Belediyesi' })}
             <PermitFile path={form.permit_path} onPath={(p) => setF('permit_path', p)} requestUpload={requestUpload} />
@@ -267,8 +267,8 @@ function StepFirm({ form, setF, errors, requestUpload }) {
 function StepPublish({ project, edits, photos, form, setF, errors, goTo }) {
   const property = useMemo(() => {
     const { data } = normalizeCabinetInput(edits);
-    return toCardShape({ ...project, ...data, listing_kind: project.listing_kind || 'project', listing_status: 'confirmed', city: 'Ankara', property_images: [{ image_url: photos }] }, { preview: true });
-  }, [project, edits, photos]);
+    return toCardShape({ ...project, ...data, listing_kind: project.listing_kind || 'project', listing_status: 'confirmed', city: 'Ankara', developer: project.developer || { name: form.company_name }, property_images: [{ image_url: photos }] }, { preview: true });
+  }, [project, edits, photos, form.company_name]);
   const rows = [
     ['Proje', `${edits.district} ${edits.neighborhood} · ${formatDelivery(Number(edits.delivery_year), Number(edits.delivery_month) || null)}`, 'proje'],
     ['Daireler', edits.layouts.filter((l) => l.rooms).map((l) => `${l.rooms} ${l.status === 'tukendi' ? 'tükendi' : l.price ? `${l.price} ₺` : 'fiyatsız'}`).join(', '), 'daireler'],
