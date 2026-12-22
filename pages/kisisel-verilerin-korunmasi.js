@@ -40,7 +40,7 @@ export default function KisiselVerilerinKorunmasi() {
         <li><strong>Firma bilgileri:</strong> firma adı, vergi numarası (şahıs firmalarında T.C. kimlik numarası olabilir), internet sitesi. Vergi numarası firmanın doğrulanması ve faturalandırma için kullanılır, Portal’da yayınlanmaz.</li>
         <li><strong>Hesap güvenliği:</strong> giriş e-postası ve şifre (şifre, kimlik doğrulama sağlayıcısı tarafından şifrelenmiş olarak saklanır; LANSMANBUL şifrenizi göremez).</li>
         <li><strong>Proje içerikleri:</strong> yüklenen proje bilgileri, fotoğraflar, şantiye fotoğrafları, isteğe bağlı yapı ruhsatı belgesi (ruhsat belgesi yayınlanmaz, yalnızca doğrulama için görülür) ve projede yapılan değişikliklerin kaydı (kim, ne zaman, neyi değiştirdi).</li>
-        <li><strong>Onay kayıtları:</strong> KVKK ve kullanım koşullarının kabul tarihi; WhatsApp üzerinden gönderilen proje onay bağlantısı ile verilen kararlarda, onayın kanıtı olarak karar, tarih-saat, IP adresi ve tarayıcı bilgisi.</li>
+        <li><strong>Onay kayıtları:</strong> KVKK ve kullanım koşullarının kabul tarihi; WhatsApp üzerinden gönderilen proje onay bağlantısı ile verilen kararlarda; onaylayan kişinin adı soyadı, görevi ve telefonu, firma adı, vergi numarası ve varsa yapı ruhsatı bilgileri (numara, tarih, belediye) ile onayın kanıtı olarak karar, tarih-saat, IP adresi ve tarayıcı bilgisi.</li>
         <li><strong>İstatistikler:</strong> firmanın projelerine ait anonim görüntülenme ve tıklama sayıları.</li>
       </UL>
 
