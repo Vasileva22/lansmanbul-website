@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import CabinetLayout, { C, inputStyle, primaryBtn, Field } from '../../../components/cabinet/CabinetLayout';
 import { getBrowserSupabase, cabinetFetch } from '../../../lib/supabaseBrowser';
-import { compressImage } from '../../../lib/imageCompress';
+import { ghostBtn, fmtMoney, fmtPhone, Pill, Check, Segmented, SOLD } from '../../../components/cabinet/ui';
+import PhotoUploader from '../../../components/cabinet/PhotoUploader';
 import {
   ANKARA_DISTRICTS, PROJECT_STATUSES, PROPERTY_TYPE_OPTIONS, STAGE_OPTIONS, MONTHS_TR, ROOM_TYPES, STEPS, MAX_PHOTOS, MAX_CONSTRUCTION_PHOTOS,
   DEED_OPTIONS, CAMPAIGN_MAX_LEN, CAMPAIGN_MAX_DAYS, CAMPAIGN_TEMPLATES, todayTR, addDays, normalizeCabinetInput,
@@ -24,15 +25,6 @@ const STEP_FIELDS = {
   odeme: ['down_payment_percent', 'installment_months', 'interest_free', 'credit_eligible', 'campaign_text', 'campaign_until', 'contact_whatsapp', 'publish_prices'],
 };
 
-const fmtMoney = (v) => {
-  const d = String(v ?? '').replace(/[^\d]/g, '');
-  return d ? Number(d).toLocaleString('tr-TR') : '';
-};
-const fmtPhone = (v) => {
-  let d = String(v || '').replace(/[^\d]/g, '');
-  if (d.startsWith('90')) d = '0' + d.slice(2);
-  return d;
-};
 
 function toForm(p) {
   const s = (v) => (v === null || v === undefined ? '' : String(v));
@@ -55,24 +47,6 @@ function toForm(p) {
 
 const card = { background: '#fff', border: `1px solid ${C.line}`, borderRadius: 16, padding: 20 };
 const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 };
-const ghostBtn = { padding: '12px 16px', borderRadius: 10, border: `1.5px solid ${C.line}`, background: '#fff', color: C.dark, fontWeight: 700, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer' };
-
-function Pill({ active, children, onClick }) {
-  return (
-    <button type="button" onClick={onClick} style={{ padding: '9px 14px', borderRadius: 999, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer', border: `1.5px solid ${active ? C.green : '#cbd5e1'}`, background: active ? C.mint : '#fff', color: active ? '#085041' : '#334155' }}>
-      {children}
-    </button>
-  );
-}
-
-function Check({ checked, onChange, children }) {
-  return (
-    <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, lineHeight: 1.45, cursor: 'pointer' }}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ width: 18, height: 18, marginTop: 1, accentColor: C.green }} />
-      <span>{children}</span>
-    </label>
-  );
-}
 
 // Галочка-«таблетка» для удобств: вся плашка нажимается, высота 44 px для пальца
 function Chip({ checked, onChange, children }) {
@@ -83,25 +57,6 @@ function Chip({ checked, onChange, children }) {
     </label>
   );
 }
-
-// Переключатель из двух-трёх вариантов (Satışta / Tükendi)
-function Segmented({ value, options, onChange, label }) {
-  return (
-    <div role="radiogroup" aria-label={label} style={{ display: 'grid', gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`, background: '#f1f5f4', borderRadius: 10, padding: 3, gap: 3 }}>
-      {options.map((o) => {
-        const on = value === o.value;
-        return (
-          <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)}
-            style={{ minHeight: 40, border: 'none', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: on ? 800 : 700, background: on ? '#fff' : 'transparent', color: on ? o.color : C.muted, boxShadow: on ? '0 1px 2px rgba(0,0,0,.08)' : 'none' }}>
-            {on ? '● ' : ''}{o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-const SOLD = { bg: '#ffedd5', fg: '#9a3412' };
 
 // ——— Предпросмотр карточки: тот же компонент, что в каталоге, с несохранёнными правками ———
 function CardPreview({ project, form, images, developer, missing, onClose, onGo }) {
@@ -205,63 +160,9 @@ function NewProject() {
   );
 }
 
-// ——— Загрузка фото ———
-function PhotoUploader({ projectId, urls, max, onUrls, label, hint }) {
-  const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
-  const input = useRef(null);
-
-  async function addFiles(files) {
-    setError('');
-    const list = Array.from(files || []).slice(0, Math.max(0, max - urls.length));
-    if (!list.length) { setError(`En fazla ${max} fotoğraf`); return; }
-    const added = [];
-    for (let i = 0; i < list.length; i++) {
-      setBusy(`Yükleniyor ${i + 1}/${list.length}…`);
-      try {
-        const blob = await compressImage(list[i]);
-        const up = await cabinetFetch(`/api/gelistirici/projects/${projectId}/upload`, { method: 'POST', body: JSON.stringify({ kind: label === 'construction' ? 'construction' : 'photo', contentType: 'image/jpeg' }) });
-        const { error: upErr } = await getBrowserSupabase().storage.from(up.bucket).uploadToSignedUrl(up.path, up.token, blob, { contentType: 'image/jpeg' });
-        if (upErr) throw new Error('Yükleme başarısız, tekrar deneyin');
-        added.push(up.publicUrl);
-      } catch (err) {
-        setError(err.message);
-      }
-    }
-    setBusy('');
-    if (added.length) await onUrls([...urls, ...added]);
-    if (input.current) input.current.value = '';
-  }
-
-  return (
-    <div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 10, marginBottom: 10 }}>
-        {urls.map((u, i) => (
-          <div key={u} style={{ position: 'relative', borderRadius: 10, overflow: 'hidden', border: i === 0 && label !== 'construction' ? `2px solid ${C.green}` : `1px solid ${C.line}`, aspectRatio: '4 / 3', background: '#f1f5f4' }}>
-            <img src={u} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-            {i === 0 && label !== 'construction' && <span style={{ position: 'absolute', left: 6, top: 6, background: C.green, color: '#fff', fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999 }}>Kapak</span>}
-            <div style={{ position: 'absolute', right: 6, top: 6, display: 'flex', gap: 4 }}>
-              {i > 0 && label !== 'construction' && (
-                <button type="button" title="Kapak yap" onClick={() => onUrls([u, ...urls.filter((x) => x !== u)])} style={{ border: 'none', borderRadius: 6, background: 'rgba(255,255,255,.92)', fontSize: 11, fontWeight: 700, padding: '3px 6px', cursor: 'pointer', fontFamily: 'inherit' }}>Kapak yap</button>
-              )}
-              <button type="button" aria-label="Sil" onClick={() => onUrls(urls.filter((x) => x !== u))} style={{ border: 'none', borderRadius: 6, background: 'rgba(255,255,255,.92)', color: C.danger, fontWeight: 800, width: 24, height: 22, cursor: 'pointer' }}>×</button>
-            </div>
-          </div>
-        ))}
-        {urls.length < max && (
-          <button type="button" disabled={Boolean(busy)} onClick={() => input.current?.click()} style={{ aspectRatio: '4 / 3', borderRadius: 10, border: `2px dashed ${C.line}`, background: '#fafbfa', color: C.green, fontWeight: 700, fontFamily: 'inherit', fontSize: 14, cursor: busy ? 'default' : 'pointer' }}>
-            {busy || '+ Fotoğraf ekle'}
-          </button>
-        )}
-      </div>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple hidden onChange={(e) => addFiles(e.target.files)} />
-      <div style={{ fontSize: 12, color: error ? C.danger : C.muted }}>{error || hint}</div>
-    </div>
-  );
-}
-
 // ——— Пошаговая форма проекта ———
 function ProjectForm({ id }) {
+  const requestUpload = (body) => cabinetFetch(`/api/gelistirici/projects/${id}/upload`, { method: 'POST', body: JSON.stringify(body) });
   const router = useRouter();
   const [loaded, setLoaded] = useState(null); // { project, images, missing }
   const [form, setForm] = useState(null);
@@ -503,7 +404,7 @@ function ProjectForm({ id }) {
               <h2 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 4px' }}>Proje fotoğrafları</h2>
               <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>En az 3, en fazla {MAX_PHOTOS} fotoğraf. İlk fotoğraf kapak olur. Fotoğraflar otomatik küçültülür; konum bilgisi (GPS) silinir.</p>
             </div>
-            <PhotoUploader projectId={id} urls={images.image_url} max={MAX_PHOTOS} label="photo" hint="Görsel, render veya şantiye fotoğrafı — filigransız ve size ait olmalı."
+            <PhotoUploader requestUpload={requestUpload} urls={images.image_url} max={MAX_PHOTOS} label="photo" hint="Görsel, render veya şantiye fotoğrafı — filigransız ve size ait olmalı."
               onUrls={(urls) => save({ photos: { image_url: urls } })} />
             <div style={{ background: '#fafbfa', border: `1px solid ${C.line}`, borderRadius: 12, padding: 14 }}>
               <Check checked={Boolean(project.photo_rights_confirmed_at)} onChange={(v) => save({ photo_rights: v })}>
@@ -554,7 +455,7 @@ function ProjectForm({ id }) {
               <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.45 }}>Sitede «firma beyanı» olarak gösterilir. İskan alındığında «Kat mülkiyeti» seçmeniz yeterli.</div>
             </div>
             <Field label="Şantiye fotoğrafları" hint={`İsteğe bağlı, en fazla ${MAX_CONSTRUCTION_PHOTOS}. Güncel şantiye fotoğrafı alıcıların güvenini artırır.`}>
-              <PhotoUploader projectId={id} urls={images.Construction} max={MAX_CONSTRUCTION_PHOTOS} label="construction" hint=""
+              <PhotoUploader requestUpload={requestUpload} urls={images.Construction} max={MAX_CONSTRUCTION_PHOTOS} label="construction" hint=""
                 onUrls={(urls) => save({ photos: { Construction: urls } })} />
             </Field>
             <PermitUpload projectId={id} project={project} onSaved={(path) => save({ building_permit_path: path })} />

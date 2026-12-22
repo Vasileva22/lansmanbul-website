@@ -9,15 +9,15 @@ function fmt(iso) {
 }
 
 // Блок «Одобрение застройщика» на странице проекта в админке
-const EDIT_LABELS = { delivery_year: 'Год сдачи', delivery_month: 'Месяц сдачи', down_payment_percent: 'Взнос, %', installment_months: 'Рассрочка, мес.', interest_free: 'Без процентов', contact_whatsapp: 'WhatsApp' };
+const EDIT_LABELS = { name: 'Название', project_status: 'Статус продаж', district: 'Район', neighborhood: 'Микрорайон', address: 'Адрес', unit_count: 'Квартир', delivery_year: 'Год сдачи', delivery_month: 'Месяц сдачи', down_payment_percent: 'Взнос, %', installment_months: 'Рассрочка, мес.', interest_free: 'Без процентов', contact_whatsapp: 'WhatsApp' };
 
 // Что застройщик поправил на странице /onay — применится при публикации
-function EditsSummary({ edits }) {
+function EditsSummary({ edits, published }) {
   if (!edits) return null;
   const rows = Object.entries(EDIT_LABELS).filter(([k]) => k in edits).map(([k, l]) => [l, edits[k] === true ? 'да' : edits[k] === false ? 'нет' : edits[k] ?? '—']);
   return (
     <div style={{ gridColumn: '1 / -1', background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, padding: 10 }}>
-      <b>Правки застройщика (применятся при публикации):</b>
+      <b>{published ? 'Данные, которые подтвердил застройщик:' : 'Данные от застройщика (применятся при публикации):'}</b>
       {Array.isArray(edits.layouts) && (
         <div style={{ marginTop: 6 }}>
           {edits.layouts.map((l, i) => (
@@ -30,9 +30,9 @@ function EditsSummary({ edits }) {
   );
 }
 
-export default function ApprovalPanel({ projectId, projectName, approvals: initial, origin, onLinkCreated, draft = false }) {
+export default function ApprovalPanel({ projectId, projectName, approvals: initial, origin, onLinkCreated, draft = false, status, defaultPhone = '' }) {
   const [approvals, setApprovals] = useState(initial || []);
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(defaultPhone);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -65,6 +65,17 @@ export default function ApprovalPanel({ projectId, projectName, approvals: initi
     } catch (e) { setError(e.message); setBusy(false); }
   }
 
+  // Проект, который застройщик опубликовал сам: скрыть, вернуть, отметить проверенным, принять номер
+  async function moderate(action) {
+    setBusy(true); setError('');
+    try {
+      const res = await fetch(`/api/admin/approvals/${latest.id}/moderate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Ошибка');
+      window.location.reload();
+    } catch (e) { setError(e.message); setBusy(false); }
+  }
+
   async function copy() {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* браузер не дал доступ к буферу */ }
   }
@@ -73,7 +84,7 @@ export default function ApprovalPanel({ projectId, projectName, approvals: initi
     <section style={box}>
       <h2 style={{ fontSize: 15, fontWeight: 800, margin: '0 0 6px', color: '#064e3b' }}>Одобрение застройщика</h2>
       <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 14px' }}>
-        Застройщик получает закрытую ссылку, видит свою карточку с фото и ценами, может поправить цены и условия и подтверждает публикацию.
+        Застройщик открывает закрытую ссылку, по шагам проверяет проект, цены и фото, вводит данные фирмы и сам публикует. Проект сразу появляется на сайте.
         {draft && <b> Это закрытый черновик — на сайте его не видно до публикации.</b>}
       </p>
 
@@ -109,12 +120,41 @@ export default function ApprovalPanel({ projectId, projectName, approvals: initi
                 <div><b>Разрешил:</b> {[latest.allow_photos && 'фото', latest.allow_prices && 'цены', 'планировки'].filter(Boolean).join(', ')}</div>
               )}
               {latest.correction_note && <div style={{ gridColumn: '1 / -1' }}><b>Просит исправить:</b> {latest.correction_note}</div>}
-              {latest.status === 'approved' && <EditsSummary edits={latest.edits} />}
+              {latest.permit_status && (
+                <div><b>Yapı ruhsatı:</b> {latest.permit_status === 'var' ? `№ ${latest.permit_number}, ${latest.permit_date}, ${latest.permit_authority}` : 'ещё нет'}
+                  {latest.permitUrl && <> · <a href={latest.permitUrl} target="_blank" rel="noreferrer">документ ↗</a></>}
+                </div>
+              )}
+              {latest.sent_to_phone && <div><b>Ссылку отправляли на:</b> {latest.sent_to_phone}</div>}
+              {['approved', 'published'].includes(latest.status) && <EditsSummary edits={latest.edits} published={latest.status === 'published'} />}
+            </div>
+          )}
+
+          {latest.status === 'published' && latest.self_published && (
+            <div style={{ marginTop: 12, padding: 12, background: status !== 'confirmed' ? '#fef2f2' : latest.reviewed_at ? '#ecfdf5' : '#fffbeb', borderRadius: 8, fontSize: 13, lineHeight: 1.5 }}>
+              <b>{status !== 'confirmed' ? 'Скрыт с сайта' : latest.reviewed_at ? 'На сайте, вы проверили' : 'Застройщик опубликовал сам — проект уже на сайте'}</b>
+              {!latest.reviewed_at && (
+                <div>Проверьте vergi no на <a href="https://ivd.gib.gov.tr/" target="_blank" rel="noopener noreferrer">ivd.gib.gov.tr</a> и что эта фирма действительно строит проект. Значок «Ruhsatlı» включается ниже, когда вы посмотрите разрешение.</div>
+              )}
+              {latest.pending_whatsapp && (
+                <div style={{ marginTop: 8, padding: 10, background: '#fff', border: '1px solid #f59e0b', borderRadius: 8 }}>
+                  <b>Новый номер WhatsApp: +{latest.pending_whatsapp}</b><br />
+                  Он не совпал с известными номерами фирмы, поэтому покупатели его пока не видят. Позвоните и проверьте.
+                  <div style={{ marginTop: 8 }}><button type="button" disabled={busy} onClick={() => moderate('accept_phone')} style={btn('#b45309')}>Номер верный — показать на сайте</button></div>
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                {!latest.reviewed_at && status === 'confirmed' && <button type="button" disabled={busy} onClick={() => moderate('reviewed')} style={btn('#059669')}>Фирма и проект проверены</button>}
+                {status === 'confirmed'
+                  ? <button type="button" disabled={busy} onClick={() => moderate('hide')} style={btn('#dc2626')}>Скрыть с сайта</button>
+                  : <button type="button" disabled={busy} onClick={() => moderate('restore')} style={btn('#475569')}>Вернуть на сайт</button>}
+              </div>
             </div>
           )}
 
           {latest.status === 'approved' && (
             <div style={{ marginTop: 12, padding: 12, background: '#fffbeb', borderRadius: 8, fontSize: 13 }}>
+              {latest.hold_reason && <div style={{ marginBottom: 6 }}><b>Сам не опубликовался:</b> {latest.hold_reason}.</div>}
               Перед публикацией проверьте vergi no на <a href="https://ivd.gib.gov.tr/" target="_blank" rel="noopener noreferrer">ivd.gib.gov.tr</a> (Vergi Kimlik Numarası Sorgulama) и что компания действительно строит этот проект.
               <div style={{ marginTop: 10 }}>
                 <button type="button" disabled={busy} onClick={() => publish(latest.id)} style={btn(confirmPublish ? '#b45309' : '#059669')}>

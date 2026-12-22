@@ -34,6 +34,7 @@
 | Данные для карточек | `lib/projects.js` (toCardShape), `lib/projectsServer.js` (публичные = `created_via is null` или `listing_status = confirmed`) |
 | Страница проекта | `pages/properties/[id].js` (блок иностранцев, похожие с подсказками отличий, og/schema.org) |
 | Кабинет застройщика | `pages/gelistirici/*`, `lib/cabinetProject.js` (шаги, поля, missingForSubmit), `pages/api/gelistirici/*` |
+| Страница застройщика по ссылке | `pages/onay/[token].js`, `components/onay/OnayWizard.js` (5 шагов), `lib/onayForm.js` (правила), `lib/approvalPublish.js` (публикация), `pages/api/onay/*` |
 | Админка | `pages/admin/*`, `lib/adminFields.js` |
 | Превью ссылок | `pages/api/og.js` |
 | Юр. страницы | `pages/kisisel-verilerin-korunmasi.js`, `gizlilik-politikasi.js`, `cerez-politikasi.js`, `kullanim-kosullari.js` |
@@ -42,6 +43,7 @@
 
 - Справочная карточка («Bilgi kartı», `created_via is null`): без цен, фото и чужих описаний; карта и «рядом» только при `location_verified = true`.
 - Подтверждённый проект: застройщик заполняет кабинет → `in_review` → админ публикует. VKN спрашивается при первой отправке проекта, не при регистрации.
+- /onay: одобрение = публикация (решение владелицы 22.12.2026). Застройщик проходит шаги (проект, квартиры и цены, фото, фирма и ruhsat, публикация) и нажимает «Projemi yayınla» — проект сразу на сайте, без шага в админке. Новая фирма получает `account_status = pending`; незнакомый номер WhatsApp (`pending_whatsapp`) скрыт от покупателей, пока админ не подтвердит; номер ruhsat сам по себе значок «Ruhsatlı» не даёт. Не публикуется само (`hold_reason`), если vergi no не совпал с закреплённой фирмой, фирма отклонена или проект из кабинета. В админке — вкладка «⚑ Опубликовали сами», там же «Скрыть с сайта». Телефон по SMS пока не проверяется.
 - Кнопка WhatsApp только с номером застройщика (без подмены номером LansmanBul).
 - Режим «Liste» убран: Galeri + Harita. Сравнение — через подсказки в «Benzer projeler» (позже — из избранного).
 - Сборщик с projedefirsat.com отключён (`/api/scrape-sincan` → 410). Источник для справочной карточки: сайт застройщика, новость или объявление **самого застройщика** на sahibinden/emlakjet (решение владелицы 8.12.2026) — только факты (название, район, планировки, м², срок), без цен, фото и текстов; ссылка на источник хранится в админке, покупателям не показывается. Таблицу показываем владелице до публикации.
@@ -51,7 +53,7 @@
 
 Сделано: 1 (кабинет), 2 («Yakın çevre»: метро крупно + до 4 мест, только хорошее; OSM через POI openrouteservice, ключ `ORS_API_KEY`, кэш `properties.nearby`), 3 (фильтры: Ruhsatlı, без пустых вариантов, выбор в ссылке), 4 (шапка/подвал, «Nasıl çalışır / SSS» `/nasil-calisir`, «Yabancı alıcılar rehberi» `/yabanci-alicilar`), 5 (калькулятор рассрочки без выдуманных ставок, «Fiyat açıklanınca haber ver» → `price_alerts`, цена за м²), 6 (TR/EN/RU/AR, юр. тексты с пометкой о турецкой версии), поиск (5+, все планировки в «Tümü», тип жилья daire/villa/karma в `property_type`), /onay с правкой цен застройщиком (`project_approvals.edits`). Тестовые записи 326, 329, 331, 332 в архиве.
 
-Наполнение: сборщик `lansmanbul_toplayici.py` (у владелицы) → JSON → загрузка закрытыми черновиками `created_via='import'`, `listing_status='draft'` (на сайте не видны) → ссылка /onay застройщику через WhatsApp на номер фирмы → одобрение → публикация в админке. Фото из объявлений — только для закрытого предпросмотра.
+Наполнение: сборщик `lansmanbul_toplayici.py` (у владелицы) → JSON → загрузка закрытыми черновиками `created_via='import'`, `listing_status='draft'` (на сайте не видны) → ссылка /onay застройщику через WhatsApp на номер фирмы → застройщик сам публикует. Фото из объявлений — только для закрытого предпросмотра.
 
 Дальше:
 1. Рассылка уведомлений о цене (Resend) — после передачи домена и DNS; удалять записи `price_alerts` после отправки или через 12 мес.

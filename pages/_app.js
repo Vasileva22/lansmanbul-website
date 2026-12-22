@@ -14,7 +14,9 @@ export default function App({ Component, pageProps }) {
   const { asPath } = useRouter();
   const path = (asPath || '/').split(/[?#]/)[0];
   const href = (loc) => `${SITE}${loc === DEFAULT_LOCALE ? '' : `/${loc}`}${path === '/' && loc !== DEFAULT_LOCALE ? '' : path}`;
-  const isPrivate = path.startsWith('/admin') || path.startsWith('/gelistirici');
+  const isPrivate = path.startsWith('/admin') || path.startsWith('/gelistirici') || path.startsWith('/onay/');
+  // /onay/[token]: адрес страницы — ключ застройщика, поэтому без аналитики (и баннер cookie там не нужен)
+  const noAnalytics = path.startsWith('/onay/');
   return (
     <>
       {!isPrivate && (
@@ -24,7 +26,7 @@ export default function App({ Component, pageProps }) {
         </Head>
       )}
       <Component {...pageProps} />
-      <CookieConsent />
+      {!noAnalytics && <CookieConsent />}
     </>
   );
 }

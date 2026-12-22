@@ -122,6 +122,8 @@ export default function EditProject({ project, developers, approvals, origin, ca
           approvals={approvals}
           origin={origin}
           draft={draft}
+          status={savedValues.listing_status}
+          defaultPhone={project.contact_whatsapp || ''}
           onLinkCreated={() => {
             // ссылка переводит проект в «Ждёт одобрения» — синхронизируем форму, чтобы не затереть статус
             if (values.listing_status !== 'confirmed' && !(createdVia === 'import' && values.listing_status === 'reference')) {
@@ -176,10 +178,14 @@ export async function getServerSideProps(context) {
   const { data: developers } = await supabase.from('developers').select('id, name, is_verified').order('name');
   const { data: approvals } = await supabase
     .from('project_approvals')
-    .select('id, token, status, sent_to_phone, sent_at, opened_at, decided_at, expires_at, approver_name, approver_title, company_name, tax_number, approver_phone, allow_photos, allow_prices, correction_note, edits')
+    .select('id, token, status, sent_to_phone, sent_at, opened_at, decided_at, expires_at, approver_name, approver_title, company_name, tax_number, approver_phone, allow_photos, allow_prices, correction_note, edits, permit_status, permit_number, permit_date, permit_authority, permit_path, self_published, reviewed_at, pending_whatsapp, hold_reason')
     .eq('property_id', id)
     .order('sent_at', { ascending: false })
     .limit(5);
+  if (approvals?.[0]?.permit_path) {
+    const { data: signed } = await supabase.storage.from('documents').createSignedUrl(approvals[0].permit_path, 3600);
+    approvals[0].permitUrl = signed?.signedUrl || null;
+  }
   // Проект из кабинета застройщика: фото, документ, журнал изменений
   let cabinet = null;
   const { data: extra } = await supabase.from('properties')
