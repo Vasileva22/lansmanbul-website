@@ -26,9 +26,10 @@ function Err({ children }) {
 
 function More({ title, children, open }) {
   return (
-    <details open={open} style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: '0 14px' }}>
-      <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: 14, padding: '13px 0' }}>{title}</summary>
-      <div style={{ display: 'grid', gap: 14, paddingBottom: 14 }}>{children}</div>
+    <details open={open} style={{ border: `1px solid ${C.line}`, borderRadius: 12 }}>
+      {/* отступы сверху и снизу, стрелка — общие правила details в globals.css */}
+      <summary style={{ padding: '2px 14px' }}>{title}</summary>
+      <div style={{ display: 'grid', gap: 14, padding: '12px 14px 2px' }}>{children}</div>
     </details>
   );
 }
