@@ -286,7 +286,7 @@
   .ct { padding: 20px 16px 48px; }
   .ct-grid, .ct-grid.wide { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .ct-bar h2 { width: 100%; font-size: 20px; }
-  .ct-tools { width: 100%; } .ct-sort span { display: none; } .ct-sort { flex: 1; min-width: 0; } .ct-sort select { width: 100%; min-width: 0; }
+  .ct-tools { width: 100%; } .ct-btn, .ct-view, .ct-view button { flex: 1 1 auto; justify-content: center; } .ct-sort span { display: none; } .ct-sort { flex: 1 1 130px; order: 3; min-width: 0; } .ct-sort select { width: 100%; min-width: 0; }
   .ct-btn, .ct-sort select, .ct-view { min-height: 44px; font-size: 15px; }
   .ct-view button { padding: 0 10px; }
   .ct-chips button { min-height: 40px; }
@@ -372,3 +372,6 @@
   .pd-place span:first-child { flex-basis: 100%; } .pd-place span:nth-child(2) { margin: 0; padding: 0; border: 0; }
   .pd-title { font-size: 26px; } .pd-cover { height: 240px; } .pd-box { padding: 18px 16px; } .pd-facts { grid-template-columns: 1fr; }
 }
+
+/* На карточке район уже написан под названием */
+.pc .am-label { display: none; }

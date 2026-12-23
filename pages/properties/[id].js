@@ -250,6 +250,8 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
     : layouts;
   // ============================================
 
+  // Рядом с подписью «начальная цена» слово «от» не повторяем
+  const formatStart = (val) => { const n = Number(String(val ?? '').replace(/[^0-9]/g, '')); return n ? `${num(n)} TL` : t('card.askPrice'); };
   const formatPrice = (val) => {
     if (!val) return t('card.askPrice');
     let numOnly = String(val).replace(/[^0-9]/g, '');
@@ -752,7 +754,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                 <div>
                   <span className="text-sm text-slate-500">{t('detail.startPrice')}</span>
                   <div className="text-3xl font-black mt-1" style={{ color: property.sold_out ? '#9a3412' : '#14564C' }}>
-                    {property.sold_out ? t('detail.allSold') : formatPrice(property.Fiyat)}
+                    {property.sold_out ? t('detail.allSold') : formatStart(property.Fiyat)}
                   </div>
                 </div>
 

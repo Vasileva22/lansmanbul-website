@@ -52,3 +52,5 @@ details:not([class]) > summary::after {
   border-right: 2px solid #55645F !important; border-bottom: 2px solid #55645F !important; transform: rotate(45deg) !important;
 }
 details[open]:not([class]) > summary::after { transform: rotate(-135deg) !important; }
+
+input[type="range"] { accent-color: #14564C; }
