@@ -25,7 +25,7 @@ export const tr = {
       ['Taşınmazın niteliği', 'Yalnızca konut (arsa, dükkân, ofis değil) ve sahibi tarafından oturulmalı; kiraya verilmesi iznin iptal sebebi olabilir.'],
       ['Süre', 'Her seferinde en fazla 2 yıl; şartlar devam ettikçe uzatılır.'],
       ['Mahalle', 'Yabancı ikametine kapatılmış mahallelerde ilk başvuru kural olarak kabul edilmez.'],
-    ], src: S.ikamet }, { type: 'p', text: 'Göç İdaresi, yabancı yoğunluğu yüksek mahalleleri yeni ikamete kapatır; 2022’de Ankara’da bu sayı 23’tü. Liste değişir. LansmanBul her proje sayfasında mahallenin açık olup olmadığını gösterir — yine de satın almadan önce Göç İdaresi’nden teyit edin.', src: S.kapali }] },
+    ], src: S.ikamet }, { type: 'p', text: 'Göç İdaresi, yabancı yoğunluğu yüksek mahalleleri yeni ikamete kapatır; 2022’de Ankara’da bu sayı 23’tü. Liste değişir. Mahalle elimizdeki kapalı listesindeyse proje sayfasında uyarı gösteririz; satın almadan önce güncel durumu Göç İdaresi’nden teyit edin.', src: S.kapali }] },
     { h: 'Konut alarak Türk vatandaşlığı', blocks: [{ type: 'list', items: [
       { t: 'En az 400.000 $', d: 'değerinde taşınmaz; ödeme döviz olarak.', src: S.vat },
       { t: 'Tapuya şerh:', d: '3 yıl satılmayacak.', src: S.serh },
@@ -70,7 +70,7 @@ export const en = {
       ['Type of property', 'A home only (not land, a shop or an office), and the owner must live in it; renting it out can be a reason to cancel the permit.'],
       ['Duration', 'Up to 2 years each time; renewed while the conditions still apply.'],
       ['Neighbourhood', 'In neighbourhoods closed to new foreign residents, first applications are generally not accepted.'],
-    ], src: S.ikamet }, { type: 'p', text: 'The Migration Authority closes neighbourhoods with a high share of foreign residents; in 2022 there were 23 in Ankara. The list changes. LansmanBul shows on each project page whether the neighbourhood is open — still, confirm with the Migration Authority before buying.', src: S.kapali }] },
+    ], src: S.ikamet }, { type: 'p', text: 'The Migration Authority closes neighbourhoods with a high share of foreign residents; in 2022 there were 23 in Ankara. The list changes. If a neighbourhood is on the closed list we have, the project page shows a warning; confirm the current status with the Migration Authority before buying.', src: S.kapali }] },
     { h: 'Turkish citizenship through buying a home', blocks: [{ type: 'list', items: [
       { t: 'At least $400,000', d: 'in property; paid in foreign currency.', src: S.vat },
       { t: 'Title deed annotation:', d: 'no sale for 3 years.', src: S.serh },
@@ -115,7 +115,7 @@ export const ru = {
       ['Тип недвижимости', 'Только жильё (не участок, не магазин, не офис), и в нём нужно жить; сдача в аренду может стать причиной отмены ВНЖ.'],
       ['Срок', 'До 2 лет, продлевается, пока условия соблюдаются.'],
       ['Квартал', 'В кварталах, закрытых для новых иностранных жителей, первичные заявления, как правило, не принимаются.'],
-    ], src: S.ikamet }, { type: 'p', text: 'Миграционная служба закрывает кварталы, где доля иностранцев слишком высока; в 2022 году в Анкаре таких было 23. Список меняется. На странице каждого проекта LansmanBul показывает, открыт ли его квартал, — но перед покупкой уточните в Göç İdaresi.', src: S.kapali }] },
+    ], src: S.ikamet }, { type: 'p', text: 'Миграционная служба закрывает кварталы, где доля иностранцев слишком высока; в 2022 году в Анкаре таких было 23. Список меняется. Если квартал есть в нашем списке закрытых, на странице проекта стоит предупреждение; перед покупкой уточните текущий статус в Göç İdaresi.', src: S.kapali }] },
     { h: 'Гражданство Турции при покупке', blocks: [{ type: 'list', items: [
       { t: 'Не менее $400 000', d: '— стоимость недвижимости; оплата в иностранной валюте.', src: S.vat },
       { t: 'Отметка в тапу:', d: 'не продавать 3 года.', src: S.serh },
@@ -160,7 +160,7 @@ export const ar = {
       ['نوع العقار', 'مسكن فقط (لا أرض ولا محل ولا مكتب)، ويجب أن يسكنه المالك؛ وقد يكون تأجيره سببًا لإلغاء الإقامة.'],
       ['المدة', 'حتى سنتين في كل مرة، وتُجدَّد ما دامت الشروط قائمة.'],
       ['الحي', 'في الأحياء المغلقة أمام إقامة الأجانب الجدد لا تُقبل الطلبات الأولى عادةً.'],
-    ], src: S.ikamet }, { type: 'p', text: 'تغلق رئاسة الهجرة الأحياء التي ترتفع فيها نسبة الأجانب؛ وكان عددها في أنقرة 23 حيًا عام 2022. القائمة تتغير. يعرض LansmanBul في صفحة كل مشروع ما إذا كان الحي مفتوحًا — ومع ذلك تحقّق من رئاسة الهجرة قبل الشراء.', src: S.kapali }] },
+    ], src: S.ikamet }, { type: 'p', text: 'تغلق رئاسة الهجرة الأحياء التي ترتفع فيها نسبة الأجانب؛ وكان عددها في أنقرة 23 حيًا عام 2022. القائمة تتغير. إذا كان الحي ضمن قائمة الأحياء المغلقة لدينا فستجد تنبيهًا في صفحة المشروع؛ وتحقّق من الوضع الحالي لدى رئاسة الهجرة قبل الشراء.', src: S.kapali }] },
     { h: 'الجنسية التركية عبر شراء مسكن', blocks: [{ type: 'list', items: [
       { t: '400,000 $ على الأقل', d: 'قيمة العقار؛ والدفع بالعملة الأجنبية.', src: S.vat },
       { t: 'قيد في الطابو:', d: 'عدم البيع لمدة 3 سنوات.', src: S.serh },

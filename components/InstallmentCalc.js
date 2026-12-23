@@ -50,7 +50,7 @@ export default function InstallmentCalc({ layouts = [], basePrice, downPercent, 
       </label>
       <div className="rounded-xl bg-white p-3 text-center">
         <div className="text-xs text-slate-500">{t('calc.monthly')}</div>
-        <div className="text-2xl font-black" style={{ color: '#0F6E56' }}>{num(monthly)} TL</div>
+        <div className="text-2xl font-black" style={{ color: '#14564C' }}>{num(monthly)} TL</div>
         <div className="text-[11px] text-slate-400 mt-1">{interestFree ? t('calc.noteFree') : t('calc.noteMarkup')}</div>
       </div>
     </div>

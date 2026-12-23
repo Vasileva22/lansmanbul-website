@@ -17,7 +17,7 @@ export default function AdminLayout({ title, children }) {
         <title>{title ? `${title} · ` : ''}LansmanBul Admin</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
-      <div style={{ minHeight: '100vh', background: '#f6f7f5', fontFamily: "'Plus Jakarta Sans', sans-serif", color: '#0f172a' }}>
+      <div style={{ minHeight: '100vh', background: '#f6f7f5', fontFamily: 'inherit', color: '#0f172a' }}>
         <header style={{ background: '#064e3b', color: '#fff' }}>
           <div style={{ maxWidth: 1200, margin: '0 auto', padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
             <Link href="/admin" style={{ color: '#fff', textDecoration: 'none', fontWeight: 800, fontSize: 18 }}>

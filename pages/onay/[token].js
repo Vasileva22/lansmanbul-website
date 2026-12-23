@@ -17,7 +17,7 @@ function Shell({ children }) {
         <meta name="robots" content="noindex, nofollow" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
-      <div style={{ minHeight: '100vh', background: C.bg, fontFamily: "'Plus Jakarta Sans', sans-serif", color: '#0f172a' }}>
+      <div style={{ minHeight: '100vh', background: C.bg, fontFamily: 'inherit', color: '#0f172a' }}>
         <header style={{ background: C.dark, color: '#fff', padding: '14px 16px' }}>
           <div style={{ maxWidth: 680, margin: '0 auto', fontWeight: 800, fontSize: 17 }}>
             LANSMAN<span style={{ color: '#e7d3a7' }}>BUL</span>

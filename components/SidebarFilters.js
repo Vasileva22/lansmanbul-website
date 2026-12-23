@@ -1,582 +1,152 @@
-import { hasFeature, FEATURE_RULES, AMENITIES, PERMIT_KEY, matchProject, DEFAULT_FILTERS, PRICE_MAX } from '../lib/filters';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { hasFeature, FEATURE_RULES, AMENITIES, PERMIT_KEY, VERIFIED_KEY, matchProject, DEFAULT_FILTERS, PRICE_MAX, AREA_MAX, MIN_PRICED, pricedCount } from '../lib/filters';
 import { useT } from '../lib/i18n';
-import { useEffect, useRef, useState, useMemo } from 'react';
 
-export default function SidebarFilters({
-  filteredProperties,
-  allProperties = [],
-  totalCount,
-  filters,
-  setFilters,
-  onClearFilters,
-  isMobileSidebarOpen,
-  setIsMobileSidebarOpen,
-  isSidebarHidden,
-  isForeigner,
-  setIsForeigner,
-  usdRate,
-  uniqueYears = [],
-  uniqueFeatures = []
-}) {
-  const { t, num: fmtNum } = useT();
-  const sidebarContainerRef = useRef(null);
+const PAYMENTS = [
+  { value: 'Krediye uygun', lk: 'filters.payCredit' },
+  { value: 'Taksit imkanı', lk: 'filters.payInstallment' },
+  { value: 'Faizsiz taksit', lk: 'filters.payNoInterest' },
+];
+const FOREIGN = [
+  { tag: 'Vatandaşlığa Uygun', lk: 'filters.citizenship', usd: 400000, field: 'citizenship' },
+  { tag: 'İkamete Uygun', lk: 'filters.residence', usd: 200000, field: 'residence' },
+];
+const STATUSES = ['Lansman', 'Devam ediyor', 'Tamamlandı'];
+const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+const statusOf = (p) => String(p.project_status || p.konutcesit || '').trim();
 
-  const areaSliderRef = useRef(null);
-  const katSliderRef = useRef(null);
-  const priceSliderRef = useRef(null);
-
-  const areaSliderInst = useRef(null);
-  const katSliderInst = useRef(null);
-  const priceSliderInst = useRef(null);
-
-  const [isTagsExpanded, setIsTagsExpanded] = useState(false);
-
-  // Автоматический расчет прилипания низа сайдбара к низу экрана
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    function calcSticky() {
-      if (!sidebarContainerRef.current || window.innerWidth <= 1024) return;
-      const wH = window.innerHeight;
-      const sH = sidebarContainerRef.current.offsetHeight || 0;
-
-      if (sH > wH - 110) {
-        sidebarContainerRef.current.style.setProperty('--sidebar-sticky-top', `${wH - sH - 20}px`);
-      } else {
-        sidebarContainerRef.current.style.setProperty('--sidebar-sticky-top', '100px');
-      }
-    }
-
-    const timer = setTimeout(calcSticky, 100);
-    window.addEventListener('resize', calcSticky);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('resize', calcSticky);
-    };
-  }, [isTagsExpanded]);
-
-  // === Безопасный Emlakjet Smart Sticky (после объявления всех useState) ===
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const updateStickyPosition = () => {
-      if (!sidebarContainerRef.current || window.innerWidth <= 1024) return;
-      const windowHeight = window.innerHeight;
-      const sidebarHeight = sidebarContainerRef.current.offsetHeight || 0;
-
-      if (sidebarHeight > windowHeight - 110) {
-        const bottomStickyTop = windowHeight - sidebarHeight - 15;
-        sidebarContainerRef.current.style.setProperty('--sidebar-sticky-top', `${bottomStickyTop}px`);
-      } else {
-        sidebarContainerRef.current.style.setProperty('--sidebar-sticky-top', '100px');
-      }
-    };
-
-    // Запускаем через requestAnimationFrame, чтобы DOM успел полностью отрисоваться
-    const rafId = requestAnimationFrame(updateStickyPosition);
-    window.addEventListener('resize', updateStickyPosition);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', updateStickyPosition);
-    };
-  }, [filteredProperties?.length, isTagsExpanded]);
-  // СВЕРХБЫСТРЫЙ КЭШ ПОДСЧЕТА ВСЕХ УДОБСТВ ЗА ОДИН ПРОХОД
-  const featureCounts = useMemo(() => {
-    const counts = {};
-    Object.keys(FEATURE_RULES).forEach((k) => { counts[k] = (filteredProperties || []).filter((p) => hasFeature(p, k)).length; });
-    return counts;
-  }, [filteredProperties]);
-
-  // Сколько проектов с этим вариантом во всём каталоге: варианты с нулём не показываем (кроме уже выбранных)
-  const PAY_VALUES = ['Krediye uygun', 'Taksit imkanı', 'Faizsiz taksit'];
-  const allCounts = useMemo(() => {
-    const counts = {};
-    Object.keys(FEATURE_RULES).forEach((k) => { counts[k] = allProperties.filter((p) => hasFeature(p, k)).length; });
-    PAY_VALUES.forEach((v) => { counts[`pay:${v}`] = allProperties.filter((p) => matchProject(p, { ...DEFAULT_FILTERS, activePaymentFilters: [v] })).length; });
-    return counts;
-  }, [allProperties]);
-  const payCounts = useMemo(() => {
-    const counts = {};
-    PAY_VALUES.forEach((v) => { counts[v] = (filteredProperties || []).filter((p) => matchProject(p, { ...DEFAULT_FILTERS, activePaymentFilters: [v] })).length; });
-    return counts;
-  }, [filteredProperties]);
-  const visibleFeature = (id) => filters.activeFeatureFilters.includes(id) || (allCounts[id] || 0) > 0;
-  const siteItems = AMENITIES.filter((x) => x.group !== 'daire' && visibleFeature(x.id));
-  const flatItems = AMENITIES.filter((x) => x.group === 'daire' && visibleFeature(x.id));
-  const payItems = [
-    { label: t('filters.payCredit'), value: 'Krediye uygun' },
-    { label: t('filters.payInstallment'), value: 'Taksit imkanı' },
-    { label: t('filters.payNoInterest'), value: 'Faizsiz taksit' },
-  ].filter((x) => filters.activePaymentFilters.includes(x.value) || (allCounts[`pay:${x.value}`] || 0) > 0);
-  // Локальные состояния для Цены
-  const [minPriceInput, setMinPriceInput] = useState(filters.priceRange[0]);
-  const [maxPriceInput, setMaxPriceInput] = useState(filters.priceRange[1]);
-
-  // Локальные состояния для Площади
-  const [minAreaInput, setMinAreaInput] = useState(filters.areaRange[0]);
-  const [maxAreaInput, setMaxAreaInput] = useState(filters.areaRange[1]);
-
-  // Локальные состояния для Этажей
-  const [minKatInput, setMinKatInput] = useState(filters.katRange[0]);
-  const [maxKatInput, setMaxKatInput] = useState(filters.katRange[1]);
-
-  // Синхронизация Цены при изменениях извне (например, при сбросе фильтров)
-  useEffect(() => {
-    setMinPriceInput(filters.priceRange[0]);
-    setMaxPriceInput(filters.priceRange[1]);
-  }, [filters.priceRange]);
-
-  // Синхронизация Площади при изменениях извне
-  useEffect(() => {
-    setMinAreaInput(filters.areaRange[0]);
-    setMaxAreaInput(filters.areaRange[1]);
-  }, [filters.areaRange]);
-
-  // Синхронизация Этажей при изменениях извне
-  useEffect(() => {
-    setMinKatInput(filters.katRange[0]);
-    setMaxKatInput(filters.katRange[1]);
-  }, [filters.katRange]);
-
-  // Обработчик выбора года
-  const handleYearToggle = (year) => {
-    const activeYears = filters.selectedYears || [];
-    const updated = activeYears.includes(year)
-      ? activeYears.filter((y) => y !== year)
-      : [...activeYears, year];
-    
-    setFilters((prev) => ({ ...prev, selectedYears: updated }));
+// Поля «от – до»: применяются, когда человек закончил ввод (Enter или уход из поля), а не на каждой цифре
+function Range({ value, max, onApply, unit, minLabel, maxLabel, format }) {
+  const show = (v, edge) => (v === edge ? '' : format(v));
+  const [lo, setLo] = useState(show(value[0], 0));
+  const [hi, setHi] = useState(show(value[1], max));
+  useEffect(() => { setLo(show(value[0], 0)); setHi(show(value[1], max)); }, [value[0], value[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const n = (v) => Number(String(v).replace(/\D/g, '')) || 0;
+  const apply = () => {
+    const a = Math.min(n(lo), max); const b = Math.min(n(hi) || max, max); // пустое «до» = без ограничения
+    const next = [Math.min(a, b), Math.max(a, b)]; // перепутанные «от» и «до» меняем местами
+    setLo(show(next[0], 0)); setHi(show(next[1], max));
+    if (next[0] !== value[0] || next[1] !== value[1]) onApply(next);
   };
+  const props = (v, set, label) => ({
+    type: 'text', inputMode: 'numeric', value: v, placeholder: label, 'aria-label': label,
+    onChange: (e) => { const d = e.target.value.replace(/\D/g, ''); set(d ? format(Number(d)) : ''); },
+    onBlur: apply, onKeyDown: (e) => { if (e.key === 'Enter') e.currentTarget.blur(); },
+  });
+  return <div className="sf-range"><input {...props(lo, setLo, minLabel)} /><span aria-hidden="true">–</span><input {...props(hi, setHi, maxLabel)} />{unit && <em>{unit}</em>}</div>;
+}
 
-  // Клиентский импорт noUiSlider и привязка к событию 'slide'
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
+const Check = ({ checked, onChange, count, children }) => (
+  <label className={`sf-check${!checked && count === 0 ? ' none' : ''}`}>
+    <input type="checkbox" checked={checked} onChange={onChange} /><span>{children}</span>{count !== undefined && <em>{count}</em>}
+  </label>
+);
 
-    import('nouislider').then((noUiSliderModule) => {
-      const noUiSlider = noUiSliderModule.default || noUiSliderModule;
+const Group = ({ title, open, children }) => <details className="sf-g" open={open}><summary>{title}</summary><div className="sf-gb">{children}</div></details>;
 
-      // Инициализация слайдера площади
-      if (areaSliderRef.current && !areaSliderInst.current) {
-        areaSliderInst.current = noUiSlider.create(areaSliderRef.current, {
-          start: [filters.areaRange[0], filters.areaRange[1]],
-          connect: true,
-          range: { min: 0, max: 500 },
-          step: 1,
-        });
+// Правило панели: фильтр виден, только если в каталоге есть что по нему найти (или он уже включён)
+export default function SidebarFilters({ filteredProperties = [], allProperties = [], filters, setFilters, onClearFilters, activeCount = 0, isMobileSidebarOpen, setIsMobileSidebarOpen, isSidebarHidden, usdRate, uniqueYears = [] }) {
+  const { t, num } = useT();
+  const set = (patch) => setFilters((prev) => ({ ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) }));
+  const features = filters.activeFeatureFilters;
+  const toggleFeature = (k) => set((f) => ({ activeFeatureFilters: toggle(f.activeFeatureFilters, k) }));
 
-        areaSliderInst.current.on('slide', (values) => {
-          const range = values.map(Math.round);
-          setFilters((prev) => ({ ...prev, areaRange: range }));
-        });
-      }
-
-      // Инициализация слайдера этажей
-      if (katSliderRef.current && !katSliderInst.current) {
-        katSliderInst.current = noUiSlider.create(katSliderRef.current, {
-          start: [filters.katRange[0], filters.katRange[1]],
-          connect: true,
-          range: { min: 0, max: 40 },
-          step: 1,
-        });
-
-        katSliderInst.current.on('slide', (values) => {
-          const range = values.map(Math.round);
-          setFilters((prev) => ({ ...prev, katRange: range }));
-        });
-      }
-
-      // Инициализация слайдера цен
-      if (priceSliderRef.current && !priceSliderInst.current) {
-        priceSliderInst.current = noUiSlider.create(priceSliderRef.current, {
-          start: [filters.priceRange[0], filters.priceRange[1]],
-          connect: true,
-          range: { min: 0, max: 50000000 },
-          step: 1000,
-        });
-
-        priceSliderInst.current.on('slide', (values) => {
-          const range = values.map(Math.round);
-          setFilters((prev) => ({ ...prev, priceRange: range }));
-        });
-      }
-    }).catch(err => {
-      console.error("nouislider yukleme hatasi:", err);
+  const count = useMemo(() => {
+    const c = (list) => ({
+      feature: Object.fromEntries(Object.keys(FEATURE_RULES).map((k) => [k, list.filter((p) => hasFeature(p, k)).length])),
+      pay: Object.fromEntries(PAYMENTS.map((x) => [x.value, list.filter((p) => matchProject(p, { ...DEFAULT_FILTERS, activePaymentFilters: [x.value] })).length])),
+      status: Object.fromEntries(STATUSES.map((s) => [s, list.filter((p) => statusOf(p) === s).length])),
+      foreign: Object.fromEntries(FOREIGN.map((x) => [x.tag, list.filter((p) => p.foreign?.[x.field] === true).length])),
+      area: list.filter((p) => p.area_min || p.area_max).length,
     });
+    return { all: c(allProperties), now: c(filteredProperties) };
+  }, [allProperties, filteredProperties]);
+  const has = (k) => features.includes(k) || count.all.feature[k] > 0;
 
-    return () => {
-      if (areaSliderInst.current) { areaSliderInst.current.destroy(); areaSliderInst.current = null; }
-      if (katSliderInst.current) { katSliderInst.current.destroy(); katSliderInst.current = null; }
-      if (priceSliderInst.current) { priceSliderInst.current.destroy(); priceSliderInst.current = null; }
-    };
-  }, []);
+  // «Только подтверждённые» нужен, когда в каталоге есть и подтверждённые, и справочные карточки
+  const showVerified = features.includes(VERIFIED_KEY) || (count.all.feature[VERIFIED_KEY] > 0 && count.all.feature[VERIFIED_KEY] < allProperties.length);
+  const statuses = STATUSES.filter((s) => count.all.status[s] > 0 || filters.selectedStatuses.includes(s));
+  const showPrice = pricedCount(allProperties) >= MIN_PRICED || filters.priceRange[0] > 0 || filters.priceRange[1] < PRICE_MAX;
+  const foreign = FOREIGN.filter((x) => count.all.foreign[x.tag] > 0 || features.includes(x.tag));
+  const site = AMENITIES.filter((x) => x.group !== 'daire' && has(x.id));
+  const flat = AMENITIES.filter((x) => x.group === 'daire' && has(x.id));
+  const pay = PAYMENTS.filter((x) => count.all.pay[x.value] > 0 || filters.activePaymentFilters.includes(x.value));
 
-  // Синхронизация ползунков слайдеров
-  useEffect(() => {
-    if (areaSliderInst.current) {
-      const current = areaSliderInst.current.get().map(Math.round);
-      if (current[0] !== filters.areaRange[0] || current[1] !== filters.areaRange[1]) {
-        areaSliderInst.current.set(filters.areaRange);
-      }
-    }
-    if (katSliderInst.current) {
-      const current = katSliderInst.current.get().map(Math.round);
-      if (current[0] !== filters.katRange[0] || current[1] !== filters.katRange[1]) {
-        katSliderInst.current.set(filters.katRange);
-      }
-    }
-    if (priceSliderInst.current) {
-      const current = priceSliderInst.current.get().map(Math.round);
-      if (current[0] !== filters.priceRange[0] || current[1] !== filters.priceRange[1]) {
-        priceSliderInst.current.set(filters.priceRange);
-      }
-    }
-  }, [filters.areaRange, filters.katRange, filters.priceRange]);
+  useEffect(() => { // на телефоне панель открыта поверх страницы — страницу под ней не прокручиваем
+    document.body.style.overflow = isMobileSidebarOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [isMobileSidebarOpen]);
 
+  const Amenity = ({ list }) => list.map((x) => <Check key={x.id} checked={features.includes(x.id)} count={count.now.feature[x.id]} onChange={() => toggleFeature(x.id)}>{t(`amenity.${x.id}`)}</Check>);
 
-
-  const handleTagToggle = (tag) => {
-    const isSelected = filters.activeFeatureFilters.includes(tag);
-    const updated = isSelected
-      ? filters.activeFeatureFilters.filter((t) => t !== tag)
-      : [...filters.activeFeatureFilters, tag];
-    
-    setFilters((prev) => ({ ...prev, activeFeatureFilters: updated }));
-  };
-
-  const handlePaymentToggle = (payment) => {
-    const isChecked = filters.activePaymentFilters.includes(payment);
-    const updated = isChecked
-      ? filters.activePaymentFilters.filter((p) => p !== payment)
-      : [...filters.activePaymentFilters, payment];
-
-    setFilters((prev) => ({ ...prev, activePaymentFilters: updated }));
-  };
-
-  const handleManualPriceApply = () => {
-    // Пустое поле «до» = без ограничения; перепутанные «от» и «до» меняем местами
-    const lo = Number(minPriceInput) || 0;
-    const hi = Number(maxPriceInput) || PRICE_MAX;
-    const range = [Math.min(lo, hi), Math.max(lo, hi)];
-    setMinPriceInput(range[0]);
-    setMaxPriceInput(range[1]);
-    setFilters((prev) => ({ ...prev, priceRange: range }));
-  };
-return (
+  return (
     <>
-      <div 
-        className={'sidebar-mobile-overlay ' + (isMobileSidebarOpen ? 'show' : '')}
-        onClick={() => setIsMobileSidebarOpen(false)}
-      ></div>
-
-      <aside 
-        ref={sidebarContainerRef}
-        className={'sb ' + (isSidebarHidden ? 'sidebar-hidden' : '') + ' ' + (isMobileSidebarOpen ? 'sidebar-mobile-show' : '')} 
-        id="sb"
-        aria-label={t('filters.title')}
-      >
-        {/* ШАПКА ФИЛЬТРА СТРОГО ПО ПРОТОТИПУ */}
-        <div className="sbh">
-          <div className="t">
-            <h2>{t('filters.title')}</h2>
-            <button 
-              type="button" 
-              className="sbx" 
-              onClick={() => setIsMobileSidebarOpen(false)} 
-              aria-label={t('nav.close')}
-            >
-              ×
-            </button>
-          </div>
-          <p>
-            {t('filters.listed', { n: totalCount })} ·{' '}
-            <button type="button" className="clr" onClick={onClearFilters}>
-              {t('filters.clear')}
-            </button>
-          </p>
+      <div className={`sf-back${isMobileSidebarOpen ? ' show' : ''}`} onClick={() => setIsMobileSidebarOpen(false)} />
+      <aside className={`sf${isSidebarHidden ? ' off' : ''}${isMobileSidebarOpen ? ' show' : ''}`} aria-label={t('filters.title')}>
+        <div className="sf-head">
+          <h2>{t('filters.title')}</h2>
+          {activeCount > 0 && <button type="button" className="sf-clear" onClick={onClearFilters}>{t('filters.clear')}</button>}
+          <button type="button" className="sf-x" onClick={() => setIsMobileSidebarOpen(false)} aria-label={t('nav.close')}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         </div>
 
-        {/* ТЕЛО САЙДБАРА С АККОРДЕОНАМИ DETAILS/SUMMARY */}
-        <div className="sbb">
-          
-          {/* Иностранным покупателям: всегда на виду, без скрытого «режима» */}
-            <details>
-              <summary>{t('filters.foreign')}</summary>
-              <div className="dl">
-                {[
-                  { tag: 'Vatandaşlığa Uygun', label: t('filters.citizenship'), usd: 400000 },
-                  { tag: 'İkamete Uygun', label: t('filters.residence'), usd: 200000 },
-                ].map((o) => (
-                  <label key={o.tag} className="row">
-                    <input type="checkbox" checked={filters.activeFeatureFilters.includes(o.tag)} onChange={() => handleTagToggle(o.tag)} />
-                    <span>
-                      {o.label}
-                      <small style={{ display: 'block', color: '#5B6B68', fontSize: 11.5 }}>
-                        {`${fmtNum(o.usd)} $ `}
-                        {usdRate ? t('filters.approxTl', { n: fmtNum(Math.round((o.usd * usdRate) / 100000) / 10) }) : t('filters.andAbove')}
-                      </small>
-                    </span>
-                  </label>
-                ))}
-                <p style={{ fontSize: 11.5, color: '#5B6B68', lineHeight: 1.45, margin: '6px 0 0' }}>
-                  {t('filters.foreignNote')}
-                </p>
-              </div>
-            </details>
-
-          {/* Доверие: проверенное разрешение на строительство (показываем, когда такие проекты есть) */}
-          {visibleFeature(PERMIT_KEY) && (
-            <div className="dl" style={{ padding: '4px 0 2px' }}>
-              <label className="row" title={t('filters.permitHint')} style={{ opacity: !filters.activeFeatureFilters.includes(PERMIT_KEY) && !featureCounts[PERMIT_KEY] ? 0.45 : 1 }}>
-                <input type="checkbox" checked={filters.activeFeatureFilters.includes(PERMIT_KEY)} onChange={() => handleTagToggle(PERMIT_KEY)} />
-                <span style={{ fontWeight: 700 }}>📄 {t('filters.permit')}</span>
-                <em>{featureCounts[PERMIT_KEY] || 0}</em>
-              </label>
+        <div className="sf-body">
+          {(showVerified || has(PERMIT_KEY)) && (
+            <div className="sf-g sf-top">
+              {showVerified && <Check checked={features.includes(VERIFIED_KEY)} count={count.now.feature[VERIFIED_KEY]} onChange={() => toggleFeature(VERIFIED_KEY)}>{t('filters.verifiedOnly')}</Check>}
+              {has(PERMIT_KEY) && <Check checked={features.includes(PERMIT_KEY)} count={count.now.feature[PERMIT_KEY]} onChange={() => toggleFeature(PERMIT_KEY)}>{t('filters.permit')}</Check>}
             </div>
           )}
 
-          {/* 1. СТАТУС ПРОЕКТА */}
-          <details open>
-            <summary>{t('filters.status')}</summary>
-            <div className="chips">
-              {['Lansman', 'Devam ediyor', 'Tamamlandı'].map((st) => {
-                const isSelected = (filters.selectedStatuses || []).includes(st);
-                return (
-                  <button
-                    key={st}
-                    type="button"
-                    className="chip"
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      const updated = isSelected
-                        ? (filters.selectedStatuses || []).filter((s) => s !== st)
-                        : [...(filters.selectedStatuses || []), st];
-                      setFilters((prev) => ({ ...prev, selectedStatuses: updated }));
-                    }}
-                  >
-                    {t(`status.${st}`)}
-                  </button>
-                );
-              })}
-            </div>
-          </details>
+          {statuses.length > 1 && (
+            <Group title={t('filters.status')} open>
+              {statuses.map((s) => <Check key={s} checked={filters.selectedStatuses.includes(s)} count={count.all.status[s]} onChange={() => set((f) => ({ selectedStatuses: toggle(f.selectedStatuses, s) }))}>{t(`status.${s}`)}</Check>)}
+            </Group>
+          )}
 
-          {/* 2. ГОД СДАЧИ */}
           {uniqueYears.length > 0 && (
-            <details open>
-              <summary>{t('filters.year')}</summary>
-              <div className="chips">
-                {uniqueYears.map((year) => {
-                  const isActive = (filters.selectedYears || []).includes(year);
-                  return (
-                    <button
-                      key={year}
-                      type="button"
-                      className="chip"
-                      aria-pressed={isActive}
-                      onClick={() => handleYearToggle(year)}
-                    >
-                      {year === 'Hazır' ? t('filters.readyNow') : year}
-                    </button>
-                  );
-                })}
+            <Group title={t('filters.year')} open>
+              <div className="hs-chips">
+                {uniqueYears.map((y) => <button key={y} type="button" className="hs-chip" aria-pressed={filters.selectedYears.includes(y)} onClick={() => set((f) => ({ selectedYears: toggle(f.selectedYears, y) }))}>{y === 'Hazır' ? t('filters.readyNow') : y}</button>)}
               </div>
-            </details>
+            </Group>
           )}
 
-          {/* 3. МЕТРАЖ */}
-          <details open>
-            <summary>{t('filters.area')}</summary>
-            <div className="rng">
-              <input 
-                type="text"
-                inputMode="numeric"
-                placeholder={t('filters.min')}
-                value={minAreaInput === 0 ? '' : minAreaInput}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '');
-                  setMinAreaInput(val);
-                  const num = parseInt(val);
-                  if (!isNaN(num)) setFilters((prev) => ({ ...prev, areaRange: [num, prev.areaRange[1]] }));
-                }}
-                onBlur={() => {
-                  if (minAreaInput === "" || isNaN(parseInt(minAreaInput))) {
-                    setMinAreaInput(0);
-                    setFilters((prev) => ({ ...prev, areaRange: [0, prev.areaRange[1]] }));
-                  }
-                }}
-              />
-              <span>–</span>
-              <input 
-                type="text" 
-                inputMode="numeric"
-                placeholder={t('filters.max')}
-                value={maxAreaInput === 500 ? '' : maxAreaInput}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '');
-                  setMaxAreaInput(val);
-                  const num = parseInt(val);
-                  if (!isNaN(num)) setFilters((prev) => ({ ...prev, areaRange: [prev.areaRange[0], num] }));
-                }}
-                onBlur={() => {
-                  if (maxAreaInput === "" || isNaN(parseInt(maxAreaInput))) {
-                    setMaxAreaInput(500);
-                    setFilters((prev) => ({ ...prev, areaRange: [prev.areaRange[0], 500] }));
-                  }
-                }}
-              />
-            </div>
-            <div ref={areaSliderRef} className="luxe-slider-track"></div>
-          </details>
-
-          {/* 4. ЭТАЖНОСТЬ */}
-          <details>
-            <summary>{t('filters.floors')}</summary>
-            <div className="rng">
-              <input 
-                type="text" 
-                inputMode="numeric"
-                placeholder={t('filters.min')}
-                value={minKatInput === 0 ? '' : minKatInput}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '');
-                  setMinKatInput(val);
-                  const num = parseInt(val);
-                  if (!isNaN(num)) setFilters((prev) => ({ ...prev, katRange: [num, prev.katRange[1]] }));
-                }}
-                onBlur={() => {
-                  if (minKatInput === "" || isNaN(parseInt(minKatInput))) {
-                    setMinKatInput(0);
-                    setFilters((prev) => ({ ...prev, katRange: [0, prev.katRange[1]] }));
-                  }
-                }}
-              />
-              <span>–</span>
-              <input 
-                type="text" 
-                inputMode="numeric"
-                placeholder={t('filters.max')}
-                value={maxKatInput === 40 ? '' : maxKatInput}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '');
-                  setMaxKatInput(val);
-                  const num = parseInt(val);
-                  if (!isNaN(num)) setFilters((prev) => ({ ...prev, katRange: [prev.katRange[0], num] }));
-                }}
-                onBlur={() => {
-                  if (maxKatInput === "" || isNaN(parseInt(maxKatInput))) {
-                    setMaxKatInput(40);
-                    setFilters((prev) => ({ ...prev, katRange: [prev.katRange[0], 40] }));
-                  }
-                }}
-              />
-            </div>
-            <div ref={katSliderRef} className="luxe-slider-track"></div>
-          </details>
-
-          {/* 5. ЦЕНА */}
-          <details open>
-            <summary>{t('filters.price')}</summary>
-            <div className="rng">
-              <input 
-                type="text"
-                placeholder={t('filters.minTl')}
-                value={minPriceInput ? fmtNum(minPriceInput) : ''}
-                onChange={(e) => {
-                  const num = parseInt(e.target.value.replace(/\D/g, '')) || 0;
-                  setMinPriceInput(num);
-                }}
-                onBlur={handleManualPriceApply}
-              />
-              <span>–</span>
-              <input 
-                type="text"
-                placeholder={t('filters.maxTl')}
-                value={maxPriceInput ? fmtNum(maxPriceInput) : ''}
-                onChange={(e) => {
-                  const num = parseInt(e.target.value.replace(/\D/g, '')) || 0;
-                  setMaxPriceInput(num);
-                }}
-                onBlur={handleManualPriceApply}
-              />
-            </div>
-            <div ref={priceSliderRef} className="luxe-slider-track"></div>
-          </details>
-
-          {/* 6. УДОБСТВА ЖК */}
-          {siteItems.length > 0 && (
-          <details>
-            <summary>{t('filters.site')}</summary>
-            <div className="dl">
-              {siteItems.map((x) => ({ id: x.id, label: t(`amenity.${x.id}`) })).map((item) => {
-                const isChecked = filters.activeFeatureFilters.includes(item.id);
-                const matchCount = featureCounts[item.id] || 0;
-                return (
-                  <label key={item.id} className="row" style={{ opacity: !isChecked && !matchCount ? 0.45 : 1 }}>
-                    <input 
-                      type="checkbox" 
-                      checked={isChecked}
-                      onChange={() => handleTagToggle(item.id)}
-                    />
-                    <span>{item.label}</span>
-                    <em>{matchCount}</em>
-                  </label>
-                );
-              })}
-            </div>
-          </details>
-
+          {showPrice && (
+            <Group title={t('filters.price')} open>
+              <Range value={filters.priceRange} max={PRICE_MAX} onApply={(r) => set({ priceRange: r })} minLabel={t('filters.minTl')} maxLabel={t('filters.maxTl')} format={(v) => num(v)} />
+            </Group>
           )}
 
-          {/* 7. ВНУТРЕННИЕ ОСОБЕННОСТИ КВАРТИРЫ */}
-          {flatItems.length > 0 && (
-          <details>
-            <summary>{t('filters.flat')}</summary>
-            <div className="dl">
-              {flatItems.map((x) => ({ id: x.id, label: t(`amenity.${x.id}`) })).map((item) => {
-                const isChecked = filters.activeFeatureFilters.includes(item.id);
-                const matchCount = featureCounts[item.id] || 0;
-                return (
-                  <label key={item.id} className="row" style={{ opacity: !isChecked && !matchCount ? 0.45 : 1 }}>
-                    <input 
-                      type="checkbox" 
-                      checked={isChecked}
-                      onChange={() => handleTagToggle(item.id)}
-                    />
-                    <span>{item.label}</span>
-                    <em>{matchCount}</em>
-                  </label>
-                );
-              })}
-            </div>
-          </details>
-
+          {count.all.area > 0 && (
+            <Group title={t('filters.area')} open>
+              <Range value={filters.areaRange} max={AREA_MAX} onApply={(r) => set({ areaRange: r })} minLabel={t('filters.min')} maxLabel={t('filters.max')} unit="m²" format={(v) => String(v)} />
+            </Group>
           )}
 
-          {/* 8. ОПЛАТА */}
-          {payItems.length > 0 && (
-          <details>
-            <summary>{t('filters.payment')}</summary>
-            <div className="dl">
-              {payItems.map((pay) => {
-                const isChecked = filters.activePaymentFilters.includes(pay.value);
-                return (
-                  <label key={pay.value} className="row" style={{ opacity: !isChecked && !payCounts[pay.value] ? 0.45 : 1 }}>
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => handlePaymentToggle(pay.value)}
-                    />
-                    <span>{pay.label}</span>
-                    <em>{payCounts[pay.value] || 0}</em>
-                  </label>
-                );
-              })}
-            </div>
-          </details>
+          {pay.length > 0 && (
+            <Group title={t('filters.payment')} open={filters.activePaymentFilters.length > 0}>
+              {pay.map((x) => <Check key={x.value} checked={filters.activePaymentFilters.includes(x.value)} count={count.now.pay[x.value]} onChange={() => set((f) => ({ activePaymentFilters: toggle(f.activePaymentFilters, x.value) }))}>{t(x.lk)}</Check>)}
+            </Group>
           )}
+          {site.length > 0 && <Group title={t('filters.site')} open={site.some((x) => features.includes(x.id))}>{Amenity({ list: site })}</Group>}
+          {flat.length > 0 && <Group title={t('filters.flat')} open={flat.some((x) => features.includes(x.id))}>{Amenity({ list: flat })}</Group>}
 
+          {foreign.length > 0 ? (
+            <Group title={t('filters.foreign')} open={foreign.some((x) => features.includes(x.tag))}>
+              {foreign.map((x) => (
+                <Check key={x.tag} checked={features.includes(x.tag)} count={count.now.foreign[x.tag]} onChange={() => toggleFeature(x.tag)}>
+                  {t(x.lk)}<small>{`${num(x.usd)} $ `}{usdRate ? t('filters.approxTl', { n: num(Math.round((x.usd * usdRate) / 100000) / 10) }) : t('filters.andAbove')}</small>
+                </Check>
+              ))}
+              <p className="sf-note">{t('filters.foreignNote')}</p>
+            </Group>
+          ) : (
+            <Link href="/yabanci-alicilar" className="sf-guide">{t('footer.guide')}</Link>
+          )}
         </div>
+
+        <div className="sf-foot"><button type="button" className="hs-done" onClick={() => setIsMobileSidebarOpen(false)}>{t('hero.showN', { n: filteredProperties.length })}</button></div>
       </aside>
     </>
   );

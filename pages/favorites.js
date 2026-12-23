@@ -94,8 +94,8 @@ export default function FavoritesPage() {
       <Header setFilters={() => {}} />
 
       <main className="bg-slate-50 min-h-screen pt-6 md:pt-10 pb-16 text-slate-800 antialiased">
-        <div className="max-w-[1440px] mx-auto px-4 md:px-6">
-          <Link href="/" className="text-sm font-bold text-[#0F6E56] hover:text-[#04342C]">{t('fav.back')}</Link>
+        <div className="max-w-[1280px] mx-auto px-4 md:px-6">
+          <Link href="/" className="text-sm font-bold text-[#14564C] hover:text-[#0D3B36]">{t('fav.back')}</Link>
 
           <div className="mt-3 mb-5 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div>
@@ -106,25 +106,25 @@ export default function FavoritesPage() {
             {!isLoading && count > 0 && !isShared && (
               <div className="grid grid-cols-2 gap-2 md:w-[420px]">
                 <a href={`https://wa.me/?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer"
-                  className="min-h-[44px] rounded-xl bg-[#25D366] text-white font-extrabold text-sm flex items-center justify-center hover:opacity-90">
+                  className="min-h-[44px] rounded-xl bg-[#14564C] text-white font-extrabold text-sm flex items-center justify-center hover:opacity-90">
                   {t('fav.shareWa')}
                 </a>
                 <button type="button" onClick={copy}
-                  className="min-h-[44px] rounded-xl border-[1.5px] border-[#04342C] bg-white text-[#04342C] font-extrabold text-sm hover:bg-slate-50">
+                  className="min-h-[44px] rounded-xl border-[1.5px] border-[#0D3B36] bg-white text-[#0D3B36] font-extrabold text-sm hover:bg-slate-50">
                   {copied ? t('fav.copied') : t('fav.copy')}
                 </button>
               </div>
             )}
             {!isLoading && count > 0 && isShared && (
               <button type="button" onClick={addAll} disabled={added}
-                className="min-h-[44px] px-5 rounded-xl bg-[#04342C] text-white font-extrabold text-sm disabled:opacity-60 md:w-auto">
+                className="min-h-[44px] px-5 rounded-xl bg-[#0D3B36] text-white font-extrabold text-sm disabled:opacity-60 md:w-auto">
                 {added ? t('fav.added') : t('fav.addAll')}
               </button>
             )}
           </div>
 
           {!isLoading && count > 0 && !isShared && (
-            <p className="mb-6 rounded-xl bg-[#E1F5EE] text-[#085041] text-[13px] leading-relaxed px-4 py-3 max-w-3xl">
+            <p className="mb-6 rounded-xl bg-[#E9F0ED] text-[#0D3B36] text-[13px] leading-relaxed px-4 py-3 max-w-3xl">
               {t('fav.note')}
             </p>
           )}
@@ -134,19 +134,12 @@ export default function FavoritesPage() {
               <span className="animate-pulse">{t('fav.loading')}</span>
             </div>
           ) : count > 0 ? (
-            /* обёртки — чтобы карточки получили те же стили, что в каталоге */
-            <section id="custom-catalog-search" style={{ padding: 0, background: 'none' }}>
-              <div id="catalog-content-wrapper" className="full-width" style={{ padding: 0 }}>
-                <div id="catalog-list" className="grid-layout">
-                  {items.map((property) => (
-                    <PropertyCard key={property.id} property={property} onImageClick={null} />
-                  ))}
-                </div>
-              </div>
-            </section>
+            <div className="ct-grid wide">
+              {items.map((property) => <PropertyCard key={property.id} property={property} />)}
+            </div>
           ) : (
-            <div className="text-center py-16 bg-white rounded-2xl border border-slate-100 shadow-sm max-w-lg mx-auto px-6">
-              <svg className="mx-auto mb-4" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" strokeWidth="2" aria-hidden="true">
+            <div className="text-center py-16 bg-white rounded-2xl border border-slate-100 max-w-lg mx-auto px-6">
+              <svg className="mx-auto mb-4" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#14564C" strokeWidth="2" aria-hidden="true">
                 <path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" />
               </svg>
               <h2 className="text-lg font-bold text-slate-900 mb-2">
@@ -155,7 +148,7 @@ export default function FavoritesPage() {
               <p className="text-sm text-slate-500 mb-6 leading-relaxed">
                 {t('fav.emptyText')}
               </p>
-              <Link href="/" className="px-6 py-3 bg-[#0F6E56] hover:bg-[#04342C] text-white rounded-xl font-bold transition inline-block">
+              <Link href="/" className="px-6 py-3 bg-[#14564C] hover:bg-[#0D3B36] text-white rounded-xl font-bold transition inline-block">
                 {t('fav.explore')}
               </Link>
             </div>

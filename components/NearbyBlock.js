@@ -26,11 +26,11 @@ export default function NearbyBlock({ nearby }) {
   const { hero, rows = [], landmarks = [] } = nearby;
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+    <div className="pd-box shadow-sm">
       <h2>{t('nearby.title')}</h2>
       <div className="flex flex-col gap-3">
         {hero && (
-          <div className="flex items-center gap-4 rounded-2xl p-4" style={{ background: '#04342C', color: '#fff' }}>
+          <div className="flex items-center gap-4 rounded-2xl p-4" style={{ background: '#0D3B36', color: '#fff' }}>
             {hero.type === 'metro' ? (
               <span aria-hidden="true" className="inline-flex items-center justify-center shrink-0 font-extrabold" style={{ width: 44, height: 44, borderRadius: 11, background: '#c8102e', fontSize: 24 }}>M</span>
             ) : (
