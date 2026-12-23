@@ -539,7 +539,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                           >
                             <div className="flex items-center gap-3">
                               <span className="text-base font-extrabold text-slate-800">{isReference ? roomLabel(layout.rooms) : String(layout.rooms || '').replace(/\s*-\s*[A-Z]$/, '')}</span>
-                              {layout.area ? <span className="text-xs text-slate-400 font-semibold">• {t('detail.fromArea', { n: layout.area })}</span> : null}
+                              {layout.area ? <span className="text-xs text-slate-400 font-semibold">{t('detail.fromArea', { n: layout.area })}</span> : null}
                               {(() => {
                                 // Цена за м² — только когда застройщик указал и цену, и площадь
                                 const pr = Number(String(layout.price ?? '').replace(/[^0-9]/g, ''));
@@ -676,11 +676,11 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
               )}
 
               {/* Описание */}
-              {(property.Açıklama || featuresList.length > 0 || isReference) && (
+              {((!isReference && property.Açıklama) || featuresList.length > 0) && (
                 <div className="pd-box">
                   <h2>{isReference ? t('detail.featuresTitleRef') : t('detail.aboutTitle')}</h2>
                   {isReference ? (
-                    <p className="text-sm text-slate-500 leading-relaxed">{featuresList.length ? t('detail.featuresRefText') : t('detail.featuresPending')}</p>
+                    <p className="text-sm text-slate-500 leading-relaxed">{t('detail.featuresRefText')}</p>
                   ) : (
                     <>
                     {locale !== 'tr' && <p className="text-xs text-slate-400 mb-2">{t('detail.descOriginal')}</p>}
@@ -738,7 +738,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                     {property.ref_price
                       ? <div className="pd-price"><b>{t('card.priceFrom', { price: `${num(property.ref_price.min)} TL` })}</b><small>{t('card.refPriceNote')}</small></div>
                       : <div className="pd-price"><b className="ask">{t('detail.refPrice')}</b></div>}
-                    <p className="text-sm text-slate-500 leading-relaxed">{t('detail.refText')}</p>
+                    <p className="text-sm text-slate-500 leading-relaxed">{t(property.ref_price ? 'detail.refTextPrice' : 'detail.refText')}</p>
                     {PRICE_ALERTS && <PriceAlert projectId={property.id} />}
                     <a href={`/gelistirici/sahiplen/${property.id}`} className="pc-btn w-full">
                       {t('detail.claimConfirm')}
