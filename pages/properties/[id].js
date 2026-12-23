@@ -399,7 +399,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
           {/* ШАПКА КАРТОЧКИ */}
           <header className="mb-6">
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-between items-start gap-3 w-full">
+            <div className="flex flex-col sm:flex-row sm:justify-between items-start gap-3 w-full">
               <div>
                 <h1 className="pd-title">{property.testproje || ''}</h1>
                 <p className="pd-place">

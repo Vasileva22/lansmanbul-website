@@ -282,7 +282,7 @@
   .hs-chip { min-height: 40px; }
   .hs-go { min-height: 48px; margin: 4px 12px 12px; }
   .hs-pop { width: auto; inset-inline: 0; max-width: none; }
-  .hs-trust { flex-direction: column; } .hs-trust li + li { margin: 0; padding: 0; border: 0; }
+  .hs-trust { display: none; } /* то же сказано в подзаголовке и в блоке «о сайте» */
   .ct { padding: 20px 16px 48px; }
   .ct-grid, .ct-grid.wide { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .ct-bar h2 { width: 100%; font-size: 20px; }
@@ -369,5 +369,6 @@
 .pd-facts dt { color: var(--ink-2); flex-shrink: 0; } .pd-facts dd { margin: 0; text-align: end; font-weight: 500; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .pd-price b { display: block; font-size: 26px; line-height: 1.25; font-weight: 600; color: var(--deep); font-variant-numeric: tabular-nums; } .pd-price b.ask { font-size: 20px; } .pd-price small { font-size: 14.5px; color: var(--ink-2); }
 @media (max-width: 700px) {
+  .pd-place span:first-child { flex-basis: 100%; } .pd-place span:nth-child(2) { margin: 0; padding: 0; border: 0; }
   .pd-title { font-size: 26px; } .pd-cover { height: 240px; } .pd-box { padding: 18px 16px; } .pd-facts { grid-template-columns: 1fr; }
 }
