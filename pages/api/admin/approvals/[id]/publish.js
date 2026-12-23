@@ -12,7 +12,7 @@ export default async function handler(req, res) {
   if (!approval) return res.status(404).json({ error: 'Одобрение не найдено' });
   if (approval.status !== 'approved') return res.status(400).json({ error: 'Опубликовать можно только одобренное застройщиком' });
 
-  const result = await publishApproval(supabase, approval);
+  const result = await publishApproval(supabase, approval, { acceptPhone: req.body?.accept_phone === true });
   if (!result.ok) return res.status(400).json({ error: result.error || 'Не удалось опубликовать' });
   return res.status(200).json({ ok: true });
 }

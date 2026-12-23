@@ -1,4 +1,5 @@
 import { getCatalogProjects } from '../lib/projectsServer';
+import { LOCALES, DEFAULT_LOCALE } from '../lib/i18n';
 
 // Карта сайта для Google: главная, все видимые проекты и юридические страницы.
 // Обновляется сама: берёт актуальный список проектов при каждом запросе (с кэшем на час).
@@ -17,20 +18,24 @@ export async function getServerSideProps({ req, res }) {
   try { projects = await getCatalogProjects(); } catch { projects = []; }
 
   const urls = [
-    { loc: `${base}/`, priority: '1.0', changefreq: 'daily' },
+    { path: '/', priority: '1.0', changefreq: 'daily' },
     ...projects.map((p) => ({
-      loc: `${base}/properties/${p.id}`,
+      path: `/properties/${p.id}`,
       lastmod: (p.updated_at || p.created_at || '').slice(0, 10),
       priority: p.listing_status === 'confirmed' ? '0.9' : '0.6',
       changefreq: 'weekly',
     })),
     ...['nasil-calisir', 'yabanci-alicilar', 'kullanim-kosullari', 'kisisel-verilerin-korunmasi', 'gizlilik-politikasi', 'cerez-politikasi']
-      .map((s) => ({ loc: `${base}/${s}`, priority: '0.2', changefreq: 'yearly' })),
+      .map((s) => ({ path: `/${s}`, priority: '0.2', changefreq: 'yearly' })),
   ];
 
+  // Каждая страница — на 4 языках, со ссылками друг на друга
+  const at = (path, loc) => `${base}${loc === DEFAULT_LOCALE ? '' : `/${loc}`}${path === '/' && loc !== DEFAULT_LOCALE ? '' : path}`;
+  const alternates = (path) => LOCALES.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${esc(at(path, l))}"/>`).join('');
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls.flatMap((u) => LOCALES.map((l) => `  <url><loc>${esc(at(u.path, l))}</loc>${alternates(u.path)}${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`)).join('\n')}
 </urlset>`;
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');

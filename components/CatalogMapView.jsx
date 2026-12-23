@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useT } from '../lib/i18n';
+import { isSoldLayout } from '../lib/filters';
+import { escapeHtml } from '../lib/safeHtml';
 
 export default function CatalogMapView({ properties = [] }) {
   const { ymapsLang, t, num: fmtNum, monthYear } = useT();
@@ -76,13 +78,13 @@ export default function CatalogMapView({ properties = [] }) {
           }
 
           if (!isNaN(lat) && !isNaN(lon)) {
-            const shortPrice = property.is_reference ? 'Bilgi' : formatShortPrice(property.Fiyat);
+            const shortPrice = property.is_reference ? t('card.mapInfo') : formatShortPrice(property.Fiyat);
 
             const placemark = new window.ymaps.Placemark(
               [lat, lon],
               {
                 iconContent: shortPrice,
-                hintContent: property.testproje || 'Konut Projesi',
+                hintContent: escapeHtml(property.testproje || t('card.newProject')),
               },
               {
                 iconLayout: PriceLayout,
@@ -182,11 +184,10 @@ export default function CatalogMapView({ properties = [] }) {
   // Статус и срок сдачи
   const rawStatus = String(selectedProperty?.konutcesit || '').toLowerCase().trim();
   const isCompleted = rawStatus.includes('tamam');
-  const badgeLabel = isCompleted ? t('status.Tamamlandı') : (rawStatus.includes('lansman') ? t('status.Lansman') : t('status.Devam ediyor'));
+  const badgeLabel = isCompleted ? t('status.Tamamlandı') : (rawStatus.includes('lansman') ? t('status.Lansman') : rawStatus.includes('devam') ? t('status.Devam ediyor') : '');
 
   const rawYr = String(selectedProperty?.Teslim_Yili || selectedProperty?.teslim_yili || '').trim();
-  const yrMatch = rawYr.match(/\b(20\d\d)\b/) || String(selectedProperty?.Açıklama || '').match(/\b(202\d)\b/);
-  const deliveryText = rawYr ? t('card.delivery', { date: monthYear(rawYr) }) : yrMatch ? t('card.delivery', { date: yrMatch[1] }) : (isCompleted ? t('card.deliveryReady') : 'Ankara');
+  const deliveryText = rawYr ? t('card.delivery', { date: monthYear(rawYr) }) : (isCompleted ? t('card.deliveryReady') : 'Ankara');
 
   // Комнаты и метраж
   const cleanRoomSet = new Set();
@@ -213,11 +214,13 @@ export default function CatalogMapView({ properties = [] }) {
     const rawRoom = String(u.rooms || '').replace(/[\r\n]+/g, ' ').trim();
     const roomType = rawRoom.split(/[-–\s]/)[0].trim() || rawRoom;
     const areaNum = parseInt(String(u.area || '').replace(/\D/g, '')) || 0;
-    const priceNum = parseInt(String(u.price || '').replace(/\D/g, '')) || 0;
+    const sold = isSoldLayout(u);
+    const priceNum = sold ? 0 : parseInt(String(u.price || '').replace(/\D/g, '')) || 0;
 
     if (!groups[roomType]) {
-      groups[roomType] = { room: roomType, minArea: areaNum, maxArea: areaNum, minPrice: priceNum };
+      groups[roomType] = { room: roomType, minArea: areaNum, maxArea: areaNum, minPrice: priceNum, sold };
     } else {
+      groups[roomType].sold = groups[roomType].sold && sold;
       if (areaNum > 0) {
         if (groups[roomType].minArea === 0 || areaNum < groups[roomType].minArea) groups[roomType].minArea = areaNum;
         if (areaNum > groups[roomType].maxArea) groups[roomType].maxArea = areaNum;
@@ -256,33 +259,34 @@ export default function CatalogMapView({ properties = [] }) {
             type="button" 
             className="x" 
             onClick={handleCloseCard}
-            aria-label="Kapat"
-            title="Kapat"
+            aria-label={t('nav.close')}
+            title={t('nav.close')}
           >
             ✕
           </button>
 
           {/* Фото с бейджем статуса */}
           <div style={{ position: 'relative' }}>
-            <a 
+            <Link 
               href={projectLink} 
               className="mini-photo" 
               style={photoUrl ? { backgroundImage: `url('${photoUrl}')` } : { background: '#E1F5EE' }}
               title={t('card.viewProject')}
-            ></a>
-            <span 
+              aria-label={t('card.viewProject')}
+            />
+            {badgeLabel && <span 
               className={`bdg-pill ${isCompleted ? 'bdg-completed' : 'bdg-active'}`} 
               style={{ top: 8, left: 8, fontSize: 11, padding: '3px 9px' }}
             >
               {badgeLabel}
-            </span>
+            </span>}
           </div>
 
           {/* Название ЖК */}
           <h3>
-            <a href={projectLink} style={{ color: 'inherit', textDecoration: 'none' }}>
+            <Link href={projectLink} style={{ color: 'inherit', textDecoration: 'none' }}>
               {selectedProperty.testproje?.trim() ? selectedProperty.testproje : t('card.newProject')}
-            </a>
+            </Link>
           </h3>
 
           {/* Цена */}
@@ -319,13 +323,13 @@ export default function CatalogMapView({ properties = [] }) {
           {/* Раскрывающаяся таблица планировок прямо внутри карточки на карте! */}
           {isExpanded && groupList.length > 0 && (
             <div className="lay-panel" style={{ marginTop: 6, marginBottom: 6, paddingTop: 8 }}>
-              <div className="lay-h">Planlar ve fiyatlar</div>
+              <div className="lay-h">{selectedProperty.is_reference ? t('card.plans') : t('card.plansPrices')}</div>
               {groupList.map((g, idx) => {
                 let aStr = '';
                 if (g.minArea > 0 && g.maxArea > 0) {
                   aStr = g.minArea === g.maxArea ? `${g.minArea} m²` : `${g.minArea}–${g.maxArea} m²`;
                 }
-                const pStr = selectedProperty.is_reference ? t('card.awaiting') : (g.minPrice > 0 ? `${fmtNum(g.minPrice)} TL` : t('card.askPrice'));
+                const pStr = selectedProperty.is_reference ? t('card.awaiting') : g.sold ? t('card.soldOut') : (g.minPrice > 0 ? `${fmtNum(g.minPrice)} TL` : t('card.askPrice'));
 
                 return (
                   <div key={idx} className="tr" style={{ padding: '4px 8px', fontSize: 12 }}>
@@ -345,9 +349,9 @@ export default function CatalogMapView({ properties = [] }) {
 
           {/* Кнопка WhatsApp (у справочной карточки — переход к деталям) */}
           {(selectedProperty.is_reference || !finalWaLink) ? (
-            <a href={'/properties/' + selectedProperty.id} className="wa" style={{ marginTop: 10, padding: 9, fontSize: 13.5, background: '#fff', color: '#0F6E56', border: '1.5px solid #0F6E56' }}>
+            <Link href={projectLink} className="wa" style={{ marginTop: 10, padding: 9, fontSize: 13.5, background: '#fff', color: '#0F6E56', border: '1.5px solid #0F6E56' }}>
               <span>{t('card.details')}</span>
-            </a>
+            </Link>
           ) : (
           <a 
             href={finalWaLink} 

@@ -5,19 +5,23 @@ import { requireAdminPage } from '../../lib/adminAuth';
 import { getSupabaseAdmin } from '../../lib/supabaseAdmin';
 import { LISTING_STATUSES } from '../../lib/adminFields';
 import { formatTL, formatDelivery } from '../../lib/projects';
-import { APPROVAL_STATUS_LABELS } from '../../lib/approvals';
+import { approvalLabel } from '../../lib/approvals';
 
 const cell = { padding: '12px 14px', borderBottom: '1px solid #e5e7eb', fontSize: 14, verticalAlign: 'middle' };
 
+// Ждёт кнопки администратора: застройщик прислал из кабинета (in_review) или по ссылке /onay (approved)
+const waitsForAdmin = (p) => p.listing_status !== 'archived' && (p.listing_status === 'in_review' || p.approval_status === 'approved');
+const asksChanges = (p) => p.listing_status !== 'archived' && p.approval_status === 'needs_changes';
+
 export default function AdminHome({ projects }) {
-  const [tab, setTab] = useState('active');
+  const [tab, setTab] = useState(() => (projects.some(waitsForAdmin) ? 'to_publish' : 'active'));
   const [query, setQuery] = useState('');
 
   const counts = useMemo(() => {
-    const c = { active: 0, to_review: 0, self_published: 0 };
+    const c = { active: 0, to_publish: 0, changes: 0 };
     for (const p of projects) {
-      if (p.approval_status === 'approved' || p.approval_status === 'needs_changes') c.to_review += 1;
-      if (p.self_published) c.self_published += 1;
+      if (waitsForAdmin(p)) c.to_publish += 1;
+      if (asksChanges(p)) c.changes += 1;
       c[p.listing_status] = (c[p.listing_status] || 0) + 1;
       if (p.listing_status !== 'archived') c.active += 1;
     }
@@ -27,8 +31,8 @@ export default function AdminHome({ projects }) {
   const visible = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('tr');
     return projects.filter((p) => {
-      if (tab === 'to_review') { if (!['approved', 'needs_changes'].includes(p.approval_status)) return false; }
-      else if (tab === 'self_published') { if (!p.self_published) return false; }
+      if (tab === 'to_publish') { if (!waitsForAdmin(p)) return false; }
+      else if (tab === 'changes') { if (!asksChanges(p)) return false; }
       else if (tab === 'active') { if (p.listing_status === 'archived') return false; }
       else if (p.listing_status !== tab) return false;
       if (!q) return true;
@@ -36,7 +40,7 @@ export default function AdminHome({ projects }) {
     });
   }, [projects, tab, query]);
 
-  const tabs = [{ value: 'active', label: 'Все рабочие' }, { value: 'self_published', label: '⚑ Опубликовали сами' }, { value: 'to_review', label: '⚑ Ответили застройщики' }, ...LISTING_STATUSES];
+  const tabs = [{ value: 'active', label: 'Все рабочие' }, { value: 'to_publish', label: '⚑ Ждут вашей публикации' }, { value: 'changes', label: '⚑ Просят исправить' }, ...LISTING_STATUSES];
 
   return (
     <AdminLayout title="Проекты">
@@ -95,8 +99,8 @@ export default function AdminHome({ projects }) {
                 <td style={cell}>
                   <StatusBadge status={p.listing_status} statuses={LISTING_STATUSES} />
                   {p.approval_status && (
-                    <div style={{ fontSize: 11, marginTop: 4, color: (APPROVAL_STATUS_LABELS[p.approval_status] || {}).color }}>
-                      {p.self_published ? 'Опубликовал сам застройщик — проверьте' : (APPROVAL_STATUS_LABELS[p.approval_status] || {}).label}
+                    <div style={{ fontSize: 11, marginTop: 4, color: approvalLabel(p.approval).color }}>
+                      {approvalLabel(p.approval).label}
                     </div>
                   )}
                 </td>
@@ -122,13 +126,13 @@ export async function getServerSideProps(context) {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from('properties')
-    .select('id, name, district, neighborhood, listing_status, price_min, delivery_year, delivery_month, source_name, updated_at, project_approvals(status, sent_at, self_published, reviewed_at)')
+    .select('id, name, district, neighborhood, listing_status, price_min, delivery_year, delivery_month, source_name, updated_at, project_approvals(status, sent_at, reviewed_at)')
     .order('id', { ascending: false });
 
   if (error) console.error('[admin] list error', error.message);
   const projects = (data || []).map(({ project_approvals: ap, ...p }) => {
     const latest = (ap || []).sort((a, b) => String(b.sent_at).localeCompare(String(a.sent_at)))[0];
-    return { ...p, approval_status: latest?.status || null, self_published: latest?.status === 'published' && latest.self_published && !latest.reviewed_at };
+    return { ...p, approval_status: latest?.status || null, approval: latest || null };
   });
   return { props: { projects } };
 }
