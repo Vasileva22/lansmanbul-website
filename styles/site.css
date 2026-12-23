@@ -341,7 +341,7 @@
 .mp { position: relative; height: 620px; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: #ECE8DE; }
 .mp-map { width: 100%; height: 100%; }
 .mp-note { position: absolute; top: 12px; left: 12px; right: 60px; z-index: 5; max-width: 520px; padding: 9px 13px; border: 1px solid var(--line); border-radius: var(--r); background: rgba(255, 255, 255, .96); font-size: 14px; line-height: 1.45; color: var(--ink); pointer-events: none; }
-.mp-pin { position: relative; transform: translate(-50%, -100%); padding: 5px 10px; border-radius: 4px; background: var(--deep); color: #fff; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.mp-pin { position: relative; width: max-content; transform: translate(-50%, -100%); padding: 5px 10px; border-radius: 4px; background: var(--deep); color: #fff; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .mp-pin::after { content: ''; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); border: 5px solid transparent; border-bottom: 0; border-top-color: var(--deep); }
 .mp-pin.area { background: #fff; color: var(--deep); box-shadow: 0 0 0 1px var(--green); } .mp-pin.area::after { border-top-color: var(--green); }
 .mp-pop { position: absolute; top: 14px; inset-inline-end: 14px; z-index: 10; width: min(330px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto; background: #fff; border-radius: var(--r-lg); box-shadow: 0 14px 34px rgba(10, 46, 42, .22); }
