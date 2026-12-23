@@ -18,9 +18,15 @@ export default async function handler(req, res) {
 
   const now = new Date().toISOString();
   if (action === 'approve') {
-    const { data: p } = await supabase.from('properties').select('developer_id').eq('id', claim.property_id).single();
+    const { data: p } = await supabase.from('properties').select('developer_id, created_via, listing_status').eq('id', claim.property_id).single();
     if (p?.developer_id && p.developer_id !== claim.developer_id) return res.status(409).json({ error: 'Проект уже привязан к другой компании' });
-    const { error } = await supabase.from('properties').update({ developer_id: claim.developer_id, updated_at: now }).eq('id', claim.property_id);
+    const { error } = await supabase.from('properties').update({
+      developer_id: claim.developer_id,
+      updated_at: now,
+      // Справочная карточка из сборщика видна на сайте, только пока её статус «reference». Застройщик отправит её
+      // на проверку (in_review) — и она пропала бы с сайта. Без created_via она остаётся справочной до публикации.
+      ...(p?.created_via === 'import' && p.listing_status === 'reference' ? { created_via: null } : {}),
+    }).eq('id', claim.property_id);
     if (error) return res.status(500).json({ error: 'Не удалось привязать проект' });
     await supabase.from('project_changes').insert({
       property_id: claim.property_id, developer_id: claim.developer_id, user_id: claim.user_id,

@@ -6,6 +6,7 @@ import ReferencePanel from '../../../components/admin/ReferencePanel';
 import CabinetReviewPanel from '../../../components/admin/CabinetReviewPanel';
 import { siteOrigin, isDraftRow } from '../../../lib/approvals';
 import { requireAdminPage } from '../../../lib/adminAuth';
+import { cameFromCabinet } from '../../../lib/cabinetOrigin';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { FIELD_GROUPS, ALL_FIELDS, LISTING_STATUSES, toFormValue } from '../../../lib/adminFields';
 
@@ -178,7 +179,7 @@ export async function getServerSideProps(context) {
   const { data: developers } = await supabase.from('developers').select('id, name, is_verified').order('name');
   const { data: approvals } = await supabase
     .from('project_approvals')
-    .select('id, token, status, sent_to_phone, sent_at, opened_at, decided_at, expires_at, approver_name, approver_title, company_name, tax_number, approver_phone, allow_photos, allow_prices, correction_note, edits, permit_status, permit_number, permit_date, permit_authority, permit_path, self_published, reviewed_at, pending_whatsapp, hold_reason')
+    .select('id, token, status, sent_to_phone, sent_at, opened_at, decided_at, expires_at, approver_name, approver_title, company_name, tax_number, approver_phone, photos, allow_photos, allow_prices, correction_note, edits, permit_status, permit_number, permit_date, permit_authority, permit_path, self_published, reviewed_at, pending_whatsapp, hold_reason')
     .eq('property_id', id)
     .order('sent_at', { ascending: false })
     .limit(5);
@@ -191,7 +192,7 @@ export async function getServerSideProps(context) {
   const { data: extra } = await supabase.from('properties')
     .select('created_via, source_url, submitted_at, building_permit_path, photo_rights_confirmed_at, latitude, longitude, layouts, developer:developers(id, name, account_status, tax_number)')
     .eq('id', id).single();
-  if (extra?.created_via === 'cabinet') {
+  if (await cameFromCabinet(supabase, extra && { ...extra, id })) {
     const { data: imgs } = await supabase.from('property_images').select('image_url, Construction').eq('property_id', id).order('id').limit(1);
     const { data: log } = await supabase.from('project_changes').select('id, changes, created_at').eq('property_id', id).order('created_at', { ascending: false }).limit(20);
     let permitUrl = null;

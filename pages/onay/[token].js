@@ -46,8 +46,7 @@ const MESSAGES = {
   used: { title: 'Bu bağlantı kullanıldı', text: 'Bu proje için yanıtınız daha önce kaydedildi. Değişiklik için bizimle WhatsApp üzerinden iletişime geçebilirsiniz.' },
   live: { title: 'Projeniz yayında', text: 'Bu bağlantıyla projeniz yayınlandı. Fiyat değişikliği veya düzeltme için bize WhatsApp üzerinden yazabilirsiniz.', ok: true },
   expired: { title: 'Bağlantının süresi doldu', text: 'Yeni bir onay bağlantısı için bizimle iletişime geçin.' },
-  published: { title: 'Projeniz yayında!', text: 'Sayfanız "Onaylı proje" rozetiyle LansmanBul\'da. Değişiklik için bize WhatsApp üzerinden yazabilirsiniz.', ok: true },
-  approved: { title: 'Teşekkürler, bilgileriniz alındı', text: 'Kısa bir kontrolden sonra sayfanızı yayınlayacağız ve size haber vereceğiz.', ok: true },
+  approved: { title: 'Projeniz kontrole gönderildi', text: 'Teşekkürler, bilgileriniz bize ulaştı. Kontrol ettikten sonra projenizi yayınlayacağız. Yayına girdiğinde bu bağlantıda görürsünüz.', ok: true },
   needs_changes: { title: 'Mesajınız alındı', text: 'Belirttiğiniz değişiklikleri yapıp size yeni bir bağlantı göndereceğiz.', ok: true },
   rejected: { title: 'Talebiniz alındı', text: 'Projeniz LansmanBul\'da yayınlanmayacak. Fikrinizi değiştirirseniz bize her zaman yazabilirsiniz.' },
 };
@@ -58,9 +57,7 @@ export default function ApprovalPage({ state, projectId, ...props }) {
     <Shell>
       <OnayWizard {...props}
         renderDone={(r) => (
-          <Message {...MESSAGES[r.status]}
-            text={r.pendingWhatsapp ? `${MESSAGES.published.text} WhatsApp numaranız kısa bir kontrolden sonra sayfada görünecek.` : MESSAGES[r.status].text}
-            href={r.status === 'published' ? `/properties/${r.id}` : null} />
+          <Message {...MESSAGES[r.status]} />
         )} />
     </Shell>
   );
@@ -84,6 +81,7 @@ export async function getServerSideProps(context) {
     .single();
   if (!row) return only('invalid');
   if (approval.status === 'published' && row.listing_status === 'confirmed' && isPublicRow(row)) return only('live', { projectId: row.id });
+  if (approval.status === 'approved') return only('approved'); // отправил, ждёт администратора
   if (!['sent', 'opened'].includes(approval.status)) return only('used');
   if (new Date(approval.expires_at) < new Date()) return only('expired');
 

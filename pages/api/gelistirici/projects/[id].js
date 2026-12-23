@@ -52,6 +52,7 @@ export default async function handler(req, res) {
       data.has_building_permit = null; // снова ждёт проверки администратором
     }
   }
+  if (Number.isFinite(data.latitude) && Number.isFinite(data.longitude)) data.location_verified = true; // точку поставил сам застройщик (как на /onay)
   if (body.photo_rights === true && !project.photo_rights_confirmed_at) data.photo_rights_confirmed_at = new Date().toISOString();
   if (body.photo_rights === false) data.photo_rights_confirmed_at = null;
 

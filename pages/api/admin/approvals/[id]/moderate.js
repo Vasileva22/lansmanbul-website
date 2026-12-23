@@ -1,15 +1,17 @@
 import { isAdminRequest } from '../../../../../lib/adminAuth';
 import { getSupabaseAdmin } from '../../../../../lib/supabaseAdmin';
 
-// POST { action } — что администратор делает с проектом, который застройщик опубликовал сам:
-// hide — убрать с сайта, restore — вернуть, reviewed — фирма и проект проверены, accept_phone — показать новый WhatsApp
+// POST { action } — решение администратора по одобрению застройщика:
+// decline — не публиковать присланное; после публикации: hide — убрать с сайта, restore — вернуть,
+// reviewed — фирма и проект проверены (для старых самостоятельных публикаций), accept_phone — показать новый WhatsApp
 export default async function handler(req, res) {
   if (!isAdminRequest(req)) return res.status(401).json({ error: 'Нужно войти в админку' });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
 
   const supabase = getSupabaseAdmin();
   const { data: a } = await supabase.from('project_approvals').select('id, property_id, status, pending_whatsapp').eq('id', Number(req.query.id)).single();
-  if (!a || a.status !== 'published') return res.status(404).json({ error: 'Опубликованное одобрение не найдено' });
+  const action = req.body?.action;
+  if (!a || a.status !== (action === 'decline' ? 'approved' : 'published')) return res.status(404).json({ error: 'Одобрение не найдено или уже обработано' });
   const { data: p } = await supabase.from('properties').select('id, created_via, listing_status, developer_id').eq('id', a.property_id).single();
   if (!p) return res.status(404).json({ error: 'Проект не найден' });
 
@@ -18,7 +20,12 @@ export default async function handler(req, res) {
   const setApproval = (data) => supabase.from('project_approvals').update(data).eq('id', a.id);
   let error = null;
 
-  switch (req.body?.action) {
+  switch (action) {
+    case 'decline':
+      // правки застройщика к карточке не применялись, поэтому она остаётся прежней; черновик снова становится черновиком
+      ({ error } = await setApproval({ status: 'rejected', reviewed_at: now }));
+      if (!error && p.created_via === 'import' && p.listing_status === 'in_review') ({ error } = await setProject({ listing_status: 'draft' }));
+      break;
     case 'hide':
       // старые карточки (created_via пустой) в черновике видны на сайте как справочные — их прячет только архив
       ({ error } = await setProject({ listing_status: p.created_via ? 'in_review' : 'archived' }));

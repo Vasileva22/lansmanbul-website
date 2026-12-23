@@ -19,12 +19,12 @@ export default function AdminLayout({ title, children }) {
       </Head>
       <div style={{ minHeight: '100vh', background: '#f6f7f5', fontFamily: "'Plus Jakarta Sans', sans-serif", color: '#0f172a' }}>
         <header style={{ background: '#064e3b', color: '#fff' }}>
-          <div style={{ maxWidth: 1200, margin: '0 auto', padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+          <div style={{ maxWidth: 1200, margin: '0 auto', padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
             <Link href="/admin" style={{ color: '#fff', textDecoration: 'none', fontWeight: 800, fontSize: 18 }}>
               LANSMAN<span style={{ color: '#e7d3a7' }}>BUL</span>
               <span style={{ fontWeight: 500, fontSize: 13, opacity: 0.8, marginLeft: 10 }}>админка</span>
             </Link>
-            <div style={{ display: 'flex', gap: 16, alignItems: 'center', fontSize: 14 }}>
+            <div style={{ display: 'flex', gap: 16, alignItems: 'center', fontSize: 14, flexWrap: 'wrap' }}>
               <Link href="/admin" style={{ color: '#fff', textDecoration: 'none' }}>Проекты</Link>
               <Link href="/admin/developers" style={{ color: '#fff', textDecoration: 'none' }}>Застройщики</Link>
               <Link href="/admin/claims" style={{ color: '#fff', textDecoration: 'none' }}>Запросы</Link>

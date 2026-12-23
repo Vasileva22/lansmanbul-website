@@ -5,7 +5,7 @@ import AdminLayout from '../../components/admin/AdminLayout';
 import { requireAdminPage } from '../../lib/adminAuth';
 import { getSupabaseAdmin } from '../../lib/supabaseAdmin';
 
-const DEV_STATUS = { pending: '⚑ ждёт проверки', active: '✓ проверен', blocked: 'заблокирован' };
+const DEV_STATUS = { pending: '⚑ ждёт проверки', active: '✓ проверен', rejected: '✗ отклонён' };
 
 function ClaimRow({ c }) {
   const router = useRouter();

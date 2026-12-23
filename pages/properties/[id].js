@@ -12,6 +12,8 @@ import NearbyBlock from '../../components/NearbyBlock';
 import PriceAlert from '../../components/PriceAlert';
 import InstallmentCalc from '../../components/InstallmentCalc';
 import { useT } from '../../lib/i18n';
+import { jsonLd, escapeHtml } from '../../lib/safeHtml';
+import { backToCatalogHref } from '../../lib/catalogPlace';
 import { FEATURE_WORDS, featureKey } from '../../lib/i18nCatalog';
 const FEATURE_INDEX = Object.fromEntries(Object.entries(FEATURE_WORDS).map(([k, v]) => [featureKey(k), v]));
 // --- НАЧАЛО ВСТАВКИ: Иконки и парсинг ---
@@ -157,6 +159,10 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
     if (property?.id && !adminPreview) track('view', property.id);
   }, [property?.id, adminPreview]);
 
+  // «Каталога dön»: в ту же подборку (фильтры, страница), откуда пришёл покупатель
+  const [backHref, setBackHref] = useState(`/?scrollto=${property?.id || ''}`);
+  useEffect(() => { if (property?.id) setBackHref(backToCatalogHref(property.id)); }, [property?.id]);
+
   const mapRef = useRef(null);
   const mapInstance = useRef(null);
 
@@ -178,8 +184,8 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
           });
 
           const placemark = new window.ymaps.Placemark([lat, lng], {
-            hintContent: property.testproje || '',
-            balloonContent: property.testproje || '',
+            hintContent: escapeHtml(property.testproje),
+            balloonContent: escapeHtml(property.testproje),
           }, {
             preset: 'islands#dotIcon',
             iconColor: '#0F6E56',
@@ -258,7 +264,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
   // ============================================
 
   const formatPrice = (val) => {
-    if (!val) return '—';
+    if (!val) return t('card.askPrice');
     let numOnly = String(val).replace(/[^0-9]/g, '');
     return numOnly === '' || numOnly === '0'
       ? val
@@ -356,11 +362,9 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="LansmanBul" />
         <meta name="twitter:card" content="summary_large_image" />
-        {origin && <meta property="og:url" content={`${origin}/properties/${property.id}`} />}
-        {origin && <link rel="canonical" href={`${origin}/properties/${property.id}`} />}
         {/* Превью ссылки: фото проекта, а если фото нет — фирменная карточка с названием и районом */}
         <meta property="og:image" content={galleryPhotos.length > 0 ? galleryPhotos[0] : `${origin}/api/og?${new URLSearchParams({ t: property.testproje || 'Proje', d: [property.mahalle && property.mahalle !== property.district ? property.mahalle : '', property.district, 'Ankara'].filter(Boolean).join(', '), s: property.konutcesit || '', r: property['card odalar'] || '' }).toString()}`} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
           '@context': 'https://schema.org',
           '@graph': [
             {
@@ -421,7 +425,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                     {t('detail.ruhsatBadge')}
                   </span>
                 )}
-                <h1 className="text-3xl font-black text-gray-900 mt-2">
+                <h1 className="text-3xl font-black text-gray-900 mt-2" style={{ overflowWrap: 'anywhere' }}>
                   {property.testproje || ''}
                 </h1>
                 <p className="text-gray-500 mt-1 flex items-center gap-1 text-sm">
@@ -437,7 +441,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
                 {shareCopied ? t('detail.linkCopied') : t('detail.share')}
               </button>
-              <Link href={`/?scrollto=${property.id}`} className="back-button" id="back-button">
+              <Link href={backHref} className="back-button" id="back-button">
                 {t('detail.backToCatalog')}
               </Link>
               </div>
@@ -489,8 +493,8 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                     {/* Стрелки */}
                     {galleryPhotos.length > 1 && (
                       <>
-                        <button onClick={prevPhoto} className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white w-10 h-10 rounded-full flex items-center justify-center text-lg transition opacity-0 group-hover:opacity-100 shadow-md">❮</button>
-                        <button onClick={nextPhoto} className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white w-10 h-10 rounded-full flex items-center justify-center text-lg transition opacity-0 group-hover:opacity-100 shadow-md">❯</button>
+                        <button onClick={prevPhoto} aria-label={t('card.prevPhoto')} className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white w-10 h-10 rounded-full flex items-center justify-center text-lg transition opacity-100 md:opacity-0 md:group-hover:opacity-100 shadow-md">❮</button>
+                        <button onClick={nextPhoto} aria-label={t('card.nextPhoto')} className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white w-10 h-10 rounded-full flex items-center justify-center text-lg transition opacity-100 md:opacity-0 md:group-hover:opacity-100 shadow-md">❯</button>
                       </>
                     )}
 
@@ -556,7 +560,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                   
                   <div className="space-y-3">
                     {shownLayouts.map((layout, idx) => {
-                      const isExpanded = activeAccordion === String(layout.rooms).trim();
+                      const isExpanded = !isReference && activeAccordion === String(layout.rooms).trim(); // у справочной нет плана и цены — раскрывать нечего
                       const isSold = isSoldLayout(layout);
                       const planImage = layout.plan_image;
 
@@ -622,11 +626,9 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                               <div className="flex-1 space-y-3">
                                 <h4 className="text-sm font-extrabold text-slate-800">{t('detail.planDetails', { room: layout.rooms })}</h4>
  <p className="text-xs text-slate-500 leading-relaxed">
-                                  {isReference
-                                    ? t('detail.planTextRef', { area: layout.area })
-                                    : t('detail.planText', { area: layout.area, price: formatPrice(layout.price, true) })}
+                                  {t('detail.planText', { area: layout.area, price: formatPrice(layout.price, true) })}
                                 </p>
-                                {!isReference && hasWa && (<a 
+                                {hasWa && (<a 
                                   data-lb-project={property.id}
                                   href={`https://wa.me/${waNum}?text=${encodeURIComponent(`Merhaba, ${property.testproje || ''} projesindeki ${layout.rooms} tipi daireler hakkında detaylı bilgi alabilir miyim?`)}`}
                                   target="_blank" 
@@ -1058,7 +1060,7 @@ export async function getServerSideProps(context) {
 
   try {
     const property = await getProjectRow(Number(id), { includeHidden: adminPreview });
-    if (!property) return { props: { property: null, error: true } };
+    if (!property) { context.res.statusCode = 404; return { props: { property: null, error: true } }; } // поисковик и ссылки должны видеть «нет страницы»
     // Похожие: тот же район, затем близкие по цене/планировкам; подтверждённые первыми
     let similar = [];
     try {
@@ -1131,6 +1133,7 @@ export async function getServerSideProps(context) {
     return { props: { property: shaped, similar, foreign, nearby, error: false, adminPreview, origin: siteOrigin(context.req) } };
   } catch (err) {
     console.error('Server side props error:', err);
+    context.res.statusCode = 500;
     return { props: { property: null, error: true } };
   }
 }
