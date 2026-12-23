@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { checkEdits, checkPhotos, checkFirm, checkConsents } from '../../../lib/onayForm';
 import { loadOpenApproval } from '../../../lib/onayServer';
-import { publishApproval } from '../../../lib/approvalPublish';
+import { submitApproval } from '../../../lib/approvalPublish';
 import { MAX_PHOTOS } from '../../../lib/cabinetProject';
 
 const clean = (v, max = 200) => String(v || '').trim().slice(0, max);
@@ -15,7 +15,7 @@ async function cleanPhotos(supabase, propertyId, list) {
   return Array.from(new Set(ok)).slice(0, MAX_PHOTOS);
 }
 
-// POST — решение застройщика: approve (проверил и публикует), changes (просит нас исправить), reject (не публиковать)
+// POST — решение застройщика: approve (проверил и отправил администратору), changes (просит нас исправить), reject (не публиковать)
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
   const supabase = getSupabaseAdmin();
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, status });
   }
 
-  // ——— Публикация ———
+  // ——— Отправка на проверку администратору (на сайт проект отсюда не попадает) ———
   const { data: edits, errors: editErrors } = checkEdits(b.edits || {});
   const photos = await cleanPhotos(supabase, approval.property_id, b.photos);
   const { data: firm, errors: firmErrors } = checkFirm(b);
@@ -64,7 +64,6 @@ export default async function handler(req, res) {
   const permitPath = firm.permit_status === 'var' && typeof b.permit_path === 'string'
     && new RegExp(`^projects/${approval.property_id}/ruhsat-[\\w-]+\\.(pdf|jpg|png)$`).test(b.permit_path) ? b.permit_path : null;
 
-  // Сначала сохраняем само одобрение; если публикация не пройдёт, оно останется в админке «на проверку»
   const { data: saved, error } = await save({
     ...firm,
     status: 'approved',
@@ -81,9 +80,8 @@ export default async function handler(req, res) {
   if (error) { console.error('[onay] save', error.message); return res.status(500).json({ error: 'Kaydedilemedi, lütfen tekrar deneyin.' }); }
   if (!saved) return res.status(400).json({ error: 'Bu bağlantı daha önce kullanılmış.' });
 
-  const result = await publishApproval(supabase, saved, { self: true }).catch((e) => ({ error: e.message }));
-  if (result.ok) return res.status(200).json({ ok: true, status: 'published', id: result.propertyId, pendingWhatsapp: result.pendingWhatsapp });
-  if (result.error) console.error('[onay] publish', result.error);
-  await supabase.from('project_approvals').update({ hold_reason: result.held || 'Не удалось опубликовать автоматически' }).eq('id', approval.id);
+  // Одобрение уже сохранено и видно в админке, даже если пометки не записались
+  const result = await submitApproval(supabase, saved).catch((e) => ({ error: e.message }));
+  if (result.error) console.error('[onay] submit', result.error);
   return res.status(200).json({ ok: true, status: 'approved' });
 }

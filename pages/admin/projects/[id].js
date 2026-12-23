@@ -179,7 +179,7 @@ export async function getServerSideProps(context) {
   const { data: developers } = await supabase.from('developers').select('id, name, is_verified').order('name');
   const { data: approvals } = await supabase
     .from('project_approvals')
-    .select('id, token, status, sent_to_phone, sent_at, opened_at, decided_at, expires_at, approver_name, approver_title, company_name, tax_number, approver_phone, allow_photos, allow_prices, correction_note, edits, permit_status, permit_number, permit_date, permit_authority, permit_path, self_published, reviewed_at, pending_whatsapp, hold_reason')
+    .select('id, token, status, sent_to_phone, sent_at, opened_at, decided_at, expires_at, approver_name, approver_title, company_name, tax_number, approver_phone, photos, allow_photos, allow_prices, correction_note, edits, permit_status, permit_number, permit_date, permit_authority, permit_path, self_published, reviewed_at, pending_whatsapp, hold_reason')
     .eq('property_id', id)
     .order('sent_at', { ascending: false })
     .limit(5);

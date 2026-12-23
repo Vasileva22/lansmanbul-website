@@ -251,10 +251,10 @@ function StepFirm({ form, setF, errors, requestUpload }) {
             <PermitFile path={form.permit_path} onPath={(p) => setF('permit_path', p)} requestUpload={requestUpload} />
           </>
         )}
-        {form.permit_status === 'yok' && <p style={{ ...note, margin: 0 }}>Projeniz yine yayınlanır. Ruhsat alınca bize yazmanız yeterli.</p>}
+        {form.permit_status === 'yok' && <p style={{ ...note, margin: 0 }}>Yine de devam edebilirsiniz. Ruhsat alınca bize yazmanız yeterli.</p>}
       </div>
       <div style={card}>
-        <h2 style={h2}>Yayınlayan kişi</h2>
+        <h2 style={h2}>Onaylayan kişi</h2>
         {f('approver_name', 'Adınız soyadınız', { autoComplete: 'name' })}
         {f('approver_title', 'Göreviniz', { placeholder: 'ör. Satış müdürü' })}
         {f('approver_phone', 'Telefonunuz', { inputMode: 'tel', autoComplete: 'tel', placeholder: '05XX XXX XX XX' }, 'Sitede gösterilmez.')}
@@ -263,7 +263,7 @@ function StepFirm({ form, setF, errors, requestUpload }) {
   );
 }
 
-// ——— 5. Последний взгляд и публикация ———
+// ——— 5. Последний взгляд и отправка на проверку ———
 function StepPublish({ project, edits, photos, form, setF, errors, goTo }) {
   const property = useMemo(() => {
     const { data } = normalizeCabinetInput(edits);
@@ -293,6 +293,7 @@ function StepPublish({ project, edits, photos, form, setF, errors, goTo }) {
         ))}
       </div>
       <div style={{ ...card, gap: 14 }}>
+        <p style={{ ...note, margin: 0 }}>Gönderdikten sonra bilgileri kontrol ederiz, ardından projeniz sitede yayınlanır. Durumu aynı bağlantıdan görebilirsiniz.</p>
         <div>
           <Check checked={form.consent_authority} onChange={(v) => setF('consent_authority', v)}>Bu projenin geliştiricisi veya yetkilisiyim; bilgilerin doğru olduğunu onaylıyor ve yayınlanmasına izin veriyorum.</Check>
           <Err>{errors.consent_authority}</Err>
@@ -427,7 +428,7 @@ export default function OnayWizard({ token, project, draft, initialEdits, initia
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 6px' }}>{project.name}</h1>
           <p style={{ color: C.muted, margin: 0, lineHeight: 1.55, fontSize: 15 }}>
             {draft ? 'Projeniz için bir sayfa hazırladık. ' : 'Projeniz sitemizde fiyat ve fotoğraf olmadan bilgi kartı olarak yer alıyor. '}
-            Kontrol edin, gerekirse düzeltin ve kendiniz yayınlayın. Ücretsiz, üyelik gerekmez.{draft && <> <b style={{ color: '#0f172a' }}>Siz yayınlamadan kimse görmez.</b></>}
+            Kontrol edin, gerekirse düzeltin ve onaylayın. Kısa bir kontrolden sonra sitede yayınlarız. Ücretsiz, üyelik gerekmez.{draft && <> <b style={{ color: '#0f172a' }}>Siz onaylamadan yayınlanmaz.</b></>}
           </p>
         </div>
       )}
@@ -452,7 +453,7 @@ export default function OnayWizard({ token, project, draft, initialEdits, initia
         <div style={{ display: 'flex', gap: 10 }}>
           {idx > 0 && <button type="button" onClick={() => goTo(ONAY_STEPS[idx - 1].key)} style={ghostBtn}>← Geri</button>}
           <button type="button" disabled={sending} onClick={last ? () => send('approve') : next} style={{ ...primaryBtn(sending), flex: 1, padding: '14px 18px', fontSize: 16, fontWeight: 800 }}>
-            {last ? (sending ? 'Yayınlanıyor…' : 'Projemi yayınla') : 'Doğru, devam →'}
+            {last ? (sending ? 'Gönderiliyor…' : 'Onayla ve gönder') : 'Doğru, devam →'}
           </button>
         </div>
       </div>

@@ -38,6 +38,13 @@ export default async function handler(req, res) {
     const { data: cur } = await supabase.from('properties').select('address').eq('id', id).single();
     if (cur && (cur.address || '') !== (data.address || '')) { data.latitude = null; data.longitude = null; data.location_verified = false; }
   }
+  // Застройщик прислал данные по ссылке: публикуем кнопкой в блоке одобрения, иначе его правки и фото не попали бы на сайт
+  if (data.listing_status === 'confirmed') {
+    const { data: last } = await supabase.from('project_approvals').select('status, property:properties(listing_status)').eq('property_id', id).order('sent_at', { ascending: false }).limit(1);
+    if (last?.[0]?.status === 'approved' && last[0].property?.listing_status !== 'confirmed') {
+      return res.status(400).json({ error: 'Застройщик прислал данные. Опубликуйте проект кнопкой «Проверено — опубликовать на сайте» в блоке «Одобрение застройщика».' });
+    }
+  }
   // Публикация проекта из кабинета — только после проверки фирмы (account_status = active)
   if (data.listing_status === 'confirmed') {
     const { data: cur } = await supabase.from('properties').select('id, created_via, listing_status, developer:developers(account_status)').eq('id', id).single();
