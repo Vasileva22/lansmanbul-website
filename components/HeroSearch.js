@@ -146,7 +146,7 @@ export default function HeroSearch({ filters, setFilters, properties = [], uniqu
                 </div>
                 <div className="hs-act">
                   <button type="button" className="hs-clear" disabled={!n} onClick={() => setFilters((prev) => ({ ...prev, selectedLocations: [] }))}>{t('hero.reset')}</button>
-                  <button type="button" className="hs-done" onClick={() => setOpen(null)}>{showText}</button>
+                  <button type="button" className="hs-done" onClick={() => { setOpen(null); onSearch(); }}>{showText}</button>
                 </div>
               </div>
             )}
@@ -178,7 +178,7 @@ export default function HeroSearch({ filters, setFilters, properties = [], uniqu
                 </div>
                 <div className="hs-act">
                   <button type="button" className="hs-clear" onClick={() => setFilters((prev) => ({ ...prev, selectedRooms: [], selectedPropertyType: 'all' }))}>{t('hero.reset')}</button>
-                  <button type="button" className="hs-done" onClick={() => setOpen(null)}>{showText}</button>
+                  <button type="button" className="hs-done" onClick={() => { setOpen(null); onSearch(); }}>{showText}</button>
                 </div>
               </div>
             )}
