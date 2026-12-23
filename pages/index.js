@@ -183,7 +183,7 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
       ...filters.activePaymentFilters.map((x) => [pay[x] ? t(pay[x]) : x, () => off('activePaymentFilters', x), x]),
     ];
   }, [filters, t, num]);
-  const hiddenNoPrice = useMemo(() => unknownPriceCount(masterProperties, filters), [masterProperties, filters]);
+  const hiddenNoPrice = useMemo(() => unknownPriceCount(masterProperties, filters, { isForeigner }), [masterProperties, filters, isForeigner]);
 
   const firstRender = useRef(true);
   useEffect(() => {
