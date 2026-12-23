@@ -33,7 +33,8 @@ export default function FirmProfileBlock({ developer }) {
         <span style={{ fontSize: 17, fontWeight: 800, color: '#0f172a' }}>{developer.name}</span>
         <CheckedBadge style={{ fontSize: 13, background: '#E1F5EE', color: '#085041', padding: '4px 10px', borderRadius: 999 }} />
       </div>
-      {row(t('firm.license'), [t('firm.licenseValue', { no: p.license.no }), p.license.group && t('firm.licenseGroup', { g: p.license.group })].filter(Boolean).join(' · '))}
+      {/* \u2066…\u2069: в арабском группы цифр номера не должны меняться местами */}
+      {row(t('firm.license'), [t('firm.licenseValue', { no: `\u2066${p.license.no}\u2069` }), p.license.group && t('firm.licenseGroup', { g: p.license.group })].filter(Boolean).join(' · '))}
       {p.founded_year && row(t('firm.founded'), p.founded_year)}
       {p.projects.length > 0 && (
         <>
@@ -48,7 +49,7 @@ export default function FirmProfileBlock({ developer }) {
           </ul>
         </>
       )}
-      <p style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5, margin: '14px 0 0' }}>{t('firm.note')}</p>
+      <p style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5, margin: '14px 0 0' }}>{t(p.projects.length > 0 ? 'firm.note' : 'firm.noteLicense')}</p>
     </div>
   );
 }
