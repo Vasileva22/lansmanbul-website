@@ -66,7 +66,7 @@
 .ct-bar h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
 .ct-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ct-btn, .ct-sort select, .ct-view { min-height: 40px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--card); font: inherit; font-size: 14.5px; color: var(--ink); box-sizing: border-box; }
-.ct-btn { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; cursor: pointer; }
+.ct-btn { display: none; align-items: center; gap: 8px; padding: 0 14px; cursor: pointer; }
 .ct-btn:hover, .ct-sort select:hover { border-color: var(--green); }
 .ct-btn b { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--deep); color: #fff; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
 .ct-sort { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--ink-2); }
@@ -80,7 +80,7 @@
 .ct-chips .all { background: none; text-decoration: underline; text-underline-offset: 3px; }
 .ct-note { margin: 0 0 16px; font-size: 14px; color: var(--ink-2); }
 .ct-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.ct-main.wide .ct-grid, .ct-grid.wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ct-grid.wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ct-empty { padding: 56px 20px; text-align: center; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
 .ct-empty h3 { margin: 0; font-size: 18px; font-weight: 600; }
 .ct-empty p { margin: 8px 0 20px; color: var(--ink-2); }
@@ -94,11 +94,10 @@
 /* Фильтры */
 .sf-back { display: none; }
 .sf { width: 264px; flex-shrink: 0; position: sticky; top: 88px; max-height: calc(100vh - 104px); display: flex; flex-direction: column; box-sizing: border-box; }
-.sf.off { display: none; }
 .sf-head { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 6px; }
 .sf-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--ink); }
 .sf-x, .sf-foot { display: none; }
-.sf-body { overflow-y: auto; padding-inline-end: 6px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; overscroll-behavior: contain; }
+.sf-body { overflow-y: auto; margin-inline-start: -4px; padding-inline: 4px 6px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; overscroll-behavior: contain; }
 .sf-g { border-top: 1px solid var(--line); padding: 14px 0; }
 .sf-g > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; color: var(--ink); }
 .sf-g > summary::-webkit-details-marker, .ip-q > summary::-webkit-details-marker { display: none; }
@@ -250,14 +249,15 @@
 
 @media (max-width: 1180px) {
   .ct-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ct-main.wide .ct-grid, .ct-grid.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ct-grid.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hs-bar { grid-template-columns: minmax(0, 1fr) auto; }
   .hs-f.hs-last { border-inline-start: 0; border-top: 1px solid var(--line); }
   .hs-rooms { border-inline-start: 1px solid var(--line); }
 }
 @media (max-width: 1024px) {
   /* Фильтры на телефоне и планшете — отдельный экран поверх каталога */
-  .sf, .sf.off { display: none; }
+  .ct-btn { display: inline-flex; }
+  .sf { display: none; }
   .sf.show { display: flex; position: fixed; inset-block: 0; inset-inline-end: 0; z-index: 10000; width: min(420px, 100%); max-height: none; background: var(--card); padding: 12px 20px 0; }
   .sf-back.show { display: block; position: fixed; inset: 0; z-index: 9999; background: rgba(10, 46, 42, .5); }
   .sf-head { gap: 16px; } .sf-head h2 { flex: 1; }
@@ -284,7 +284,7 @@
   .hs-pop { width: auto; inset-inline: 0; max-width: none; }
   .hs-trust { flex-direction: column; } .hs-trust li + li { margin: 0; padding: 0; border: 0; }
   .ct { padding: 20px 16px 48px; }
-  .ct-grid, .ct-main.wide .ct-grid, .ct-grid.wide { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ct-grid, .ct-grid.wide { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .ct-bar h2 { width: 100%; font-size: 20px; }
   .ct-tools { width: 100%; } .ct-sort span { display: none; } .ct-sort { flex: 1; min-width: 0; } .ct-sort select { width: 100%; min-width: 0; }
   .ct-btn, .ct-sort select, .ct-view { min-height: 44px; font-size: 15px; }

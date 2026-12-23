@@ -63,7 +63,6 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
 
   const [masterProperties, setMasterProperties] = useState(initialProperties || []);
   
-  const [isSidebarHidden, setIsSidebarHidden] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [layout, setLayout] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
@@ -295,18 +294,17 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
           activeCount={activeFilterCount}
           isMobileSidebarOpen={isMobileSidebarOpen}
           setIsMobileSidebarOpen={setIsMobileSidebarOpen}
-          isSidebarHidden={isSidebarHidden}
           usdRate={usdRate}
           uniqueYears={uniqueYears}
         />
 
-        <div className={`ct-main${isSidebarHidden ? ' wide' : ''}`}>
+        <div className="ct-main">
           <div className="ct-bar">
             <h2>{t('catalog.listed', { n: filteredProperties.length })}</h2>
             <div className="ct-tools">
-              <button type="button" className="ct-btn ct-f" onClick={() => (window.matchMedia('(max-width: 1024px)').matches ? setIsMobileSidebarOpen(true) : setIsSidebarHidden(!isSidebarHidden))}>
+              <button type="button" className="ct-btn ct-f" onClick={() => setIsMobileSidebarOpen(true)}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
-                <span>{isSidebarHidden ? t('catalog.showFilters') : t('catalog.filters')}</span>{activeFilterCount > 0 && <b>{activeFilterCount}</b>}
+                <span>{t('catalog.filters')}</span>{activeFilterCount > 0 && <b>{activeFilterCount}</b>}
               </button>
               <label className="ct-sort"><span>{t('catalog.sortBy')}</span>
                 <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t('catalog.sortAria')}>

@@ -180,7 +180,7 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
           </dl>
         )}
 
-        <StageBar stage={property?.construction_stage} updatedAt={property?.stage_updated_at} />
+        {property?.construction_stage !== 'teslim' && <StageBar stage={property?.construction_stage} updatedAt={property?.stage_updated_at} />}
 
         {campaign && <p className="pc-campaign">{campaign.text} <span>{t('card.lastDay', { date: date(campaign.until) })}</span></p>}
         {payment && <p className="pc-pay">{payment}</p>}

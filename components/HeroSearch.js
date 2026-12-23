@@ -50,7 +50,7 @@ export default function HeroSearch({ filters, setFilters, properties = [], uniqu
     });
     return Array.from(map.values())
       .map((d) => ({ ...d, hoods: Array.from(d.hoods, ([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name, 'tr')) }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'tr')); // где проектов больше, тот район выше
   }, [properties]);
 
   // Поиск: район, квартал, название проекта или фирма
@@ -87,6 +87,7 @@ export default function HeroSearch({ filters, setFilters, properties = [], uniqu
   const budgetKey = BUDGETS.find((x) => x.range[0] === filters.priceRange[0] && x.range[1] === filters.priceRange[1])?.key || '';
 
   const n = filters.selectedLocations.length;
+  const showText = resultCount ? t('hero.showN', { n: resultCount }) : t('hero.showNone');
   const locationText = n === 0 ? t('hero.locationPlaceholder') : n <= 2 ? filters.selectedLocations.map(locationLabel).join(', ') : t('hero.locationsSelected', { n });
 
   const districtRow = (d) => {
@@ -145,7 +146,7 @@ export default function HeroSearch({ filters, setFilters, properties = [], uniqu
                 </div>
                 <div className="hs-act">
                   <button type="button" className="hs-clear" disabled={!n} onClick={() => setFilters((prev) => ({ ...prev, selectedLocations: [] }))}>{t('hero.reset')}</button>
-                  <button type="button" className="hs-done" onClick={() => setOpen(null)}>{t('hero.showN', { n: resultCount })}</button>
+                  <button type="button" className="hs-done" onClick={() => setOpen(null)}>{showText}</button>
                 </div>
               </div>
             )}
@@ -156,7 +157,7 @@ export default function HeroSearch({ filters, setFilters, properties = [], uniqu
             <div className="hs-chips">
               {quickRooms.map(({ value, label }) => <button key={value} type="button" className="hs-chip" aria-pressed={filters.selectedRooms.includes(value)} onClick={() => toggleRoom(value)}><bdi>{label}</bdi></button>)}
               <button type="button" className="hs-chip more" aria-haspopup="dialog" aria-expanded={open === 'room'} aria-pressed={otherRooms.length > 0 || type !== 'all'} title={t('hero.allRoomsTitle')} onClick={() => setOpen(open === 'room' ? null : 'room')}>
-                {type === 'all' ? t('hero.all') : t(type === 'Villa' ? 'hero.typeVilla' : 'hero.typeFlat')}<Chevron />
+                {otherRooms.length > 0 ? <bdi>{otherRooms.length > 2 ? `${t('hero.all')} (${otherRooms.length})` : otherRooms.join(', ')}</bdi> : type === 'all' ? t('hero.all') : t(type === 'Villa' ? 'hero.typeVilla' : 'hero.typeFlat')}<Chevron />
               </button>
             </div>
             {open === 'room' && (
@@ -177,7 +178,7 @@ export default function HeroSearch({ filters, setFilters, properties = [], uniqu
                 </div>
                 <div className="hs-act">
                   <button type="button" className="hs-clear" onClick={() => setFilters((prev) => ({ ...prev, selectedRooms: [], selectedPropertyType: 'all' }))}>{t('hero.reset')}</button>
-                  <button type="button" className="hs-done" onClick={() => setOpen(null)}>{t('hero.showN', { n: resultCount })}</button>
+                  <button type="button" className="hs-done" onClick={() => setOpen(null)}>{showText}</button>
                 </div>
               </div>
             )}
@@ -201,7 +202,7 @@ export default function HeroSearch({ filters, setFilters, properties = [], uniqu
             )}
           </div>
 
-          <button type="button" className="hs-go" onClick={() => { setOpen(null); onSearch(); }}>{t('hero.showN', { n: resultCount })}</button>
+          <button type="button" className="hs-go" onClick={() => { setOpen(null); onSearch(); }}>{showText}</button>
         </div>
 
         <ul className="hs-trust"><li>{t('hero.trustNoFee')}</li><li>{t('hero.trustVerified')}</li><li>{t('hero.trustStage')}</li></ul>

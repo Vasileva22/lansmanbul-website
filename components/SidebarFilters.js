@@ -46,7 +46,7 @@ const Check = ({ checked, onChange, count, children }) => (
 const Group = ({ title, open, children }) => <details className="sf-g" open={open}><summary>{title}</summary><div className="sf-gb">{children}</div></details>;
 
 // Правило панели: фильтр виден, только если в каталоге есть что по нему найти (или он уже включён)
-export default function SidebarFilters({ filteredProperties = [], allProperties = [], filters, setFilters, onClearFilters, activeCount = 0, isMobileSidebarOpen, setIsMobileSidebarOpen, isSidebarHidden, usdRate, uniqueYears = [] }) {
+export default function SidebarFilters({ filteredProperties = [], allProperties = [], filters, setFilters, onClearFilters, activeCount = 0, isMobileSidebarOpen, setIsMobileSidebarOpen, usdRate, uniqueYears = [] }) {
   const { t, num } = useT();
   const set = (patch) => setFilters((prev) => ({ ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) }));
   const features = filters.activeFeatureFilters;
@@ -60,8 +60,10 @@ export default function SidebarFilters({ filteredProperties = [], allProperties 
       foreign: Object.fromEntries(FOREIGN.map((x) => [x.tag, list.filter((p) => p.foreign?.[x.field] === true).length])),
       area: list.filter((p) => p.area_min || p.area_max).length,
     });
-    return { all: c(allProperties), now: c(filteredProperties) };
-  }, [allProperties, filteredProperties]);
+    // Статусы складываются («или»), поэтому их числа считаем без самого фильтра статуса
+    const byStatus = c(allProperties.filter((p) => matchProject(p, { ...filters, selectedStatuses: [] }))).status;
+    return { all: c(allProperties), now: { ...c(filteredProperties), status: byStatus } };
+  }, [allProperties, filteredProperties, filters]);
   const has = (k) => features.includes(k) || count.all.feature[k] > 0;
 
   // «Только подтверждённые» нужен, когда в каталоге есть и подтверждённые, и справочные карточки
@@ -83,7 +85,7 @@ export default function SidebarFilters({ filteredProperties = [], allProperties 
   return (
     <>
       <div className={`sf-back${isMobileSidebarOpen ? ' show' : ''}`} onClick={() => setIsMobileSidebarOpen(false)} />
-      <aside className={`sf${isSidebarHidden ? ' off' : ''}${isMobileSidebarOpen ? ' show' : ''}`} aria-label={t('filters.title')}>
+      <aside className={`sf${isMobileSidebarOpen ? ' show' : ''}`} aria-label={t('filters.title')}>
         <div className="sf-head">
           <h2>{t('filters.title')}</h2>
           {activeCount > 0 && <button type="button" className="sf-clear" onClick={onClearFilters}>{t('filters.clear')}</button>}
@@ -100,7 +102,7 @@ export default function SidebarFilters({ filteredProperties = [], allProperties 
 
           {statuses.length > 1 && (
             <Group title={t('filters.status')} open>
-              {statuses.map((s) => <Check key={s} checked={filters.selectedStatuses.includes(s)} count={count.all.status[s]} onChange={() => set((f) => ({ selectedStatuses: toggle(f.selectedStatuses, s) }))}>{t(`status.${s}`)}</Check>)}
+              {statuses.map((s) => <Check key={s} checked={filters.selectedStatuses.includes(s)} count={count.now.status[s]} onChange={() => set((f) => ({ selectedStatuses: toggle(f.selectedStatuses, s) }))}>{t(`status.${s}`)}</Check>)}
             </Group>
           )}
 
@@ -146,7 +148,7 @@ export default function SidebarFilters({ filteredProperties = [], allProperties 
           )}
         </div>
 
-        <div className="sf-foot"><button type="button" className="hs-done" onClick={() => setIsMobileSidebarOpen(false)}>{t('hero.showN', { n: filteredProperties.length })}</button></div>
+        <div className="sf-foot"><button type="button" className="hs-done" onClick={() => setIsMobileSidebarOpen(false)}>{filteredProperties.length ? t('hero.showN', { n: filteredProperties.length }) : t('hero.showNone')}</button></div>
       </aside>
     </>
   );
