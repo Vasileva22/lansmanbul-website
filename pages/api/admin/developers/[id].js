@@ -14,7 +14,6 @@ export default async function handler(req, res) {
   const { data, errors } = normalizeDeveloper(req.body);
   if (Object.keys(errors).length) return res.status(400).json({ error: 'Проверьте поля', fields: errors });
 
-  if ('is_verified' in data) data.verified_at = data.is_verified ? new Date().toISOString() : null;
   data.updated_at = new Date().toISOString();
 
   const supabase = getSupabaseAdmin();

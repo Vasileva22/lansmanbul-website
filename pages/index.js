@@ -3,6 +3,7 @@ import { DEFAULT_FILTERS, matchProject, sortProjects, SORTS, unknownPriceCount, 
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
+import Link from 'next/link';
 
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -426,6 +427,7 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
                   style={{ padding: '8px 12px', borderRadius: 10, border: '1px solid #d6dfdb', background: '#fff', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: '#04342C', cursor: 'pointer' }}>
                   {SORTS.map((o) => <option key={o.value} value={o.value}>{t(`sort.${o.value}`)}</option>)}
                 </select>
+                {sort === 'recommended' && <Link href="/nasil-calisir#siralama" style={{ fontSize: 13, color: '#0F6E56', textDecoration: 'underline' }}>{t('firm.sortHow')}</Link>}
               </label>
             </div>
             {hiddenNoPrice > 0 && (

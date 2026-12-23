@@ -8,7 +8,9 @@ import { getBrowserSupabase } from '../../lib/supabaseBrowser';
 import { toCardShape, formatDelivery } from '../../lib/projects';
 import { AMENITIES, AMENITY_GROUPS } from '../../lib/filters';
 import { ANKARA_DISTRICTS, PROJECT_STATUSES, PROPERTY_TYPE_OPTIONS, STAGE_OPTIONS, MONTHS_TR, ROOM_TYPES, MAX_PHOTOS, todayTR, normalizeCabinetInput } from '../../lib/cabinetProject';
-import { ONAY_STEPS, checkEdits, checkPhotos, checkFirm, checkConsents, stepOfField } from '../../lib/onayForm';
+import ProfileFields from '../firm/ProfileFields';
+import { emptyProfile, checkProfile, isProfileEmpty } from '../../lib/firmProfile';
+import { ONAY_STEPS as ALL_STEPS, checkEdits, checkPhotos, checkFirm, checkConsents, stepOfField } from '../../lib/onayForm';
 
 const MapPicker = dynamic(() => import('../cabinet/MapPicker'), { ssr: false });
 
@@ -264,7 +266,7 @@ function StepFirm({ form, setF, errors, requestUpload }) {
 }
 
 // ——— 5. Последний взгляд и отправка на проверку ———
-function StepPublish({ project, edits, photos, form, setF, errors, goTo }) {
+function StepPublish({ project, edits, photos, form, profile, setF, errors, goTo }) {
   const property = useMemo(() => {
     const { data } = normalizeCabinetInput(edits);
     return toCardShape({ ...project, ...data, listing_kind: project.listing_kind || 'project', listing_status: 'confirmed', city: 'Ankara', developer: project.developer || { name: form.company_name }, property_images: [{ image_url: photos }] }, { preview: true });
@@ -276,7 +278,8 @@ function StepPublish({ project, edits, photos, form, setF, errors, goTo }) {
     ['Fotoğraf', photos.length ? `${photos.length} fotoğraf` : 'Fotoğrafsız', 'foto'],
     ['Firma', `${form.company_name} · VN ${form.tax_number}`, 'firma'],
     ['Yapı ruhsatı', form.permit_status === 'var' ? `${form.permit_number} · ${form.permit_authority}` : 'Henüz yok', 'firma'],
-  ];
+    profile && ['Tecrübe', isProfileEmpty(profile) ? 'Eklenmedi' : `Yetki belgesi ${profile.license_no} · ${profile.projects.filter((p) => p.name.trim()).length} proje`, 'tecrube'],
+  ].filter(Boolean);
   return (
     <>
       <div>
@@ -332,7 +335,10 @@ function OtherAnswer({ kind, form, setF, errors, sending, message, onBack, onSen
   );
 }
 
-export default function OnayWizard({ token, project, draft, initialEdits, initialPhotos, renderDone }) {
+export default function OnayWizard({ token, project, draft, initialEdits, initialPhotos, askProfile = true, topAvailable = true, renderDone }) {
+  // Профиль фирмы уже проверен или ждёт проверки — второй раз не спрашиваем
+  const ONAY_STEPS = useMemo(() => ALL_STEPS.filter((s) => askProfile || s.key !== 'tecrube'), [askProfile]);
+  const [profile, setProfile] = useState(emptyProfile);
   const [step, setStep] = useState('proje');
   const [edits, setEdits] = useState(initialEdits);
   const [photos, setPhotos] = useState(initialPhotos);
@@ -349,13 +355,14 @@ export default function OnayWizard({ token, project, draft, initialEdits, initia
   const storeKey = `lb-onay-${token}`;
 
   // Правки проекта сохраняются в этом телефоне: можно закрыть WhatsApp и вернуться.
-  // Данные фирмы и человека не сохраняем.
+  // Налоговый номер, разрешение и данные человека не сохраняем.
   useEffect(() => {
     try {
       const s = JSON.parse(localStorage.getItem(storeKey) || 'null');
       if (s?.edits && Array.isArray(s.edits.layouts)) {
         setEdits((e) => ({ ...e, ...s.edits }));
         if (Array.isArray(s.photos)) setPhotos(s.photos);
+        if (Array.isArray(s.profile?.projects)) setProfile(s.profile);
         if (['proje', 'daireler', 'foto', 'firma'].includes(s.step)) setStep(s.step);
       }
     } catch { /* хранилище недоступно — просто начинаем с начала */ }
@@ -363,8 +370,8 @@ export default function OnayWizard({ token, project, draft, initialEdits, initia
   }, [storeKey]);
   useEffect(() => {
     if (!restored || done) return;
-    try { localStorage.setItem(storeKey, JSON.stringify({ edits, photos, step: step === 'yayin' ? 'firma' : step })); } catch { /* нет места */ }
-  }, [restored, done, storeKey, edits, photos, step]);
+    try { localStorage.setItem(storeKey, JSON.stringify({ edits, photos, profile, step: ['yayin', 'tecrube'].includes(step) ? 'firma' : step })); } catch { /* нет места */ }
+  }, [restored, done, storeKey, edits, photos, profile, step]);
 
   const clearErr = (keys) => { setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !keys.includes(k) && !(keys.includes('layouts') && k.startsWith('layout'))))); setMessage(''); };
   const setMany = (patch) => { setEdits((e) => ({ ...e, ...patch })); clearErr(Object.keys(patch)); };
@@ -390,6 +397,7 @@ export default function OnayWizard({ token, project, draft, initialEdits, initia
     if (key === 'proje' || key === 'daireler') return Object.fromEntries(Object.entries(checkEdits(edits).errors).filter(([k]) => stepOfField(k) === key));
     if (key === 'foto') return checkPhotos({ photos, consent_media_rights: form.consent_media_rights });
     if (key === 'firma') return checkFirm(form).errors;
+    if (key === 'tecrube') return isProfileEmpty(profile) ? {} : checkProfile(profile).errors;
     return checkConsents(form);
   }
   function next() {
@@ -406,7 +414,7 @@ export default function OnayWizard({ token, project, draft, initialEdits, initia
     }
     setSending(true); setMessage(''); setErrors({});
     try {
-      const json = await post(`/api/onay/${token}`, { ...form, decision, ...(decision === 'approve' ? { edits, photos } : {}) });
+      const json = await post(`/api/onay/${token}`, { ...form, decision, ...(decision === 'approve' ? { edits, photos, ...(askProfile && !isProfileEmpty(profile) ? { profile } : {}) } : {}) });
       try { localStorage.removeItem(storeKey); } catch { /* не страшно */ }
       setDone(json);
       window.scrollTo(0, 0);
@@ -445,7 +453,8 @@ export default function OnayWizard({ token, project, draft, initialEdits, initia
       {step === 'daireler' && <StepLayouts edits={edits} set={set} errors={errors} />}
       {step === 'foto' && <StepPhotos photos={photos} setPhotos={(u) => { setPhotos(u); clearErr(['photos']); }} form={form} setF={setF} errors={errors} requestUpload={requestUpload} />}
       {step === 'firma' && <StepFirm form={form} setF={setF} errors={errors} requestUpload={requestUpload} />}
-      {last && <StepPublish project={project} edits={edits} photos={photos} form={form} setF={setF} errors={errors} goTo={goTo} />}
+      {step === 'tecrube' && <ProfileFields profile={profile} onChange={(p) => { setProfile(p); clearErr(Object.keys(errors).filter((k) => k.startsWith('fp_'))); }} errors={errors} requestUpload={requestUpload} offer={topAvailable} />}
+      {last && <StepPublish project={project} edits={edits} photos={photos} form={form} profile={askProfile ? profile : null} setF={setF} errors={errors} goTo={goTo} />}
 
       {/* нижняя панель: всегда под пальцем */}
       <div style={{ position: 'sticky', bottom: 0, zIndex: 1100, background: 'rgba(246,247,245,.96)', backdropFilter: 'blur(6px)', padding: '10px 0 12px' }}>
@@ -453,7 +462,7 @@ export default function OnayWizard({ token, project, draft, initialEdits, initia
         <div style={{ display: 'flex', gap: 10 }}>
           {idx > 0 && <button type="button" onClick={() => goTo(ONAY_STEPS[idx - 1].key)} style={ghostBtn}>← Geri</button>}
           <button type="button" disabled={sending} onClick={last ? () => send('approve') : next} style={{ ...primaryBtn(sending), flex: 1, padding: '14px 18px', fontSize: 16, fontWeight: 800 }}>
-            {last ? (sending ? 'Gönderiliyor…' : 'Onayla ve gönder') : 'Doğru, devam →'}
+            {last ? (sending ? 'Gönderiliyor…' : 'Onayla ve gönder') : step === 'tecrube' ? (isProfileEmpty(profile) ? 'Şimdilik atla →' : 'Devam →') : 'Doğru, devam →'}
           </button>
         </div>
       </div>
