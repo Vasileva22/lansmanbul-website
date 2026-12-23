@@ -421,14 +421,16 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
               <h2 className="catalog-count-text">
                 {t('catalog.listed', { n: filteredProperties.length })}
               </h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px 10px', flexWrap: 'wrap' }}>
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: '#475569' }}>
                 {t('catalog.sortBy')}
                 <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t('catalog.sortAria')}
                   style={{ padding: '8px 12px', borderRadius: 10, border: '1px solid #d6dfdb', background: '#fff', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: '#04342C', cursor: 'pointer' }}>
                   {SORTS.map((o) => <option key={o.value} value={o.value}>{t(`sort.${o.value}`)}</option>)}
                 </select>
-                {sort === 'recommended' && <Link href="/nasil-calisir#siralama" style={{ fontSize: 13, color: '#0F6E56', textDecoration: 'underline' }}>{t('firm.sortHow')}</Link>}
               </label>
+              {sort === 'recommended' && <Link href="/nasil-calisir#siralama" style={{ fontSize: 13, color: '#0F6E56', textDecoration: 'underline', whiteSpace: 'nowrap', padding: '6px 0' }}>{t('firm.sortHow')}</Link>}
+              </div>
             </div>
             {hiddenNoPrice > 0 && (
               <p style={{ fontSize: 13, color: '#5B6B68', margin: '4px 0 0', width: '100%' }}>
