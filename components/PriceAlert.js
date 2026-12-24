@@ -29,7 +29,7 @@ export default function PriceAlert({ projectId }) {
 
   if (state === 'done') {
     return (
-      <div className="rounded-2xl p-4 text-sm" style={{ background: '#E1F5EE', color: '#085041' }} role="status">
+      <div className="rounded-2xl p-4 text-sm" style={{ background: '#E9F0ED', color: '#0D3B36' }} role="status">
         <div className="font-extrabold mb-1">✓ {t('alert.doneTitle')}</div>
         {t('alert.doneText')}
       </div>
@@ -39,7 +39,7 @@ export default function PriceAlert({ projectId }) {
   return (
     <form onSubmit={submit} style={{ position: 'relative' }} className="rounded-2xl border border-slate-100 p-4 flex flex-col gap-3" noValidate>
       <div>
-        <div className="font-extrabold text-slate-800">🔔 {t('alert.title')}</div>
+        <div className="font-extrabold text-slate-800">{t('alert.title')}</div>
         <div className="text-xs text-slate-500 mt-1">{t('alert.text')}</div>
       </div>
       <label className="sr-only" htmlFor={`pa-email-${projectId}`}>{t('alert.emailLabel')}</label>
@@ -59,11 +59,11 @@ export default function PriceAlert({ projectId }) {
       <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" style={{ width: 18, height: 18, flexShrink: 0 }} />
         <span>
-          {t('alert.consent')} <Link href="/kisisel-verilerin-korunmasi" className="underline" style={{ color: '#0F6E56' }}>{t('alert.kvkk')}</Link>
+          {t('alert.consent')} <Link href="/kisisel-verilerin-korunmasi" className="underline" style={{ color: '#14564C' }}>{t('alert.kvkk')}</Link>
         </span>
       </label>
       {err && <div className="text-xs font-bold" style={{ color: '#b42318' }} role="alert">{err}</div>}
-      <button type="submit" disabled={state === 'sending'} className="w-full rounded-xl py-3 font-extrabold text-sm" style={{ background: '#0F6E56', color: '#fff', opacity: state === 'sending' ? 0.6 : 1 }}>
+      <button type="submit" disabled={state === 'sending'} className="w-full rounded-xl py-3 font-extrabold text-sm" style={{ background: '#14564C', color: '#fff', opacity: state === 'sending' ? 0.6 : 1 }}>
         {state === 'sending' ? '…' : t('alert.button')}
       </button>
     </form>

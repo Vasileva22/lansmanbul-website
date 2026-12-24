@@ -14,7 +14,7 @@ export default function CabinetLayout({ title, right, children, narrow = false }
         <meta name="robots" content="noindex, nofollow" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
-      <div style={{ minHeight: '100vh', background: C.bg, fontFamily: "'Plus Jakarta Sans', sans-serif", color: '#0f172a' }}>
+      <div style={{ minHeight: '100vh', background: C.bg, fontFamily: 'inherit', color: '#0f172a' }}>
         <header style={{ background: C.dark, color: '#E1F5EE' }}>
           <div style={{ maxWidth: 1000, margin: '0 auto', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <Link href="/" style={{ color: '#fff', textDecoration: 'none', fontWeight: 800, fontSize: 17 }}>

@@ -34,7 +34,7 @@ export default function AdminLogin() {
         <title>Вход · LansmanBul Admin</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#064e3b', fontFamily: "'Plus Jakarta Sans', sans-serif", padding: 20 }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#064e3b', fontFamily: 'inherit', padding: 20 }}>
         <form onSubmit={submit} style={{ background: '#fff', borderRadius: 18, padding: 32, width: '100%', maxWidth: 380, boxShadow: '0 20px 60px rgba(0,0,0,.25)' }}>
           <div style={{ fontWeight: 800, fontSize: 22, color: '#064e3b', marginBottom: 4 }}>
             LANSMAN<span style={{ color: '#b8964f' }}>BUL</span>

@@ -26,11 +26,11 @@ export default function LegalPage({ title, description, updated, children }) {
       <Header setFilters={() => {}} />
       <main className="bg-slate-50 min-h-screen pt-6 md:pt-10 pb-16 text-slate-800 antialiased">
         <div className="max-w-4xl mx-auto px-6">
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8 md:p-12">
-            <h1 className="text-2xl md:text-3xl font-black text-slate-900 border-b border-slate-100 pb-4 mb-2 uppercase tracking-wide">{title}</h1>
+          <div className="bg-white rounded-2xl border border-slate-100 p-8 md:p-12">
+            <h1 className="text-2xl md:text-3xl font-black text-slate-900 border-b border-slate-100 pb-4 mb-2">{title}</h1>
             <p className="text-xs text-slate-400 mb-6">{UPDATED[locale] || UPDATED.tr}: {date(updated, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
             {BINDING[locale] && (
-              <p className="text-sm mb-8" style={{ background: '#E1F5EE', color: '#085041', borderRadius: 12, padding: '10px 14px' }}>{BINDING[locale]}</p>
+              <p className="text-sm mb-8" style={{ background: '#E9F0ED', color: '#0D3B36', borderRadius: 12, padding: '10px 14px' }}>{BINDING[locale]}</p>
             )}
             <div className="space-y-5 text-sm md:text-base leading-relaxed text-slate-600">{children}</div>
           </div>

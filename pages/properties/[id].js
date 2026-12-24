@@ -17,27 +17,13 @@ import { jsonLd, escapeHtml } from '../../lib/safeHtml';
 import { backToCatalogHref } from '../../lib/catalogPlace';
 import { FEATURE_WORDS, featureKey } from '../../lib/i18nCatalog';
 const FEATURE_INDEX = Object.fromEntries(Object.entries(FEATURE_WORDS).map(([k, v]) => [featureKey(k), v]));
-// --- НАЧАЛО ВСТАВКИ: Иконки и парсинг ---
-const transportIcons = {
-  walk: <span style={{fontSize: '18px'}}>🚶</span>,
-  drive: <span style={{fontSize: '18px'}}>🚗</span>
-};
-
-const parseNewLocation = (str) => {
-  if (!str || str === 'EMPTY' || str.includes('::')) return [];
-  return str.split(',').map(item => {
-    const parts = item.split('|');
-    if (parts.length < 2) return null;
-    return {
-      name: parts[0]?.trim(),
-      time: parts[1]?.trim(),
-      type: parts[2]?.trim().toLowerCase() === 'drive' ? 'drive' : 'walk'
-    };
-  }).filter(Boolean);
-};
-// --- КОНЕЦ ВСТАВКИ ---
-
 import PropertyCard from '../../components/PropertyCard';
+import AreaMap from '../../components/AreaMap';
+import { mahalleOf, roomMatches } from '../../lib/filters';
+
+// «Сообщить о цене» по e-mail: письма пока никто не отправляет, поэтому форму не показываем.
+// Включить, когда заработает рассылка (Resend): NEXT_PUBLIC_PRICE_ALERTS=on в Vercel.
+const PRICE_ALERTS = process.env.NEXT_PUBLIC_PRICE_ALERTS === 'on';
 
 // Блок для иностранных покупателей: честно, без гарантий
 function ForeignBuyerBlock({ foreign, isReference, district }) {
@@ -48,7 +34,7 @@ function ForeignBuyerBlock({ foreign, isReference, district }) {
   const rooms = (list) => (!isReference && list.length ? ` (${list.join(', ')})` : '');
   const Row = ({ ok, title, text }) => (
     <div className="flex gap-3 items-start py-2">
-      <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${ok ? 'bg-[#E1F5EE] text-[#0F6E56]' : 'bg-slate-100 text-slate-500'}`}>{ok ? '✓' : '–'}</span>
+      <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${ok ? 'bg-[#E9F0ED] text-[#14564C]' : 'bg-slate-100 text-slate-500'}`}>{ok ? '✓' : '–'}</span>
       <div>
         <div className="text-sm font-bold text-slate-800">{title}</div>
         <div className="text-xs text-slate-500 leading-relaxed">{text}</div>
@@ -67,10 +53,10 @@ function ForeignBuyerBlock({ foreign, isReference, district }) {
   else if (citizenship === false) citText = t('foreign.citNo');
   else citText = t('foreign.noPrice');
   return (
-    <div className="bg-white rounded-2xl border border-slate-100 p-5 md:p-6 shadow-sm">
+    <div className="pd-box">
       <div className="flex items-baseline justify-between gap-3 flex-wrap mb-2">
-        <h2 className="text-lg font-extrabold text-slate-900" style={{ margin: 0 }}>{t('foreign.title')}</h2>
-        <Link href="/yabanci-alicilar" className="text-sm font-bold" style={{ color: '#0F6E56' }}>{t('foreign.guideLink')}</Link>
+        <h2 style={{ margin: 0 }}>{t('foreign.title')}</h2>
+        <Link href="/yabanci-alicilar" className="text-sm font-bold" style={{ color: '#14564C' }}>{t('foreign.guideLink')}</Link>
       </div>
       <Row ok={!isReference && residence === true} title={t('foreign.residence')} text={resText} />
       <Row ok={!isReference && citizenship === true} title={t('foreign.citizenship')} text={citText} />
@@ -119,7 +105,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
   // Вспомогательная функция сопоставления иконок у удобств
   const getFeatureIcon = () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#14564C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
   );
 
 
@@ -146,13 +132,14 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
   // === НОВОЕ: Получаем активную планировку из URL для авто-раскрытия ===
   const { room: queryRoom } = router.query;
-  const [activeAccordion, setActiveAccordion] = useState('');
+  const [activeAccordion, setActiveAccordion] = useState(-1);
 
+  // Открываем первую подходящую планировку из ссылки (?room=2+1)
   useEffect(() => {
-    if (queryRoom) {
-      setActiveAccordion(String(queryRoom).trim());
-    }
-  }, [queryRoom]);
+    if (!queryRoom || !Array.isArray(property?.layouts)) return;
+    const i = property.layouts.findIndex((l) => roomMatches(String(l.rooms || '').trim(), String(queryRoom).replace(/ /g, '+').trim()));
+    if (i >= 0) setActiveAccordion(i);
+  }, [queryRoom, property?.layouts]);
   // ===================================================================
 
   // Учёт просмотра страницы (анонимно, один раз за сеанс вкладки; админский предпросмотр не считаем)
@@ -169,7 +156,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
   // Карта Яндекса
   useEffect(() => {
-    if (typeof window === 'undefined' || !property) return;
+    if (typeof window === 'undefined' || !property) return undefined;
     const lat = parseFloat(property.latitude);
     const lng = parseFloat(property.longitude);
 
@@ -189,7 +176,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
             balloonContent: escapeHtml(property.testproje),
           }, {
             preset: 'islands#dotIcon',
-            iconColor: '#0F6E56',
+            iconColor: '#14564C',
           });
 
           mapInstance.current.geoObjects.add(placemark);
@@ -224,7 +211,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
         <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
           <h2 className="text-2xl font-black text-slate-800 mb-2">{t('detail.notFoundTitle')}</h2>
           <p className="text-slate-500 mb-6">{t('detail.notFoundText')}</p>
-          <Link href="/" className="px-6 py-3 bg-[#0F6E56] text-white rounded-xl font-bold hover:bg-[#085041] transition">
+          <Link href="/" className="px-6 py-3 bg-[#14564C] text-white rounded-xl font-bold hover:bg-[#0D3B36] transition">
             {t('detail.backHome')}
           </Link>
         </div>
@@ -264,6 +251,8 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
     : layouts;
   // ============================================
 
+  // Рядом с подписью «начальная цена» слово «от» не повторяем
+  const formatStart = (val) => { const n = Number(String(val ?? '').replace(/[^0-9]/g, '')); return n ? `${num(n)} TL` : t('card.askPrice'); };
   const formatPrice = (val) => {
     if (!val) return t('card.askPrice');
     let numOnly = String(val).replace(/[^0-9]/g, '');
@@ -290,16 +279,20 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
   // «Öne çıkan özellikler»: показываем только то, что известно (без «Belirtilmemiş»)
   const katSayisi = property['Kat Sayısı'] || property.Kat_Sayisi || property.katsayisi;
+  const roomsText = Array.from(new Set([...(property.room_types || []), ...layouts.map((l) => roomLabel(l.rooms))].map((r) => String(r).trim()).filter(Boolean)))
+    .sort((a, b) => parseFloat(a.replace(',', '.')) - parseFloat(b.replace(',', '.'))).join(', ');
+  const place = [mahalleOf(property), property.district || 'Ankara'].filter(Boolean).join(', ');
   const highlightTiles = [
-    property.area_min && { label: t('detail.tileArea'), icon: 'M3 21 21 3M3 21h6M3 21v-6M7 17l2 2M11 13l2 2M15 9l2 2', value: property.area_max && property.area_max > property.area_min ? `${property.area_min}–${property.area_max} m²` : `${property.area_min} m²` },
-    property['card odalar'] && { label: t('detail.tileRooms'), icon: 'M4 21h16M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M14 12h.01', value: property['card odalar'] },
-    katSayisi && { label: t('detail.tileFloors'), icon: 'M12 3 3 8l9 5 9-5-9-5ZM3 13l9 5 9-5M3 17l9 5 9-5', value: t('detail.floorsValue', { n: katSayisi }) },
-    property.Teslim_Yili && { label: t('detail.tileDelivery'), icon: 'M3 5h18v16H3zM16 3v4M8 3v4M3 10h18', value: monthYear(property.Teslim_Yili) },
-    property.konutcesit && { label: t('detail.tileStatus'), icon: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4', value: statusLabel(property.konutcesit) },
+    property.area_min && { label: t('detail.tileArea'), value: property.area_max && property.area_max > property.area_min ? `${property.area_min}–${property.area_max} m²` : `${property.area_min} m²` },
+    roomsText && { label: t('detail.tileRooms'), value: roomsText },
+    katSayisi && { label: t('detail.tileFloors'), value: t('detail.floorsValue', { n: katSayisi }) },
+    property.Teslim_Yili && { label: t('detail.tileDelivery'), value: monthYear(property.Teslim_Yili) },
+    property.developer?.name && { label: t('card.factDeveloper'), value: property.developer.name },
+    property.konutcesit && { label: t('detail.tileStatus'), value: statusLabel(property.konutcesit) },
   ].filter(Boolean);
   // Справочная карточка: карту и «рядом» показываем только если точка проверена по адресу
   const showMap = !isReference || property.location_verified === true;
-  const formattedRoomType = property['card odalar'] || 'daire';
+  const formattedRoomType = roomsText || 'yeni';
   
   const mainWaMsg = `Merhaba, lansmanbul.com portalında yer alan ${property.testproje || ''} projenizdeki ${formattedRoomType} daire tipi ile ilgileniyorum. Güncel boş kat listesini ve ödeme planını paylaşabilir misiniz?`;
   const planWaMsg = `Merhaba, lansmanbul.com portalında yer alan ${property.testproje || ''} projenizin ${formattedRoomType} planı için hangi katların şu an müsait olduğunu öğrenebilir miyim?`;
@@ -398,51 +391,34 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
       )}
 
       <div className="projeland-card-container bg-slate-50 text-slate-800 antialiased min-h-screen relative pt-5 md:pt-8 pb-12">
-        <div className="max-w-[1400px] mx-auto px-5">
+        <div className="max-w-[1280px] mx-auto px-5">
           
           {/* «Хлебные крошки»: понятно, где ты, и можно вернуться к району */}
           <nav aria-label="breadcrumb" className="text-sm text-slate-500 mb-3 flex flex-wrap items-center gap-1.5">
-            <Link href="/" className="hover:text-[#0F6E56]">{t('detail.home')}</Link>
-            {property.district && (<><span aria-hidden="true">›</span><Link href={`/?ilce=${encodeURIComponent(property.district)}`} className="hover:text-[#0F6E56]">{property.district}</Link></>)}
+            <Link href="/" className="hover:text-[#14564C]">{t('detail.home')}</Link>
+            {property.district && (<><span aria-hidden="true">›</span><Link href={`/?ilce=${encodeURIComponent(property.district)}`} className="hover:text-[#14564C]">{property.district}</Link></>)}
             <span aria-hidden="true">›</span><span className="text-slate-700 font-semibold">{property.testproje}</span>
           </nav>
 
           {/* ШАПКА КАРТОЧКИ */}
           <header className="mb-6">
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-between items-start gap-3 w-full">
+            <div className="flex flex-col sm:flex-row sm:justify-between items-start gap-3 w-full">
               <div>
-                {property.konutcesit && (
-                  <span 
-                    className="text-white text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider inline-block"
-                    style={{ backgroundColor: property.konutcesit.toLowerCase() === 'lansman' ? '#FF9800' : '#0F6E56' }}
-                  >
-                    {statusLabel(property.konutcesit)}
-                  </span>
-                )}
-                {property.ruhsatli && (
-                  <span title={t('detail.ruhsatBadge')}
-                    className="text-[11px] font-extrabold px-3 py-1 rounded-full inline-block ml-2"
-                    style={{ color: '#085041', background: '#E1F5EE', border: '1px solid #9FE1CB' }}>
-                    {t('detail.ruhsatBadge')}
-                  </span>
-                )}
-                <h1 className="text-3xl font-black text-gray-900 mt-2" style={{ overflowWrap: 'anywhere' }}>
-                  {property.testproje || ''}
-                </h1>
-                <p className="text-gray-500 mt-1 flex items-center gap-1 text-sm">
-                  <span className="text-[#0F6E56] text-base leading-none">📍</span>
-                  <span className="break-words max-w-full">
-                    {property['İlçe/Semt'] ? `${property['İlçe/Semt']}, Ankara` : 'Ankara, Türkiye'}
-                  </span>
+                <h1 className="pd-title">{property.testproje || ''}</h1>
+                <p className="pd-place">
+                  <span>{place === 'Ankara' ? 'Ankara' : `${place}, Ankara`}</span>
+                  {property.konutcesit && <span>{statusLabel(property.konutcesit)}</span>}
+                  {isReference ? <span>{t('card.reference')}</span> : <span className="ok">{t('card.verified')}</span>}
+                  {property.ruhsatli && <span className="ok">{t('detail.ruhsatBadge')}</span>}
                 </p>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-              <button type="button" onClick={shareProject} className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0F6E56] border border-[#9FE1CB] bg-white rounded-full px-3.5 py-1.5 hover:bg-[#E1F5EE]" aria-label={t('detail.share')}>
+              <button type="button" onClick={shareProject} className="pc-btn" aria-label={t('detail.share')}>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
                 {shareCopied ? t('detail.linkCopied') : t('detail.share')}
               </button>
-              <Link href={backHref} className="back-button" id="back-button">
+              <Link href={backHref} className="pd-back">
                 {t('detail.backToCatalog')}
               </Link>
               </div>
@@ -455,23 +431,18 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
             {/* ЛЕВАЯ КОЛОНКА */}
             <div className="lg:col-span-2 space-y-8">
               
-              {/* Справочная карточка: вместо фото — пояснение */}
-              {isReference && (
-                <section style={{ background: '#E1F5EE', color: '#085041', borderRadius: 16, padding: '36px 24px', textAlign: 'center' }}>
-                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ margin: '0 auto 10px', display: 'block' }}>
-                    <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01" />
-                  </svg>
-                  <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 6 }}>{property['İlçe/Semt'] || property.city}</div>
-                  <div style={{ fontSize: 14, maxWidth: 460, margin: '0 auto', lineHeight: 1.5 }}>
-                    {t('detail.refCover')}
-                  </div>
+              {/* Нет фото — показываем, где находится проект: квартал, а при проверенном адресе точку */}
+              {galleryPhotos.length === 0 && property.area && !(showMap && property.latitude) && (
+                <section>
+                  <div className="pd-cover"><AreaMap area={property.area} label={place} width={940} height={360} linked /></div>
+                  {property.area.kind !== 'point' && <p className="pd-note">{t(`area.${property.area.kind}Note`)}</p>}
                 </section>
               )}
 
               {/* СЛАЙДЕР С ТАМБНЕЙЛАМИ */}
               {galleryPhotos.length > 0 && (
                 <section className="space-y-3">
-                  <div className="relative w-full h-[500px] rounded-2xl overflow-hidden bg-slate-950 group shadow-sm border border-slate-100">
+                  <div className="relative w-full h-[500px] rounded-2xl overflow-hidden bg-slate-950 group border border-slate-100">
                     <img 
   src={galleryPhotos[activePhotoIndex]} 
   referrerPolicy="no-referrer" 
@@ -484,7 +455,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                     <button 
                       onClick={() => openLightbox(galleryPhotos, activePhotoIndex)}
                       aria-label={t('detail.fullscreen')}
-                      className="absolute top-4 right-4 bg-black/40 backdrop-blur-md hover:bg-black/60 text-white p-3 rounded-full transition shadow-md"
+                      className="absolute top-4 right-4 bg-black/40 backdrop-blur-md hover:bg-black/60 text-white p-3 rounded-full transition"
                     >
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M20.25 3.75v4.5m0-4.5h-4.5m4.5 0L15 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 20.25v-4.5m0 4.5h-4.5m4.5 0L15 15" />
@@ -494,8 +465,8 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                     {/* Стрелки */}
                     {galleryPhotos.length > 1 && (
                       <>
-                        <button onClick={prevPhoto} aria-label={t('card.prevPhoto')} className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white w-10 h-10 rounded-full flex items-center justify-center text-lg transition opacity-100 md:opacity-0 md:group-hover:opacity-100 shadow-md">❮</button>
-                        <button onClick={nextPhoto} aria-label={t('card.nextPhoto')} className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white w-10 h-10 rounded-full flex items-center justify-center text-lg transition opacity-100 md:opacity-0 md:group-hover:opacity-100 shadow-md">❯</button>
+                        <button onClick={prevPhoto} aria-label={t('card.prevPhoto')} className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white w-10 h-10 rounded-full flex items-center justify-center text-lg transition opacity-100 md:opacity-0 md:group-hover:opacity-100">❮</button>
+                        <button onClick={nextPhoto} aria-label={t('card.nextPhoto')} className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white w-10 h-10 rounded-full flex items-center justify-center text-lg transition opacity-100 md:opacity-0 md:group-hover:opacity-100">❯</button>
                       </>
                     )}
 
@@ -506,16 +477,14 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                           onClick={() => openLightbox(planPhotosList, 0)}
                           className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-800 hover:bg-slate-700 transition"
                         >
-                          <span>📋</span>
-                          <span>{t('detail.plan')}</span>
+                                                    <span>{t('detail.plan')}</span>
                         </button>
                       )}
                       <button 
                         onClick={() => openLightbox(galleryPhotos, activePhotoIndex)}
                         className="flex items-center gap-2 px-4 py-2.5 rounded-full hover:bg-slate-800 transition text-slate-300"
                       >
-                        <span>📷</span>
-                        <span>{t('detail.photos', { n: galleryPhotos.length })}</span>
+                                                <span>{t('detail.photos', { n: galleryPhotos.length })}</span>
                       </button>
                     </div>
                   </div>
@@ -527,7 +496,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                         <div 
                           key={idx}
                           onClick={() => setActivePhotoIndex(idx)}
-                          className={`w-20 h-14 rounded-xl overflow-hidden cursor-pointer shrink-0 transition-all ${idx === activePhotoIndex ? 'border-2 border-[#0F6E56] scale-102' : 'border border-transparent opacity-70 hover:opacity-100'}`}
+                          className={`w-20 h-14 rounded-xl overflow-hidden cursor-pointer shrink-0 transition-all ${idx === activePhotoIndex ? 'border-2 border-[#14564C] scale-102' : 'border border-transparent opacity-70 hover:opacity-100'}`}
                         >
                           <img src={url} alt="" className="w-full h-full object-cover" />
                         </div>
@@ -537,31 +506,23 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                 </section>
               )}
 
-              {/* ХАРАКТЕРИСТИКИ ЖК С КРАСИВЫМИ ИКОНКАМИ */}
-              <section className="bg-white p-6 md:p-8 rounded-2xl border border-slate-100 shadow-sm">
-                <h2 className="text-lg font-black text-slate-800 border-b border-slate-100 pb-3 mb-6">{t('detail.highlights')}</h2>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-6">
-                  {highlightTiles.map((tile) => (
-                    <div key={tile.label} className="flex items-start gap-3">
-                      <svg className="mt-0.5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={tile.icon} /></svg>
-                      <div>
-                        <div className="text-[11px] text-slate-400 font-extrabold uppercase tracking-wide">{tile.label}</div>
-                        <div className="text-base font-black text-slate-800">{tile.value}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
+              {/* Главное о проекте: только то, что известно */}
+              {highlightTiles.length > 0 && (
+                <section className="pd-box">
+                  <h2>{t('detail.highlights')}</h2>
+                  <dl className="pd-facts">{highlightTiles.map((x) => <div key={x.label}><dt>{x.label}</dt><dd>{x.value}</dd></div>)}</dl>
+                </section>
+              )}
 
              {/* === НОВОЕ: Динамический Блок Планировок (Аккордеон) для ЖК === */}
               {property.is_project && layouts.length > 0 && (
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                  <h2 className="text-lg font-black text-slate-800 border-b border-slate-100 pb-3 mb-4">{t('detail.layoutsTitle')}</h2>
+                <div className="pd-box">
+                  <h2>{t('detail.layoutsTitle')}</h2>
                   <p className="text-sm text-slate-500 mb-5">{t('detail.layoutsSub')}</p>
                   
                   <div className="space-y-3">
                     {shownLayouts.map((layout, idx) => {
-                      const isExpanded = !isReference && activeAccordion === String(layout.rooms).trim(); // у справочной нет плана и цены — раскрывать нечего
+                      const isExpanded = !isReference && activeAccordion === idx; // у справочной нет плана и цены — раскрывать нечего
                       const isSold = isSoldLayout(layout);
                       const planImage = layout.plan_image;
 
@@ -570,18 +531,18 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                           key={idx} 
                           className={`border rounded-xl transition-all ${
                             isExpanded 
-                              ? 'border-[#0F6E56] bg-slate-50/50 shadow-sm' 
+                              ? 'border-[#14564C] bg-slate-50/50' 
                               : 'border-slate-100 hover:border-slate-200'
                           }`}
                         >
                           {/* Заголовок вкладки */}
                           <div 
-                            onClick={() => !isSold && !isReference && setActiveAccordion(isExpanded ? '' : String(layout.rooms).trim())}
+                            onClick={() => !isSold && !isReference && setActiveAccordion(isExpanded ? -1 : idx)}
                             className={`p-4 flex items-center justify-between select-none ${isSold ? 'opacity-50 cursor-not-allowed' : (isReference ? '' : 'cursor-pointer')}`}
                           >
                             <div className="flex items-center gap-3">
                               <span className="text-base font-extrabold text-slate-800">{isReference ? roomLabel(layout.rooms) : String(layout.rooms || '').replace(/\s*-\s*[A-Z]$/, '')}</span>
-                              {layout.area ? <span className="text-xs text-slate-400 font-semibold">• {t('detail.fromArea', { n: layout.area })}</span> : null}
+                              {layout.area ? <span className="text-xs text-slate-400 font-semibold">{t('detail.fromArea', { n: layout.area })}</span> : null}
                               {(() => {
                                 // Цена за м² — только когда застройщик указал и цену, и площадь
                                 const pr = Number(String(layout.price ?? '').replace(/[^0-9]/g, ''));
@@ -592,12 +553,12 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                             </div>
 
                             {!isReference && (<div className="flex items-center gap-4">
-                              <span className={`text-sm font-black ${isSold ? 'text-red-500' : 'text-[#0F6E56]'}`}>
+                              <span className={`text-sm font-black ${isSold ? 'text-red-500' : 'text-[#14564C]'}`}>
                                 {isSold ? t('card.soldOut') : formatPrice(layout.price, true)}
                               </span>
                               {!isSold && (
                                 <svg 
-                                  className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-[#0F6E56]' : ''}`} 
+                                  className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-[#14564C]' : ''}`} 
                                   fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3"
                                 >
                                   <polyline points="6 9 12 15 18 9"></polyline>
@@ -627,14 +588,14 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                               <div className="flex-1 space-y-3">
                                 <h4 className="text-sm font-extrabold text-slate-800">{t('detail.planDetails', { room: layout.rooms })}</h4>
  <p className="text-xs text-slate-500 leading-relaxed">
-                                  {t('detail.planText', { area: layout.area, price: formatPrice(layout.price, true) })}
+                                  {[layout.area && t('detail.planArea', { area: layout.area }), Number(String(layout.price ?? '').replace(/[^0-9]/g, '')) > 0 && t('detail.planPrice', { price: formatPrice(layout.price) }), hasWa && t('detail.planAsk')].filter(Boolean).join(' ')}
                                 </p>
                                 {hasWa && (<a 
                                   data-lb-project={property.id}
                                   href={`https://wa.me/${waNum}?text=${encodeURIComponent(`Merhaba, ${property.testproje || ''} projesindeki ${layout.rooms} tipi daireler hakkında detaylı bilgi alabilir miyim?`)}`}
                                   target="_blank" 
                                   rel="noopener noreferrer" 
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#25D366] text-white text-xs font-bold rounded-lg hover:bg-[#20ba5a] transition text-decoration-none uppercase tracking-wider shadow-sm"
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#14564C] text-white text-sm font-medium rounded-lg hover:bg-[#0D3B36] transition"
                                 >
                                   {t('detail.askFloorsWa')}
                                 </a>)}
@@ -650,12 +611,12 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
               {/* Kat ve Daire Planları (Отображается только для одиночных готовых квартир Tek Daireler) */}
               {!property.is_project && planPhoto && (
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                <div className="pd-box">
                   <h2>{t('detail.plansTitle')}</h2>
                   <p className="text-sm text-gray-500 mb-4">{t('detail.plansSub')}</p>
                   <div className="border border-gray-100 rounded-xl p-4 flex flex-col items-center bg-gray-50">
                     {property['card odalar'] && (
-                      <span className="bg-[#0F6E56] text-white text-xs font-bold px-3 py-1 rounded mb-4 inline-block">
+                      <span className="bg-[#14564C] text-white text-xs font-bold px-3 py-1 rounded mb-4 inline-block">
                         {t('detail.samplePlan', { room: property['card odalar'] })} {property['card-area'] ? `(${property['card-area']} m²)` : ''}
                       </span>
                     )}
@@ -674,7 +635,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                     </p>
 
                     {hasWa && (
-                    <a id="whatsapp-plan-btn" data-lb-project={property.id} href={waPlanBtnLink} target="_blank" rel="noopener noreferrer" className="mt-4 px-6 py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition duration-200 w-full md:w-auto uppercase tracking-wider font-bold text-xs">
+                    <a id="whatsapp-plan-btn" data-lb-project={property.id} href={waPlanBtnLink} target="_blank" rel="noopener noreferrer" className="mt-4 px-6 py-3.5 rounded-xl flex items-center justify-center gap-2 transition duration-200 w-full md:w-auto font-bold text-xs">
                       {t('detail.askAvailableWa')}
                     </a>
                     )}
@@ -692,7 +653,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
              {/* Местоположение (карта) */}
               {showMap && (property.latitude || property.Harita_Link) && (
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                <div className="pd-box">
                   <h2>{t('detail.locationTitle')}</h2>
                   <div className={`grid grid-cols-1 ${isReference && !nearby ? 'md:grid-cols-2' : ''} gap-6`}>
                     <div className="w-full h-full min-h-[280px] bg-gray-50 rounded-xl overflow-hidden border border-gray-100">
@@ -721,11 +682,11 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
               )}
 
               {/* Описание */}
-              {(property.Açıklama || featuresList.length > 0 || isReference) && (
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+              {((!isReference && property.Açıklama) || featuresList.length > 0) && (
+                <div className="pd-box">
                   <h2>{isReference ? t('detail.featuresTitleRef') : t('detail.aboutTitle')}</h2>
                   {isReference ? (
-                    <p className="text-sm text-slate-500 leading-relaxed">{featuresList.length ? t('detail.featuresRefText') : t('detail.featuresPending')}</p>
+                    <p className="text-sm text-slate-500 leading-relaxed">{t('detail.featuresRefText')}</p>
                   ) : (
                     <>
                     {locale !== 'tr' && <p className="text-xs text-slate-400 mb-2">{t('detail.descOriginal')}</p>}
@@ -737,13 +698,13 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                   {featuresList.length > 0 && (
                     <div className="flex flex-wrap gap-2.5 mt-6">
                       {(showAllFeatures ? featuresList : featuresList.slice(0, 12)).map((feat, index) => (
-                        <span key={index} className="bg-slate-100 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-full inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm border border-slate-200/40">
+                        <span key={index} className="bg-slate-100 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-full inline-flex items-center gap-1.5 whitespace-nowrap border border-slate-200/40">
                           <span>{getFeatureIcon(feat)}</span>
                           <span>{amenityText(feat)}</span>
                         </span>
                       ))}
                       {featuresList.length > 12 && (
-                        <button type="button" onClick={() => setShowAllFeatures((v) => !v)} className="text-xs font-extrabold px-3.5 py-2.5 rounded-full border border-[#0F6E56] text-[#0F6E56] bg-white">
+                        <button type="button" onClick={() => setShowAllFeatures((v) => !v)} className="text-xs font-extrabold px-3.5 py-2.5 rounded-full border border-[#14564C] text-[#14564C] bg-white">
                           {showAllFeatures ? t('detail.showLess') : t('detail.moreFeatures', { n: featuresList.length - 12 })}
                         </button>
                       )}
@@ -754,14 +715,14 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
               {/* Дневник Стройки */}
               {constructionPhotos.length > 0 && (
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                <div className="pd-box">
                   <h2>{t('detail.siteDiary')} {formattedSantiyeDate ? `(${formattedSantiyeDate})` : ''}</h2>
                   <div className="grid grid-cols-2 gap-3">
                     {constructionPhotos.map((url, index) => (
                       <div 
                         key={index} 
                         onClick={() => openLightbox(constructionPhotos, index)}
-                        className="h-32 bg-cover bg-center rounded-lg cursor-zoom-in hover:opacity-95 transition shadow-sm" 
+                        className="h-32 bg-cover bg-center rounded-lg cursor-zoom-in hover:opacity-95 transition" 
                         style={{ backgroundImage: `url('${url}')` }}
                       ></div>
                     ))}
@@ -777,18 +738,15 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
             {/* ПРАВАЯ СТИКИ-КОЛОНКА (САЙДБАР) */}
             <div className="lg:col-span-1 luxe-sticky-sidebar">
-              <div className="bg-white p-6 rounded-3xl shadow-[0_15px_45px_rgba(0,0,0,0.06)] border border-slate-100 space-y-6">
+              <div className="pd-box space-y-6">
                 {isReference ? (
                   <div className="space-y-4">
-                    <div>
-                      <span className="text-xs text-gray-400 font-bold uppercase tracking-wider">{t('detail.refLabel')}</span>
-                      <div className="text-base font-bold text-slate-700 mt-2 leading-snug">{t('detail.refPrice')}</div>
-                    </div>
-                    <p className="text-sm text-slate-500 leading-relaxed">
-                      {t('detail.refText')}
-                    </p>
-                    <PriceAlert projectId={property.id} />
-                    <a href={`/gelistirici/sahiplen/${property.id}`} className="block w-full text-center py-3 px-4 rounded-xl font-bold text-sm" style={{ border: '1.5px solid #0F6E56', color: '#0F6E56' }}>
+                    {property.ref_price
+                      ? <div className="pd-price"><b>{t('card.priceFrom', { price: `${num(property.ref_price.min)} TL` })}</b><small>{t('card.refPriceNote')}</small></div>
+                      : <div className="pd-price"><b className="ask">{t('detail.refPrice')}</b></div>}
+                    <p className="text-sm text-slate-500 leading-relaxed">{t(property.ref_price ? 'detail.refTextPrice' : 'detail.refText')}</p>
+                    {PRICE_ALERTS && <PriceAlert projectId={property.id} />}
+                    <a href={`/gelistirici/sahiplen/${property.id}`} className="pc-btn w-full">
                       {t('detail.claimConfirm')}
                     </a>
                     <a href={claimWaLink} target="_blank" rel="noopener noreferrer" className="block text-center text-xs" style={{ color: '#5B6B68' }}>
@@ -798,9 +756,9 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                 ) : (
                 <>
                 <div>
-                  <span className="text-xs text-gray-400 font-bold uppercase tracking-wider">{t('detail.startPrice')}</span>
-                  <div className="text-3xl font-black mt-1" style={{ color: property.sold_out ? '#9a3412' : '#0F6E56' }}>
-                    {property.sold_out ? t('detail.allSold') : formatPrice(property.Fiyat)}
+                  <span className="text-sm text-slate-500">{t('detail.startPrice')}</span>
+                  <div className="text-3xl font-black mt-1" style={{ color: property.sold_out ? '#9a3412' : '#14564C' }}>
+                    {property.sold_out ? t('detail.allSold') : formatStart(property.Fiyat)}
                   </div>
                 </div>
 
@@ -823,7 +781,7 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                   const rows = [
                     property.Ilk_Pesinat && [t('detail.downPayment'), property.down_payment_percent ? (locale === 'tr' ? `%${property.down_payment_percent}` : `${property.down_payment_percent}%`) : property.Ilk_Pesinat],
                     (property.Vade_Secenegi || property.Faizsiz) && [t('detail.installment'), [property.installment_months ? t('detail.months', { n: property.installment_months }) : '', property.Faizsiz ? t('detail.noInterest') : ''].filter(Boolean).join(' · ')],
-                    property.Kredi_Durumu && [t('detail.credit'), t('detail.creditOk'), '#0F6E56'],
+                    property.Kredi_Durumu && [t('detail.credit'), t('detail.creditOk'), '#14564C'],
                     property.Tapu && [t('detail.deed'), deedLabel(property.Tapu), null, property.deed_by_developer ? t('detail.deedNote') : null],
                   ].filter(Boolean);
                   if (!rows.length) return null;
@@ -854,15 +812,12 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                 )}
 
                 {/* Цены ещё нет — можно подписаться на уведомление */}
-                {!property.sold_out && !Number(String(property.Fiyat ?? '').replace(/[^0-9]/g, '')) && <PriceAlert projectId={property.id} />}
+                {PRICE_ALERTS && !property.sold_out && !Number(String(property.Fiyat ?? '').replace(/[^0-9]/g, '')) && <PriceAlert projectId={property.id} />}
 
                 <div className="space-y-2">
                   {hasWa ? (
-                  <a id="whatsapp-btn" data-lb-project={property.id} href={waBtnLink} target="_blank" rel="noopener noreferrer" className="w-full py-4 px-4 rounded-xl flex items-center justify-center gap-3 shadow-sm">
-                    <span className="flex flex-col text-center leading-tight tracking-wider uppercase font-black">
-                      <span className="text-xs text-white">{t('detail.waTop')}</span>
-                      <span className="font-bold opacity-90 text-[10px] mt-0.5 text-white">{t('detail.waBottom')}</span>
-                    </span>
+                  <a id="whatsapp-btn" data-lb-project={property.id} href={waBtnLink} target="_blank" rel="noopener noreferrer" className="pc-btn wa w-full">
+                    {t('detail.stickyAsk')}
                   </a>
                   ) : (
                     <p className="text-center text-sm text-slate-500 py-3">{t('detail.contactSoon')}</p>
@@ -931,16 +886,16 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
 
       {similar.length > 0 && (
         <section className="bg-slate-50 pb-14">
-          <div className="max-w-[1400px] mx-auto px-5">
+          <div className="max-w-[1280px] mx-auto px-5">
             <h2 className="text-xl font-black text-slate-800 mb-1">{t('detail.similarTitle')}</h2>
             <p className="text-sm text-slate-500 mb-5">{property.district ? t('detail.similarSubDistrict', { district: property.district }) : t('detail.similarSub')}</p>
-            <div className="grid-layout" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20 }}>
+            <div className="ct-grid">
               {similar.map((p) => (
-                <div key={p.id} className="similar-item flex flex-col gap-2 w-full">
+                <div key={p.id} className="flex flex-col gap-2 min-w-0">
                   {p.hints?.length > 0 && (
                     <div className="flex flex-wrap gap-1.5" aria-label={t('detail.diffsAria')}>
                       {p.hints.map((h) => (
-                        <span key={h.k} className="text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-[#E1F5EE] text-[#0F6E56]">{t(`detail.${h.k}`, h)}</span>
+                        <span key={h.k} className="text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-[#E9F0ED] text-[#14564C]">{t(`detail.${h.k}`, h)}</span>
                       ))}
                     </div>
                   )}
@@ -956,10 +911,10 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
       {!isReference && hasWa && (
         <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
           <div className="min-w-0 flex-1">
-            <div className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide">{t('detail.stickyFrom')}</div>
-            <div className="text-base font-black text-[#0F6E56] truncate">{formatPrice(property.Fiyat)}</div>
+            <div className="text-xs text-slate-500">{t('detail.stickyFrom')}</div>
+            <div className="text-base font-black text-[#14564C] truncate">{formatPrice(property.Fiyat)}</div>
           </div>
-          <a href={waBtnLink} data-lb-project={property.id} target="_blank" rel="noopener noreferrer" className="shrink-0 bg-[#25D366] text-white font-extrabold text-sm px-5 py-3 rounded-xl">
+          <a href={waBtnLink} data-lb-project={property.id} target="_blank" rel="noopener noreferrer" className="shrink-0 bg-[#14564C] text-white font-extrabold text-sm px-5 py-3 rounded-xl">
             {t('detail.stickyAsk')}
           </a>
         </div>
@@ -971,32 +926,9 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
       {/* ЛОКАЛЬНЫЕ ИЗОЛИРОВАННЫЕ СТИЛИ СТРАНИЦЫ */}
       <style jsx global>{`
 
-        .projeland-card-container h2 {
-          border-bottom: 1px solid #E5E7EB !important;
-          padding-bottom: 8px !important;
-          margin-bottom: 16px !important;
-          font-size: 1.25rem !important;
-          font-weight: 700 !important;
-          color: #111827 !important;
-        }
-
-        #back-button {
-          color: #64748B !important;
-          font-weight: 700 !important;
-          font-size: 0.875rem !important;
-          text-decoration: none !important;
-          display: inline-flex !important;
-          align-items: center !important;
-          gap: 0.25rem !important;
-          transition: color 0.2s ease !important;
-        }
-        #back-button:hover {
-          color: #111827 !important;
-        }
-        
         .luxe-sticky-sidebar {
           position: sticky !important;
-          top: 130px !important;
+          top: 24px !important;
           z-index: 20 !important;
         }
 
@@ -1010,30 +942,6 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
         .no-scrollbar {
           -ms-overflow-style: none;
           scrollbar-width: none;
-        }
-
-        #whatsapp-btn {
-          background-color: #0F6E56 !important;
-          border: 2px solid #0F6E56 !important;
-          color: #ffffff !important;
-          transition: all 0.25s ease !important;
-        }
-        #whatsapp-btn:hover {
-          background-color: #085041 !important;
-          border-color: #085041 !important;
-          color: #ffffff !important;
-        }
-
-        #whatsapp-plan-btn {
-          background-color: #0F6E56 !important;
-          border: 2px solid #0F6E56 !important;
-          color: #ffffff !important;
-          transition: all 0.25s ease !important;
-        }
-        #whatsapp-plan-btn:hover {
-          background-color: #085041 !important;
-          border-color: #085041 !important;
-          color: #ffffff !important;
         }
 
         .active-lightbox {
