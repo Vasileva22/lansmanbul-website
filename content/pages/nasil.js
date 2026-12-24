@@ -22,7 +22,7 @@ export const tr = {
     ] }] },
     { h: 'Neden güvenebilirsiniz', blocks: [{ type: 'list', items: [
       { t: 'Ruhsat kontrolü.', d: '“Ruhsatlı” rozeti yalnızca firma yapı ruhsatını yüklediğinde ve ekibimiz belgeyi kontrol ettiğinde verilir.' },
-      { t: 'Kaynağı belli fiyat.', d: 'Fiyatı firma onayladığında yayınlarız. Bilgi kartında fiyat varsa, firmanın kendi yayınından alınmıştır ve bu açıkça yazılır.' },
+      { t: 'Kaynağı belli fiyat.', d: 'Fiyatı firma onayladığında yayınlarız. Kaynağını bilmediğimiz fiyatı yazmayız.' },
       { t: 'Gerçek yol süreleri.', d: 'Konumu doğrulanmış projelerde metroya ve markete süre, kuş uçuşu değil gerçek yola göre hesaplanır.' },
       { t: 'Üyelik gerekmez.', d: 'Projeleri incelemek ve firmaya yazmak için kayıt olmanız gerekmez.' },
     ] }, { type: 'cta', href: '/', label: 'Projeleri gör' }] },
@@ -82,7 +82,7 @@ export const en = {
     ] }] },
     { h: 'Why you can trust us', blocks: [{ type: 'list', items: [
       { t: 'Permit check.', d: 'The “Licensed” badge appears only after the developer has uploaded the building permit and our team has checked the document.' },
-      { t: 'Prices with a known source.', d: 'We publish a price once the developer confirms it. If an info card shows a price, it comes from the developer’s own publication and the card says so.' },
+      { t: 'Prices with a known source.', d: 'We publish a price once the developer confirms it. We never show a price whose source we do not know.' },
       { t: 'Real travel times.', d: 'For projects with a verified location, times to the metro and shops follow actual roads, not a straight line.' },
       { t: 'No sign-up needed.', d: 'You can browse projects and message developers without registering.' },
     ] }, { type: 'cta', href: '/', label: 'See projects' }] },
@@ -142,7 +142,7 @@ export const ru = {
     ] }] },
     { h: 'Почему нам можно доверять', blocks: [{ type: 'list', items: [
       { t: 'Проверка разрешения.', d: 'Отметку «Есть разрешение» ставим, только когда застройщик загрузил разрешение на строительство (yapı ruhsatı) и мы проверили документ.' },
-      { t: 'Цена с понятным источником.', d: 'Публикуем цену, когда её подтвердил застройщик. Если цена есть на справочной карточке, она взята из публикации самой фирмы, и это указано рядом.' },
+      { t: 'Цена с понятным источником.', d: 'Публикуем цену, когда её подтвердил застройщик. Цену, источник которой нам неизвестен, не пишем.' },
       { t: 'Реальное время в пути.', d: 'У проектов с проверенным адресом время до метро и магазинов считаем по дорогам, а не по прямой.' },
       { t: 'Регистрация не нужна.', d: 'Смотреть проекты и писать застройщикам можно без регистрации.' },
     ] }, { type: 'cta', href: '/', label: 'Смотреть проекты' }] },
@@ -202,7 +202,7 @@ export const ar = {
     ] }] },
     { h: 'لماذا يمكنك الوثوق بنا', blocks: [{ type: 'list', items: [
       { t: 'التحقق من الرخصة.', d: 'لا تظهر شارة «مرخّص» إلا بعد أن يرفع المطوّر رخصة البناء ويتحقق فريقنا من المستند.' },
-      { t: 'سعر معروف المصدر.', d: 'ننشر السعر بعد أن يؤكده المطوّر. وإذا ظهر سعر في بطاقة معلومات فهو مأخوذ مما نشرته الشركة نفسها، ونذكر ذلك بجانبه.' },
+      { t: 'سعر معروف المصدر.', d: 'ننشر السعر بعد أن يؤكده المطوّر. ولا نكتب سعرًا لا نعرف مصدره.' },
       { t: 'أوقات تنقّل حقيقية.', d: 'في المشاريع التي تحققنا من موقعها نحسب الوقت إلى المترو والمتاجر عبر الطرق الفعلية لا بخط مستقيم.' },
       { t: 'بلا تسجيل.', d: 'يمكنك تصفّح المشاريع ومراسلة المطوّرين دون إنشاء حساب.' },
     ] }, { type: 'cta', href: '/', label: 'عرض المشاريع' }] },
