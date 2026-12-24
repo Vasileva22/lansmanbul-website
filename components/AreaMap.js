@@ -16,7 +16,7 @@ const project = (lat, lng, z) => {
 };
 
 // width/height — самый большой размер окна карты: по нему считаем, сколько плиток нужно
-export default function AreaMap({ area, label, width = 460, height = 200, linked = false }) {
+export default function AreaMap({ area, label, width = 670, height = 378, linked = false }) {
   const { t } = useT();
   const [failed, setFailed] = useState(false);
   if (!area) return null;
