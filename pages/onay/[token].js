@@ -76,7 +76,7 @@ export async function getServerSideProps(context) {
 
   const { data: row } = await supabase
     .from('properties')
-    .select('id, name, property_type, project_status, construction_stage, stage_updated_at, delivery_year, delivery_month, city, district, neighborhood, address, latitude, longitude, block_count, floor_count, unit_count, description, layouts, down_payment_percent, installment_months, interest_free, contact_whatsapp, listing_kind, listing_status, created_via, has_building_permit, amenities, features, property_images(image_url, Construction), developer:developers(name, is_verified)')
+    .select('id, name, property_type, project_status, construction_stage, stage_updated_at, delivery_year, delivery_month, city, district, neighborhood, address, latitude, longitude, block_count, floor_count, unit_count, description, layouts, down_payment_percent, installment_months, interest_free, contact_whatsapp, listing_kind, listing_status, created_via, has_building_permit, amenities, features, property_images(image_url, Construction), developer:developers(name, is_verified, profile:developer_profiles(status, top_used_at))')
     .eq('id', approval.property_id)
     .single();
   if (!row) return only('invalid');
@@ -90,6 +90,8 @@ export async function getServerSideProps(context) {
   }
 
   const { property_images: images, ...project } = row;
+  const firmProfile = project.developer?.profile || null;
+  if (project.developer) project.developer = { name: project.developer.name, is_verified: project.developer.is_verified };
   const str = (v) => (v === null || v === undefined ? '' : String(v));
   const isUrl = (u) => typeof u === 'string' && /^https?:\/\//.test(u);
   const layouts = (Array.isArray(row.layouts) ? row.layouts : []).map((l) => ({
@@ -104,6 +106,8 @@ export async function getServerSideProps(context) {
       token,
       project,
       draft: isDraftRow(row),
+      askProfile: !['submitted', 'verified'].includes(firmProfile?.status),
+      topAvailable: !firmProfile?.top_used_at,
       initialPhotos: Array.from(new Set((images || []).flatMap((i) => [...(i.image_url || []), ...(i.Construction || [])]).filter(isUrl))).slice(0, MAX_PHOTOS),
       initialEdits: {
         name: str(row.name), property_type: str(row.property_type) || 'daire', project_status: str(row.project_status), construction_stage: str(row.construction_stage),

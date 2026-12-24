@@ -6,6 +6,7 @@ import { loadOpenApproval } from '../../../../lib/onayServer';
 // Работает, только пока действует сама ссылка застройщика.
 const KINDS = {
   photo: { bucket: 'images', prefix: 'foto', types: { 'image/jpeg': 'jpg', 'image/webp': 'webp' } },
+  belge: { bucket: 'documents', prefix: 'belge', types: { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' } },
   permit: { bucket: 'documents', prefix: 'ruhsat', types: { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' } },
 };
 const MAX_FILES = 60; // на проект, вместе с удалёнными из формы — чтобы по ссылке нельзя было забить хранилище

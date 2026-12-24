@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '../../../../lib/supabaseAdmin';
 import { normalizeInput } from '../../../../lib/adminFields';
 import { cameFromCabinet } from '../../../../lib/cabinetOrigin';
 import { referenceProblems } from '../../../../lib/referenceCheck';
+import { startTop } from '../../../../lib/firmProfileServer';
 
 export default async function handler(req, res) {
   if (!isAdminRequest(req)) {
@@ -64,13 +65,16 @@ export default async function handler(req, res) {
     .from('properties')
     .update(data)
     .eq('id', id)
-    .select('id, listing_status, updated_at')
+    .select('id, listing_status, developer_id, updated_at')
     .single();
 
   if (error) {
     const msg = error.code === '23505' ? 'Такой адрес страницы уже занят другим проектом' : error.message;
     return res.status(400).json({ error: msg });
   }
+
+  // Профиль фирмы уже проверен — первый опубликованный проект встаёт наверх на 30 дней
+  if (data.listing_status === 'confirmed') await startTop(supabase, saved.developer_id, saved.id);
 
   return res.status(200).json({ ok: true, project: saved });
 }

@@ -26,6 +26,11 @@ export const tr = {
       { t: 'Gerçek yol süreleri.', d: 'Konumu doğrulanmış projelerde metroya ve markete süre, kuş uçuşu değil gerçek yola göre hesaplanır.' },
       { t: 'Üyelik gerekmez.', d: 'Projeleri incelemek ve firmaya yazmak için kayıt olmanız gerekmez.' },
     ] }, { type: 'cta', href: '/', label: 'Projeleri gör' }] },
+    { id: 'siralama', h: 'Projeler hangi sırayla gösterilir', blocks: [{ type: 'steps', items: [
+      { t: 'Belgeleri yeni kontrol edilen firmalar', d: 'Yetki belgesini ve teslim ettiği projeleri bize gönderen firmanın bir projesi, kontrolden sonra 30 gün üst sıralarda yer alır. Her firma bu hakkı bir kez ve ücretsiz kullanır.' },
+      { t: 'Onaylı projeler', d: 'Bilgilerini firmanın kendisi onaylamıştır.' },
+      { t: 'Bilgi kartları', d: 'İnşaatı sürenler önce, teslim edilenler sonra gelir. Tüm daireleri satılan projeler en sonda yer alır.' },
+    ] }, { type: 'p', text: 'Üst sıralar için ödeme almıyoruz. İleride ücretli bir yer olursa üzerinde açıkça “Reklam” yazar. Teslim tarihine veya eklenme tarihine göre sıralamayı da seçebilirsiniz.' }] },
     { id: 'sss', h: 'Sık sorulan sorular', blocks: [
       { type: 'faq', h: 'LansmanBul hakkında', items: [
         { q: 'LansmanBul bir emlak ofisi mi?', a: ['Hayır. LansmanBul bir yeni konut projeleri kataloğudur. Daire satmayız, alıcıdan komisyon almayız ve satış görüşmelerine katılmayız. Satın almayı doğrudan geliştirici firmayla yaparsınız.'] },
@@ -38,6 +43,7 @@ export const tr = {
         { q: 'Sitedeki fiyat kesin mi?', a: ['Hayır, başlangıç fiyatıdır. Kesin fiyat kata, cepheye ve ödeme şekline göre değişir; güncel fiyatı firmadan teyit edin.'] },
         { q: 'Bazı projelerde neden fiyat ve fotoğraf yok?', a: ['Bunlar bilgi kartlarıdır: firma sayfayı henüz onaylamadı. Kaynağını bilmediğimiz fiyatı yazmayız, başkasına ait fotoğrafı izinsiz kullanmayız. Firma sayfayı onayladığında fiyat ve fotoğraflar eklenir.'] },
         { q: '“Ruhsatlı” rozeti ne anlama gelir?', a: ['Firma yapı ruhsatını yükledi ve ekibimiz belgeyi kontrol etti. Bu rozet satın alma öncesi kontrolün yerini tutmaz: ruhsatı belediyeden, tapu kaydını tapu müdürlüğünden ayrıca doğrulayın.'] },
+        { q: '“Belgeleri kontrol edildi” ne demek?', a: ['Firmanın müteahhitlik yetki belgesini resmî kayıttan, sayfada gösterilen teslim edilmiş projeleri iskân belgesinden veya yerinde kontrol ettik. Bu, yeni projenin teslimi için garanti değildir; sözleşmeden önce belgeleri siz de inceleyin.'] },
       ] },
       { type: 'faq', h: 'Satın almadan önce', items: [
         { q: 'Kat irtifakı ile kat mülkiyeti arasındaki fark nedir?', a: ['Kat irtifakı, henüz tamamlanmamış binada dairenizin arsa payına bağlı olarak tapuya kaydedilen haktır.', 'Kat mülkiyeti, tamamlanmış binadaki dairenin kendi mülkiyetidir. Yapı kullanma izin belgesi (iskân) alındıktan sonra kat irtifakı kat mülkiyetine çevrilir.', 'Firma tapu durumunu bildirdiyse proje sayfasında yazar.'], src: { ...LAW, label: '634 sayılı Kat Mülkiyeti Kanunu' } },
@@ -80,6 +86,11 @@ export const en = {
       { t: 'Real travel times.', d: 'For projects with a verified location, times to the metro and shops follow actual roads, not a straight line.' },
       { t: 'No sign-up needed.', d: 'You can browse projects and message developers without registering.' },
     ] }, { type: 'cta', href: '/', label: 'See projects' }] },
+    { id: 'siralama', h: 'How the list is ordered', blocks: [{ type: 'steps', items: [
+      { t: 'Developers whose documents were recently checked', d: 'When a developer sends us its licence and delivered projects and we have checked them, one of its projects stays near the top for 30 days. Every developer gets this once, free of charge.' },
+      { t: 'Verified projects', d: 'The developer confirmed the details itself.' },
+      { t: 'Info cards', d: 'Projects under construction come first, completed ones after them. Projects with all apartments sold come last.' },
+    ] }, { type: 'p', text: 'We take no payment for higher places. If a paid place ever appears, it will be clearly marked “Reklam” (advertisement). You can also sort by delivery date or date added.' }] },
     { id: 'sss', h: 'Frequently asked questions', blocks: [
       { type: 'faq', h: 'About LansmanBul', items: [
         { q: 'Is LansmanBul an estate agency?', a: ['No. LansmanBul is a catalogue of new-build projects. We do not sell apartments, charge buyers commission or take part in sales negotiations. You buy directly from the developer.'] },
@@ -92,6 +103,7 @@ export const en = {
         { q: 'Is the price on the site final?', a: ['No, it is a starting price. The exact price depends on the floor, the view and the payment terms; confirm the current price with the developer.'] },
         { q: 'Why do some projects have no price or photos?', a: ['These are info cards: the developer has not confirmed the page yet. We do not publish a price without a known source, and we do not use other people’s photos without permission. Prices and photos are added once the developer confirms the page.'] },
         { q: 'What does the “Licensed” badge mean?', a: ['The developer uploaded the building permit (yapı ruhsatı) and our team checked the document. The badge does not replace your own checks: verify the permit with the municipality and the title record with the land registry office.'] },
+        { q: 'What does “Documents checked” mean?', a: ['We checked the developer’s contractor licence against the official register, and the delivered projects shown on the page against occupancy permits or on site. It does not guarantee delivery of the new project; please review the documents yourself before signing.'] },
       ] },
       { type: 'faq', h: 'Before you buy', items: [
         { q: 'What is the difference between kat irtifakı and kat mülkiyeti?', a: ['Kat irtifakı (construction servitude) is a right recorded in the title deed for a building that is not finished yet. It is tied to your apartment’s share of the land.', 'Kat mülkiyeti (condominium ownership) is ownership of the apartment itself in a completed building. Once the occupancy permit (iskan) is issued, kat irtifakı is converted into kat mülkiyeti.', 'If the developer has stated the title status, it is shown on the project page.'], src: { ...LAW, label: 'Condominium Law No. 634' } },
@@ -134,6 +146,11 @@ export const ru = {
       { t: 'Реальное время в пути.', d: 'У проектов с проверенным адресом время до метро и магазинов считаем по дорогам, а не по прямой.' },
       { t: 'Регистрация не нужна.', d: 'Смотреть проекты и писать застройщикам можно без регистрации.' },
     ] }, { type: 'cta', href: '/', label: 'Смотреть проекты' }] },
+    { id: 'siralama', h: 'В каком порядке показаны проекты', blocks: [{ type: 'steps', items: [
+      { t: 'Застройщики, чьи документы мы недавно проверили', d: 'Застройщик присылает лицензию и сданные проекты, мы их сверяем, и один его проект 30 дней стоит в верхних рядах. Каждая фирма получает это один раз и бесплатно.' },
+      { t: 'Подтверждённые проекты', d: 'Данные подтвердил сам застройщик.' },
+      { t: 'Справочные карточки', d: 'Сначала строящиеся, затем сданные. Проекты, где проданы все квартиры, стоят в самом конце.' },
+    ] }, { type: 'p', text: 'За место выше мы денег не берём. Если когда-нибудь появится платное место, на нём будет ясно написано «Reklam» (реклама). Можно выбрать и другой порядок: по сроку сдачи или дате добавления.' }] },
     { id: 'sss', h: 'Частые вопросы', blocks: [
       { type: 'faq', h: 'О LansmanBul', items: [
         { q: 'LansmanBul — это агентство недвижимости?', a: ['Нет. LansmanBul — каталог новостроек. Мы не продаём квартиры, не берём комиссию с покупателя и не участвуем в переговорах о продаже. Квартиру вы покупаете напрямую у застройщика.'] },
@@ -146,6 +163,7 @@ export const ru = {
         { q: 'Цена на сайте окончательная?', a: ['Нет, это начальная цена. Точная зависит от этажа, вида из окон и условий оплаты, поэтому уточняйте её у застройщика.'] },
         { q: 'Почему у некоторых проектов нет цены и фото?', a: ['Это справочные карточки: застройщик ещё не подтвердил страницу. Цену без известного источника мы не пишем и чужие фото без разрешения не используем. Когда застройщик подтвердит страницу, цены и фото появятся.'] },
         { q: 'Что означает отметка «Есть разрешение»?', a: ['Застройщик загрузил разрешение на строительство (yapı ruhsatı), и мы проверили документ. Отметка не заменяет вашу собственную проверку: разрешение можно уточнить в муниципалитете (belediye), а запись о праве — в кадастре (tapu müdürlüğü).'] },
+        { q: 'Что значит «Документы проверены»?', a: ['Мы сверили лицензию застройщика с официальным реестром, а показанные на странице сданные проекты — с актом ввода (iskân) или на месте. Это не гарантия сдачи нового проекта: перед договором посмотрите документы и сами.'] },
       ] },
       { type: 'faq', h: 'Перед покупкой', items: [
         { q: 'Чем kat irtifakı отличается от kat mülkiyeti?', a: ['Kat irtifakı — право, которое записывают в тапу, пока дом ещё не достроен. Оно привязано к доле земли, приходящейся на вашу квартиру.', 'Kat mülkiyeti — право собственности на саму квартиру в готовом доме. После получения iskan (разрешения на заселение) kat irtifakı переводят в kat mülkiyeti.', 'Если застройщик сообщил, какое право оформлено сейчас, это указано на странице проекта.'], src: { ...LAW, label: 'Закон № 634 о поэтажной собственности' } },
@@ -188,6 +206,11 @@ export const ar = {
       { t: 'أوقات تنقّل حقيقية.', d: 'في المشاريع التي تحققنا من موقعها نحسب الوقت إلى المترو والمتاجر عبر الطرق الفعلية لا بخط مستقيم.' },
       { t: 'بلا تسجيل.', d: 'يمكنك تصفّح المشاريع ومراسلة المطوّرين دون إنشاء حساب.' },
     ] }, { type: 'cta', href: '/', label: 'عرض المشاريع' }] },
+    { id: 'siralama', h: 'كيف يتم ترتيب المشاريع', blocks: [{ type: 'steps', items: [
+      { t: 'شركات تم التحقق من وثائقها حديثًا', d: 'عندما ترسل الشركة رخصتها ومشاريعها المُسلَّمة ونتحقق منها، يبقى أحد مشاريعها في الصفوف الأولى لمدة 30 يومًا. تحصل كل شركة على ذلك مرة واحدة ومجانًا.' },
+      { t: 'المشاريع الموثّقة', d: 'أكّد المطوّر بياناتها بنفسه.' },
+      { t: 'بطاقات المعلومات', d: 'تأتي المشاريع قيد الإنشاء أولًا ثم المشاريع المكتملة. والمشاريع التي بيعت جميع شققها تأتي في النهاية.' },
+    ] }, { type: 'p', text: 'لا نتقاضى أي مبلغ مقابل المراكز الأولى. وإذا ظهر مستقبلًا مكان مدفوع فسيُكتب عليه بوضوح «Reklam» (إعلان). يمكنك أيضًا الترتيب حسب موعد التسليم أو تاريخ الإضافة.' }] },
     { id: 'sss', h: 'الأسئلة الشائعة', blocks: [
       { type: 'faq', h: 'عن LansmanBul', items: [
         { q: 'هل LansmanBul مكتب عقارات؟', a: ['لا. LansmanBul كتالوج لمشاريع الإسكان الجديدة. لا نبيع الشقق ولا نأخذ عمولة من المشتري ولا نشارك في مفاوضات البيع. تشتري مباشرةً من المطوّر.'] },
@@ -200,6 +223,7 @@ export const ar = {
         { q: 'هل السعر في الموقع نهائي؟', a: ['لا، إنه سعر ابتدائي. يتوقف السعر الدقيق على الطابق والإطلالة وشروط الدفع، فتأكد من السعر الحالي لدى المطوّر.'] },
         { q: 'لماذا لا توجد أسعار وصور لبعض المشاريع؟', a: ['هذه بطاقات معلومات لم يؤكدها المطوّر بعد. لا ننشر سعرًا مجهول المصدر ولا نستخدم صور الآخرين دون إذن. تُضاف الأسعار والصور عندما يؤكد المطوّر الصفحة.'] },
         { q: 'ماذا تعني شارة «مرخّص»؟', a: ['رفع المطوّر رخصة البناء (yapı ruhsatı) وتحقق فريقنا من المستند. لا تغني الشارة عن تحققك بنفسك: تأكد من الرخصة لدى البلدية ومن سجل الملكية لدى مديرية الطابو.'] },
+        { q: 'ماذا تعني عبارة «تم التحقق من الوثائق»؟', a: ['راجعنا رخصة المطوّر في السجل الرسمي، والمشاريع المُسلَّمة المعروضة في الصفحة عبر رخصة الإسكان أو بالمعاينة. هذا لا يضمن تسليم المشروع الجديد، لذا راجع الوثائق بنفسك قبل توقيع العقد.'] },
       ] },
       { type: 'faq', h: 'قبل الشراء', items: [
         { q: 'ما الفرق بين kat irtifakı وkat mülkiyeti؟', a: ['Kat irtifakı حق يُسجَّل في الطابو لمبنى لم يكتمل بعد، ويرتبط بحصة شقتك من الأرض.', 'Kat mülkiyeti ملكية الشقة نفسها في مبنى مكتمل. بعد صدور إذن السكن (iskan) يُحوَّل kat irtifakı إلى kat mülkiyeti.', 'إذا صرّح المطوّر بوضع الطابو فستجده في صفحة المشروع.'], src: { ...LAW, label: 'قانون ملكية الطوابق رقم 634' } },

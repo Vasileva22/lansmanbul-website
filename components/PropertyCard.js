@@ -5,6 +5,7 @@ import { isSoldLayout, roomMatches, mahalleOf } from '../lib/filters';
 import { track } from '../lib/track';
 import { useT } from '../lib/i18n';
 import AreaMap from './AreaMap';
+import { CheckedBadge, firmFacts } from './firm/FirmProfileBlock';
 
 // Этапы стройки
 const STAGE_ORDER = ['lansman', 'temel', 'kaba_insaat', 'ince_isler', 'teslim'];
@@ -139,7 +140,7 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
     roomsText && [t('card.factRooms'), roomsText],
     areaText && [t('card.factArea'), `${areaText} m²`],
     delivery && [t('card.factDelivery'), delivery],
-    property?.developer?.name && [t('card.factDeveloper'), property.developer.name, property.developer.is_verified],
+    property?.developer?.name && [t('card.factDeveloper'), property.developer.name],
   ].filter(Boolean);
 
   return (
@@ -174,10 +175,13 @@ export default function PropertyCard({ property, onImageClick, selectedRooms = [
 
         {facts.length > 0 && (
           <dl className="pc-facts">
-            {facts.map(([label, value, verified]) => (
-              <div key={label}><dt>{label}</dt><dd>{value}{verified && <i title={t('card.verifiedCompany')}> ✓</i>}</dd></div>
+            {facts.map(([label, value]) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
             ))}
           </dl>
+        )}
+        {property?.developer?.is_verified && (
+          <p className="pc-firm"><CheckedBadge style={{ fontWeight: 600 }} />{firmFacts(property.developer.profile, t) && <span>{firmFacts(property.developer.profile, t)}</span>}</p>
         )}
 
         {property?.construction_stage !== 'teslim' && <StageBar stage={property?.construction_stage} updatedAt={property?.stage_updated_at} />}

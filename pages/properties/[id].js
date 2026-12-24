@@ -1,3 +1,4 @@
+import FirmProfileBlock from '../../components/firm/FirmProfileBlock';
 import { useState, useEffect, useRef } from 'react';
 import { track } from '../../lib/track';
 import Head from 'next/head';
@@ -641,6 +642,9 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                   </div>
                 </div>
               )}
+
+              {/* Кто строит: лицензия и сданные проекты — только проверенное */}
+              <FirmProfileBlock developer={property.developer} />
 
               <ForeignBuyerBlock foreign={foreign} isReference={isReference} district={property.district} />
 

@@ -5,6 +5,7 @@ import AdminLayout from '../../../components/admin/AdminLayout';
 import { requireAdminPage } from '../../../lib/adminAuth';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { DEVELOPER_FIELDS } from '../../../lib/adminFields';
+import FirmProfilePanel from '../../../components/admin/FirmProfilePanel';
 
 const inputStyle = { width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: '1.5px solid #cbd5e1', fontSize: 14, background: '#fff', fontFamily: 'inherit' };
 
@@ -14,7 +15,7 @@ function toValue(field, v) {
   return String(v);
 }
 
-export default function EditDeveloper({ developer, isNew, members = [] }) {
+export default function EditDeveloper({ developer, isNew, members = [], profile = null, docs = {}, liveProjects = [] }) {
   const router = useRouter();
   const [values, setValues] = useState(Object.fromEntries(DEVELOPER_FIELDS.map((f) => [f.key, toValue(f, developer?.[f.key])])));
   const [errors, setErrors] = useState({});
@@ -51,7 +52,7 @@ export default function EditDeveloper({ developer, isNew, members = [] }) {
         {members.length > 0 && (
           <section style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: 16, marginBottom: 16, fontSize: 14 }}>
             <b>Зарегистрировался через кабинет.</b> Контакт: {members.map((m) => `${m.contact_name || '—'}${m.contact_title ? ', ' + m.contact_title : ''} · ${m.phone || '—'} · ${m.email || '—'}`).join('; ')}
-            <div style={{ marginTop: 6, color: '#92400e' }}>Проверьте vergi no на ivd.gib.gov.tr (Vergi Kimlik Numarası Sorgulama), затем поставьте «Статус кабинета: Проверен» и, если всё в порядке, «Проверен LansmanBul: Да».</div>
+            <div style={{ marginTop: 6, color: '#92400e' }}>Проверьте vergi no на ivd.gib.gov.tr (Vergi Kimlik Numarası Sorgulama), затем поставьте «Статус кабинета: Проверен». Значок «Belgeleri kontrol edildi» включается ниже, в «Профиле доверия».</div>
           </section>
         )}
 
@@ -84,10 +85,8 @@ export default function EditDeveloper({ developer, isNew, members = [] }) {
           </button>
           {message && <span style={{ fontSize: 14, fontWeight: 600, color: message.ok ? '#059669' : '#dc2626' }}>{message.text}</span>}
         </div>
-        <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 12 }}>
-          Значок «Doğrulanmış firma» ставьте только после проверки документов (vergi levhası, ticaret sicil gazetesi).
-        </p>
       </form>
+      {!isNew && <div style={{ marginTop: 22 }}><FirmProfilePanel developerId={developer.id} row={profile} docs={docs} projects={liveProjects} /></div>}
     </AdminLayout>
   );
 }
@@ -108,5 +107,11 @@ export async function getServerSideProps(context) {
     const { data: u } = await supabase.auth.admin.getUserById(m.user_id);
     members.push({ contact_name: m.contact_name, contact_title: m.contact_title, phone: m.phone, email: u?.user?.email || null });
   }
-  return { props: { developer: data, isNew: false, members } };
+  // Профиль доверия: документы открываем временными ссылками
+  const { data: profile } = await supabase.from('developer_profiles').select('status, data, published, admin_note, top_used_at').eq('developer_id', id).maybeSingle();
+  const paths = [profile?.data?.license_doc, ...(profile?.data?.projects || []).map((p) => p.doc)].filter(Boolean);
+  const { data: signed } = paths.length ? await supabase.storage.from('documents').createSignedUrls(paths, 3600) : { data: [] };
+  const docs = Object.fromEntries((signed || []).filter((s) => s.signedUrl).map((s) => [s.path, s.signedUrl]));
+  const { data: liveProjects } = await supabase.from('properties').select('id, name').eq('developer_id', id).eq('listing_status', 'confirmed').order('id', { ascending: false });
+  return { props: { developer: data, isNew: false, members, profile: profile || null, docs, liveProjects: liveProjects || [] } };
 }
