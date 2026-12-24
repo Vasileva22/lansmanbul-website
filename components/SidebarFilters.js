@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { hasFeature, FEATURE_RULES, AMENITIES, PERMIT_KEY, VERIFIED_KEY, matchProject, DEFAULT_FILTERS, PRICE_MAX, AREA_MAX, MIN_PRICED, pricedCount } from '../lib/filters';
+import { hasFeature, FEATURE_RULES, AMENITIES, PERMIT_KEY, VERIFIED_KEY, matchProject, DEFAULT_FILTERS, PRICE_MAX, AREA_MAX, KAT_MAX, MIN_PRICED, pricedCount } from '../lib/filters';
 import { useT } from '../lib/i18n';
 
 const PAYMENTS = [
@@ -59,6 +59,7 @@ export default function SidebarFilters({ filteredProperties = [], allProperties 
       status: Object.fromEntries(STATUSES.map((s) => [s, list.filter((p) => statusOf(p) === s).length])),
       foreign: Object.fromEntries(FOREIGN.map((x) => [x.tag, list.filter((p) => p.foreign?.[x.field] === true).length])),
       area: list.filter((p) => p.area_min || p.area_max).length,
+      floors: list.filter((p) => Number(p.floor_count) > 0).length,
     });
     // Статусы складываются («или»), поэтому их числа считаем без самого фильтра статуса
     const byStatus = c(allProperties.filter((p) => matchProject(p, { ...filters, selectedStatuses: [] }))).status;
@@ -70,6 +71,7 @@ export default function SidebarFilters({ filteredProperties = [], allProperties 
   const showVerified = features.includes(VERIFIED_KEY) || (count.all.feature[VERIFIED_KEY] > 0 && count.all.feature[VERIFIED_KEY] < allProperties.length);
   const statuses = STATUSES.filter((s) => count.all.status[s] > 0 || filters.selectedStatuses.includes(s));
   const showPrice = pricedCount(allProperties) >= MIN_PRICED || filters.priceRange[0] > 0 || filters.priceRange[1] < PRICE_MAX;
+  const showFloors = count.all.floors > 0 || filters.katRange[0] > 0 || filters.katRange[1] < KAT_MAX; // этажей в доме, а не этаж квартиры
   const foreign = FOREIGN.filter((x) => count.all.foreign[x.tag] > 0 || features.includes(x.tag));
   const site = AMENITIES.filter((x) => x.group !== 'daire' && has(x.id));
   const flat = AMENITIES.filter((x) => x.group === 'daire' && has(x.id));
@@ -123,6 +125,12 @@ export default function SidebarFilters({ filteredProperties = [], allProperties 
           {count.all.area > 0 && (
             <Group title={t('filters.area')} open>
               <Range value={filters.areaRange} max={AREA_MAX} onApply={(r) => set({ areaRange: r })} minLabel={t('filters.min')} maxLabel={t('filters.max')} unit="m²" format={(v) => String(v)} />
+            </Group>
+          )}
+
+          {showFloors && (
+            <Group title={t('filters.floors')} open>
+              <Range value={filters.katRange} max={KAT_MAX} onApply={(r) => set({ katRange: r })} minLabel={t('filters.min')} maxLabel={t('filters.max')} format={(v) => String(v)} />
             </Group>
           )}
 
