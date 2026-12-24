@@ -3,6 +3,7 @@ import { checkEdits, checkPhotos, checkFirm, checkConsents } from '../../../lib/
 import { loadOpenApproval } from '../../../lib/onayServer';
 import { submitApproval } from '../../../lib/approvalPublish';
 import { MAX_PHOTOS } from '../../../lib/cabinetProject';
+import { checkProfile, isProfileEmpty } from '../../../lib/firmProfile';
 
 const clean = (v, max = 200) => String(v || '').trim().slice(0, max);
 
@@ -58,7 +59,10 @@ export default async function handler(req, res) {
   const { data: edits, errors: editErrors } = checkEdits(b.edits || {});
   const photos = await cleanPhotos(supabase, approval.property_id, b.photos);
   const { data: firm, errors: firmErrors } = checkFirm(b);
-  const errors = { ...editErrors, ...checkPhotos({ photos, consent_media_rights: b.consent_media_rights }), ...firmErrors, ...checkConsents(b) };
+  // «О фирме» — необязательный шаг; файлы только из папки этого проекта
+  const docOk = (path) => new RegExp(`^projects/${approval.property_id}/belge-[\\w-]+\\.(pdf|jpg|png)$`).test(path);
+  const { data: profile, errors: profileErrors } = isProfileEmpty(b.profile) ? { data: null, errors: {} } : checkProfile(b.profile, { docOk });
+  const errors = { ...editErrors, ...profileErrors, ...checkPhotos({ photos, consent_media_rights: b.consent_media_rights }), ...firmErrors, ...checkConsents(b) };
   if (Object.keys(errors).length) return res.status(400).json({ error: 'Lütfen işaretli alanları kontrol edin.', fields: errors });
 
   const permitPath = firm.permit_status === 'var' && typeof b.permit_path === 'string'
@@ -76,6 +80,7 @@ export default async function handler(req, res) {
     allow_layouts: true,
     photos,
     edits,
+    firm_profile: profile,
   });
   if (error) { console.error('[onay] save', error.message); return res.status(500).json({ error: 'Kaydedilemedi, lütfen tekrar deneyin.' }); }
   if (!saved) return res.status(400).json({ error: 'Bu bağlantı daha önce kullanılmış.' });

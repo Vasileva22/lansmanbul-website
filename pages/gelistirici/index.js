@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import CabinetLayout, { C, primaryBtn } from '../../components/cabinet/CabinetLayout';
 import { isPublicRow } from '../../lib/visibility';
+import { TOP_DAYS } from '../../lib/firmProfile';
 import { getBrowserSupabase, cabinetFetch } from '../../lib/supabaseBrowser';
 
 const STATUS = {
@@ -13,6 +14,24 @@ const STATUS = {
   confirmed: { label: 'Yayında · Onaylı', bg: C.mint, fg: '#085041' },
 };
 const STAGES = { lansman: 'Lansman', temel: 'Temel', kaba_insaat: 'Kaba inşaat', ince_isler: 'İnce işler', teslim: 'Teslim' };
+
+// Приглашение заполнить «О фирме» и состояние проверки
+export function FirmProfileCard({ profile }) {
+  const st = profile?.status;
+  if (st === 'verified') return <p style={{ fontSize: 14, margin: '0 0 16px' }}><Link href="/gelistirici/firma" style={{ color: C.green, fontWeight: 700 }}>Firma profilini güncelle →</Link></p>;
+  const text = st === 'submitted' ? ['Firma profiliniz kontrol ediliyor', 'Belgeleri kontrol ettiğimizde kartınızda görünür.', 'Profili aç']
+    : st === 'returned' ? ['Firma profilinizde düzeltme gerekiyor', 'Notumuzu okuyup yeniden gönderin.', 'Düzelt']
+    : [`Firmanızı tanıtın${profile?.top_used_at ? '' : `, projeniz ${TOP_DAYS} gün üst sıralarda yer alsın`}`, 'Yetki belgesi numaranızı ve teslim ettiğiniz projeleri ekleyin. Kontrolden sonra kartınızda «✓ Belgeleri kontrol edildi» yazar.', 'Firma profilini doldur'];
+  return (
+    <div style={{ background: C.dark, color: '#fff', borderRadius: 14, padding: 18, marginBottom: 18, display: 'flex', gap: 14, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+      <div style={{ flex: '1 1 260px' }}>
+        <div style={{ fontWeight: 800, fontSize: 16 }}>{text[0]}</div>
+        <div style={{ fontSize: 14, color: '#cfe6dd', marginTop: 4, lineHeight: 1.5 }}>{text[1]}</div>
+      </div>
+      <Link href="/gelistirici/firma" style={{ background: '#e7d3a7', color: C.dark, fontWeight: 800, fontSize: 14, borderRadius: 10, padding: '11px 16px', textDecoration: 'none' }}>{text[2]}</Link>
+    </div>
+  );
+}
 
 export default function Cabinet() {
   const router = useRouter();
@@ -61,7 +80,7 @@ export default function Cabinet() {
           <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>{developer.name}</h1>
           <div style={{ color: C.muted, fontSize: 14, marginTop: 4 }}>
             {member.contact_name}{member.contact_title ? ` · ${member.contact_title}` : ''}
-            {developer.is_verified && <span style={{ marginLeft: 8, color: C.green, fontWeight: 700 }}>✓ Doğrulanmış firma</span>}
+            {developer.is_verified && <span style={{ marginLeft: 8, color: C.green, fontWeight: 700 }}>✓ Belgeleri kontrol edildi</span>}
           </div>
         </div>
         <Link href="/gelistirici/proje/yeni" style={primaryBtn(false)}>
@@ -74,6 +93,8 @@ export default function Cabinet() {
           <b>Firmanız doğrulanıyor.</b> Bu sırada projenizi şimdiden ekleyip doldurabilirsiniz. Projeniz, firma doğrulaması ve kontrolümüz tamamlandıktan sonra sitede yayınlanır.
         </div>
       )}
+
+      <FirmProfileCard profile={state.me.firmProfile} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, marginBottom: 18 }}>
         {[['Görüntülenme', stats.total.view], ['WhatsApp tıklaması', stats.total.whatsapp], ['Favoriye ekleme', stats.total.favorite]].map(([k, v]) => (

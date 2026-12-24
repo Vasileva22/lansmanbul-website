@@ -1,3 +1,4 @@
+import { CheckedBadge, firmFacts } from './firm/FirmProfileBlock';
 import { isSoldLayout } from '../lib/filters';
 import { track } from '../lib/track';
 import { useState, useEffect } from 'react';
@@ -562,16 +563,13 @@ const cleanStatus = property?.konutcesit ? property.konutcesit.trim().toLowerCas
 
         {/* Застройщик (строку не показываем, если он неизвестен) */}
         {property?.developer?.name && (
-        <p style={{ fontSize: 13, color: '#5B6B68', margin: '2px 0 0' }}>
-          {property?.developer?.name ? (
-            <>
-              {property.developer.name}
-              {property.developer.is_verified && (
-                <span style={{ color: '#0F6E56', fontWeight: 700, marginInlineStart: 6, whiteSpace: 'nowrap' }}>{t('card.verifiedCompany')}</span>
-              )}
-            </>
-          ) : null}
-        </p>
+        <div style={{ fontSize: 13, color: '#5B6B68', margin: '2px 0 0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 8px' }}>
+            <span>{property.developer.name}</span>
+            {property.developer.is_verified && <CheckedBadge style={{ fontSize: 12.5 }} />}
+          </div>
+          {firmFacts(property.developer.profile, t) && <div style={{ marginTop: 2 }}>{firmFacts(property.developer.profile, t)}</div>}
+        </div>
         )}
 
         {/* Цена — сразу под названием: первое, что ищет глаз покупателя */}

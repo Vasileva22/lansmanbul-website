@@ -37,7 +37,10 @@ export default async function handler(req, res) {
     byProject[r.property_id][r.event_type] += n;
   });
 
+  const { data: firmProfile } = await getSupabaseAdmin().from('developer_profiles').select('status, top_used_at').eq('developer_id', ctx.developer.id).maybeSingle();
+
   return res.status(200).json({
+    firmProfile: firmProfile || null,
     stats: { days: 30, total, byProject },
     user: { email: ctx.user.email, emailConfirmed: Boolean(ctx.user.email_confirmed_at) },
     member: { contact_name: ctx.member.contact_name, contact_title: ctx.member.contact_title, phone: ctx.member.phone, role: ctx.member.role },

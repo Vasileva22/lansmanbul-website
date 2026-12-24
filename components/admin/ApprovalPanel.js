@@ -141,6 +141,11 @@ export default function ApprovalPanel({ projectId, projectName, approvals: initi
                   {latest.permitUrl && <> · <a href={latest.permitUrl} target="_blank" rel="noreferrer">документ ↗</a></>}
                 </div>
               )}
+              {latest.firm_profile && (
+                <div style={{ gridColumn: '1 / -1' }}><b>О фирме прислали:</b> лицензия № {latest.firm_profile.license_no}, сданных проектов: {latest.firm_profile.projects?.length || 0}. {latest.status === 'published' && latest.developer_id
+                  ? <a href={`/admin/developers/${latest.developer_id}`}>Проверить профиль →</a>
+                  : 'Проверите в разделе «Застройщики» после публикации: тогда включатся пометка и 30 дней наверху.'}</div>
+              )}
               {latest.sent_to_phone && <div><b>Ссылку отправляли на:</b> {latest.sent_to_phone}</div>}
               {['approved', 'published'].includes(latest.status) && <EditsSummary edits={latest.edits} photos={latest.photos} published={latest.status === 'published'} />}
             </div>
