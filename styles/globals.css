@@ -54,3 +54,5 @@ details:not([class]) > summary::after {
 details[open]:not([class]) > summary::after { transform: rotate(-135deg) !important; }
 
 input[type="range"] { accent-color: #14564C; }
+
+vercel-live-feedback{display:none!important}
