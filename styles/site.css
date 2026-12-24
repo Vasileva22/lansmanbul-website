@@ -359,8 +359,9 @@
 /* Страница проекта */
 .projeland-card-container { background: var(--paper) !important; }
 .pd-title { margin: 0; font-size: 32px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); overflow-wrap: anywhere; }
-.pd-place { margin: 8px 0 0; font-size: 16px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 0; }
-.pd-place span + span { margin-inline-start: 12px; padding-inline-start: 12px; border-inline-start: 1px solid var(--line-2); } .pd-place .ok { color: var(--green); font-weight: 500; }
+.pd-place { margin: 8px 0 0; font-size: 16px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 0; overflow: hidden; }
+/* Черта слева у первого слова в строке уходит за край и не видна при переносе */
+.pd-place span { margin-inline: -13px 25px; padding-inline-start: 12px; border-inline-start: 1px solid var(--line-2); } .pd-place .ok { color: var(--green); font-weight: 500; }
 .pd-back { min-height: 40px; display: inline-flex; align-items: center; padding: 0 6px; font-size: 15px; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .pd-cover { position: relative; height: 340px; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
 .pd-cover .am-label { font-size: 15px; } .pd-cover .am-credit { font-size: 12px; }
@@ -371,8 +372,14 @@
 .pd-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid #EEEAE0; }
 .pd-facts dt { color: var(--ink-2); flex-shrink: 0; } .pd-facts dd { margin: 0; text-align: end; font-weight: 500; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .pd-price b { display: block; font-size: 26px; line-height: 1.25; font-weight: 600; color: var(--deep); font-variant-numeric: tabular-nums; } .pd-price b.ask { font-size: 20px; } .pd-price small { font-size: 14.5px; color: var(--ink-2); }
+/* Кто строит */
+.fp-name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin: 0 0 14px; font-size: 18px; font-weight: 600; color: var(--ink); }
+.fp h3 { margin: 22px 0 4px; font-size: 16px; font-weight: 600; color: var(--ink); }
+.fp-done { list-style: none; margin: 0; padding: 0; font-size: 16px; }
+.fp-done li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 11px 0; border-top: 1px solid #EEEAE0; }
+.fp-done b { font-weight: 500; overflow-wrap: anywhere; } .fp-done span { font-size: 15px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) {
-  .pd-place span:first-child { flex-basis: 100%; } .pd-place span:nth-child(2) { margin: 0; padding: 0; border: 0; }
+  .pd-place span:first-child { flex-basis: 100%; }
   .pd-title { font-size: 26px; } .pd-cover { height: 240px; } .pd-box { padding: 18px 16px; } .pd-facts { grid-template-columns: 1fr; }
 }
 
