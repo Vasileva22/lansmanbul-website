@@ -12,6 +12,7 @@ import Footer from '../../components/Footer';
 import NearbyBlock from '../../components/NearbyBlock';
 import PriceAlert from '../../components/PriceAlert';
 import InstallmentCalc from '../../components/InstallmentCalc';
+import { telText } from '../../lib/cabinetProject';
 import { useT } from '../../lib/i18n';
 import { jsonLd, escapeHtml } from '../../lib/safeHtml';
 import { backToCatalogHref } from '../../lib/catalogPlace';
@@ -276,6 +277,8 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
   const waNum = property.WhatsApp ? String(property.WhatsApp).replace(/\D/g, '') : '';
   // Без номера застройщика кнопки WhatsApp не показываем (не подменяем номером LansmanBul)
   const hasWa = waNum.length >= 10;
+  const telNum = String(property.Telefon || '').replace(/\D/g, '');
+  const telHref = telNum ? `tel:${telNum.length > 10 ? '+' : ''}${telNum}` : ''; // короткий 444 XX XX — без «+»
 
   // «Öne çıkan özellikler»: показываем только то, что известно (без «Belirtilmemiş»)
   const katSayisi = property['Kat Sayısı'] || property.Kat_Sayisi || property.katsayisi;
@@ -815,11 +818,12 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
                 {PRICE_ALERTS && !property.sold_out && !Number(String(property.Fiyat ?? '').replace(/[^0-9]/g, '')) && <PriceAlert projectId={property.id} />}
 
                 <div className="space-y-2">
+                  {telHref && <a href={telHref} className="pc-btn w-full" style={{ marginBottom: hasWa ? 10 : 0 }}>{t('detail.call')}<bdi dir="ltr" style={{ marginInlineStart: 8 }}>{telText(telNum)}</bdi></a>}
                   {hasWa ? (
                   <a id="whatsapp-btn" data-lb-project={property.id} href={waBtnLink} target="_blank" rel="noopener noreferrer" className="pc-btn wa w-full">
                     {t('detail.stickyAsk')}
                   </a>
-                  ) : (
+                  ) : !telHref && (
                     <p className="text-center text-sm text-slate-500 py-3">{t('detail.contactSoon')}</p>
                   )}
 
@@ -908,18 +912,19 @@ export default function PropertyDetail({ property, similar = [], error, adminPre
       )}
 
       {/* Телефон: кнопка связи всегда под рукой (только у подтверждённых проектов) */}
-      {!isReference && hasWa && (
+      {!isReference && (hasWa || telHref) && (
         <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
           <div className="min-w-0 flex-1">
             <div className="text-xs text-slate-500">{t('detail.stickyFrom')}</div>
             <div className="text-base font-black text-[#14564C] truncate">{formatPrice(property.Fiyat)}</div>
           </div>
-          <a href={waBtnLink} data-lb-project={property.id} target="_blank" rel="noopener noreferrer" className="shrink-0 bg-[#14564C] text-white font-extrabold text-sm px-5 py-3 rounded-xl">
-            {t('detail.stickyAsk')}
-          </a>
+          {telHref && <a href={telHref} className={`shrink-0 font-extrabold text-sm px-4 py-3 rounded-xl ${hasWa ? 'border border-[#14564C] text-[#14564C]' : 'bg-[#14564C] text-white'}`}>{t('detail.call')}</a>}
+          {hasWa && <a href={waBtnLink} data-lb-project={property.id} target="_blank" rel="noopener noreferrer" className="shrink-0 bg-[#14564C] text-white font-extrabold text-sm px-4 py-3 rounded-xl">
+            {telHref ? 'WhatsApp' : t('detail.stickyAsk')}
+          </a>}
         </div>
       )}
-      <div className="md:hidden" style={{ height: !isReference && hasWa ? 72 : 0 }} aria-hidden="true" />
+      <div className="md:hidden" style={{ height: !isReference && (hasWa || telHref) ? 72 : 0 }} aria-hidden="true" />
 
       <Footer setFilters={() => {}} />
 
@@ -972,7 +977,13 @@ export async function getServerSideProps(context) {
 
   try {
     const property = await getProjectRow(Number(id), { includeHidden: adminPreview });
-    if (!property) { context.res.statusCode = 404; return { props: { property: null, error: true } }; } // поисковик и ссылки должны видеть «нет страницы»
+    if (!property) {
+      // Справочную карточку заменила карточка застройщика: старая ссылка ведёт на новую
+      const { replacedBy } = await import('../../lib/claims');
+      const next = await replacedBy(Number(id));
+      if (next) return { redirect: { destination: `${context.locale && context.locale !== context.defaultLocale ? `/${context.locale}` : ''}/properties/${next}`, permanent: true } };
+      context.res.statusCode = 404; return { props: { property: null, error: true } };
+    } // поисковик и ссылки должны видеть «нет страницы»
     // Похожие: тот же район, затем близкие по цене/планировкам; подтверждённые первыми
     let similar = [];
     try {

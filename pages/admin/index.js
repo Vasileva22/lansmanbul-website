@@ -141,8 +141,8 @@ export async function getServerSideProps(context) {
     const latest = (ap || []).sort((a, b) => String(b.sent_at).localeCompare(String(a.sent_at)))[0];
     return { ...p, approval_status: latest?.status || null, approval: latest || null };
   });
-  // Входы в кабинет со страницы /onay, которые ждут решения
-  const { data: waiting } = await supabase.from('developer_members').select('developer_id, developer:developers(name)').eq('access_status', 'pending');
-  const accessRequests = Array.from(new Map((waiting || []).map((m) => [m.developer_id, { developer_id: m.developer_id, name: m.developer?.name || `Фирма ${m.developer_id}` }])).values());
+  // Входы со страницы /onay, которые сами не откроются (обычно вход открывается вместе с публикацией проекта)
+  const { data: waiting } = await supabase.from('developer_members').select('developer_id, developer:developers(name), approval:project_approvals(status)').eq('access_status', 'pending');
+  const accessRequests = Array.from(new Map((waiting || []).filter((m) => m.approval?.status !== 'approved').map((m) => [m.developer_id, { developer_id: m.developer_id, name: m.developer?.name || `Фирма ${m.developer_id}` }])).values());
   return { props: { projects, accessRequests } };
 }

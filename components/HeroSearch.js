@@ -118,7 +118,7 @@ export default function HeroSearch({ filters, setFilters, properties = [], uniqu
     <section className="hs">
       <div className="hs-in">
         <h1>{t('hero.title')}</h1>
-        {properties.length > 0 && <p className="hs-sub">{t('hero.sub', { n: properties.length, d: districts.length })}</p>}
+        <p className="hs-sub">{t('hero.sub')}</p>
 
         <div className="hs-bar" role="search" ref={boxRef}>
           <div className="hs-f hs-loc">

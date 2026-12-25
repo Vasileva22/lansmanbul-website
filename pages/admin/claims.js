@@ -98,7 +98,7 @@ export async function getServerSideProps(context) {
   if (deny) return deny;
   const sel = 'id, property_id, status, note, admin_note, created_at, decided_at, property:properties(id, name, district), developer:developers(id, name, account_status, tax_number)';
   const supabase = getSupabaseAdmin();
-  const { data: pending } = await supabase.from('project_claims').select(sel).eq('status', 'pending').order('created_at');
+  const { data: pending } = await supabase.from('project_claims').select(sel).eq('status', 'pending').is('draft_property_id', null).order('created_at');
   const { data: recent } = await supabase.from('project_claims').select(sel).neq('status', 'pending').order('decided_at', { ascending: false }).limit(15);
   return { props: { pending: pending || [], recent: recent || [] } };
 }

@@ -30,7 +30,7 @@ export default async function handler(req, res) {
   // Запросы «Bu proje benim», которые ещё ждут решения или отклонены недавно
   const { data: claims } = await getSupabaseAdmin()
     .from('project_claims')
-    .select('id, status, created_at, admin_note, property:properties(id, name, district)')
+    .select('id, status, created_at, admin_note, draft_property_id, property:properties(id, name, district)')
     .eq('developer_id', ctx.developer.id)
     .in('status', ['pending', 'rejected'])
     .order('created_at', { ascending: false })
@@ -70,6 +70,6 @@ export default async function handler(req, res) {
     member: { contact_name: ctx.member.contact_name, contact_title: ctx.member.contact_title, phone: ctx.member.phone, role: ctx.member.role },
     developer: ctx.developer,
     projects: list,
-    claims: claims || [],
+    claims: (claims || []).filter((c) => !(c.status === 'pending' && c.draft_property_id)), // по остальным черновик уже виден в списке проектов
   });
 }

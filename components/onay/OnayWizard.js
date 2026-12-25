@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic';
 import PropertyCard from '../PropertyCard';
 import PhotoUploader from '../cabinet/PhotoUploader';
 import { C, inputStyle, primaryBtn, Field } from '../cabinet/CabinetLayout';
-import { ghostBtn, fmtMoney, Pill, Check, Segmented, SOLD } from '../cabinet/ui';
+import { ghostBtn, fmtMoney, Pill, Check, ContactFields, Segmented, SOLD } from '../cabinet/ui';
 import { getBrowserSupabase } from '../../lib/supabaseBrowser';
 import { toCardShape, formatDelivery } from '../../lib/projects';
 import { AMENITIES, AMENITY_GROUPS } from '../../lib/filters';
@@ -125,7 +125,7 @@ function MapOnOpen({ project, edits, setMany }) {
 }
 
 // ——— 2. Квартиры, цены, оплата ———
-function StepLayouts({ edits, set, errors }) {
+function StepLayouts({ edits, set, setMany, errors }) {
   const upd = (i, k, v) => set('layouts', edits.layouts.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const empty = { rooms: '', area: '', price: '', status: 'satista' };
   return (
@@ -161,9 +161,7 @@ function StepLayouts({ edits, set, errors }) {
       </div>
       <div style={card}>
         <h2 style={h2}>Ödeme ve iletişim</h2>
-        <Field label="Alıcıların yazacağı WhatsApp numarası" error={errors.contact_whatsapp} hint="Sitedeki WhatsApp butonu doğrudan bu numaraya yazar.">
-          <input inputMode="tel" value={edits.contact_whatsapp} onChange={(e) => set('contact_whatsapp', e.target.value)} placeholder="05XX XXX XX XX" style={inp} />
-        </Field>
+        <ContactFields phone={edits.contact_phone} whatsapp={edits.contact_whatsapp} onChange={setMany} errors={errors} input={inp} />
         <div style={two}>
           <Field label="Peşinat (%)" error={errors.down_payment_percent}><input inputMode="numeric" value={edits.down_payment_percent} onChange={(e) => set('down_payment_percent', onlyDigits(e.target.value).slice(0, 3))} placeholder="30" style={inp} /></Field>
           <Field label="Vade (ay)" error={errors.installment_months}><input inputMode="numeric" value={edits.installment_months} onChange={(e) => set('installment_months', onlyDigits(e.target.value).slice(0, 3))} placeholder="24" style={inp} /></Field>
@@ -274,7 +272,8 @@ function StepPublish({ project, edits, photos, form, profile, setF, errors, goTo
   const rows = [
     ['Proje', `${edits.district} ${edits.neighborhood} · ${formatDelivery(Number(edits.delivery_year), Number(edits.delivery_month) || null)}`, 'proje'],
     ['Daireler', edits.layouts.filter((l) => l.rooms).map((l) => `${l.rooms} ${l.status === 'tukendi' ? 'tükendi' : l.price ? `${l.price} ₺` : 'fiyatsız'}`).join(', '), 'daireler'],
-    ['WhatsApp', edits.contact_whatsapp, 'daireler'],
+    ['Telefon', edits.contact_phone, 'daireler'],
+    ['WhatsApp', edits.contact_whatsapp || 'Yok', 'daireler'],
     ['Fotoğraf', photos.length ? `${photos.length} fotoğraf` : 'Fotoğrafsız', 'foto'],
     ['Firma', `${form.company_name} · VN ${form.tax_number}`, 'firma'],
     ['Yapı ruhsatı', form.permit_status === 'var' ? `${form.permit_number} · ${form.permit_authority}` : 'Henüz yok', 'firma'],
@@ -296,14 +295,14 @@ function StepPublish({ project, edits, photos, form, profile, setF, errors, goTo
         ))}
       </div>
       <div style={{ ...card, gap: 14 }}>
-        <p style={{ ...note, margin: 0 }}>Gönderdikten sonra bilgileri kontrol ederiz, ardından projeniz sitede yayınlanır. Durumu aynı bağlantıdan görebilirsiniz.</p>
+        <p style={{ ...note, margin: 0 }}>Gönderdikten sonra bilgileri genellikle 1 iş günü içinde kontrol eder, ardından projenizi sitede yayınlarız. Durumu aynı bağlantıdan görebilirsiniz.</p>
         <div>
-          <Check checked={form.consent_authority} onChange={(v) => setF('consent_authority', v)}>Bu projenin geliştiricisi veya yetkilisiyim; bilgilerin doğru olduğunu onaylıyor ve yayınlanmasına izin veriyorum.</Check>
+          <Check checked={form.consent_authority} onChange={(v) => setF('consent_authority', v)}>Bu projeyi yapan firmanın sahibi veya yetkilisiyim; bilgilerin doğru olduğunu onaylıyor ve yayınlanmasına izin veriyorum.</Check>
           <Err>{errors.consent_authority}</Err>
         </div>
         <div>
           <Check checked={form.consent_kvkk} onChange={(v) => setF('consent_kvkk', v)}>
-            <a href="/kisisel-verilerin-korunmasi" target="_blank" rel="noopener noreferrer" style={{ color: C.green }}>KVKK aydınlatma metnini</a> okudum; bilgilerimin bu onay sürecinde işlenmesini kabul ediyorum.
+            <a href="/kisisel-verilerin-korunmasi" target="_blank" rel="noopener noreferrer" style={{ color: C.green }}>KVKK aydınlatma metnini</a> okudum, bilgilendirildim.
           </Check>
           <Err>{errors.consent_kvkk}</Err>
         </div>
@@ -451,7 +450,7 @@ export default function OnayWizard({ token, project, draft, initialEdits, initia
       </div>
 
       {step === 'proje' && <StepProject project={project} edits={edits} set={set} setMany={setMany} errors={errors} />}
-      {step === 'daireler' && <StepLayouts edits={edits} set={set} errors={errors} />}
+      {step === 'daireler' && <StepLayouts edits={edits} set={set} setMany={setMany} errors={errors} />}
       {step === 'foto' && <StepPhotos photos={photos} setPhotos={(u) => { setPhotos(u); clearErr(['photos']); }} form={form} setF={setF} errors={errors} requestUpload={requestUpload} />}
       {step === 'firma' && <StepFirm form={form} setF={setF} errors={errors} requestUpload={requestUpload} />}
       {step === 'tecrube' && <ProfileFields profile={profile} onChange={(p) => { setProfile(p); clearErr(Object.keys(errors).filter((k) => k.startsWith('fp_'))); }} errors={errors} requestUpload={requestUpload} offer={topAvailable} />}

@@ -103,7 +103,7 @@ export async function getServerSideProps(context) {
 
   const { data: row } = await supabase
     .from('properties')
-    .select('id, name, property_type, project_status, construction_stage, stage_updated_at, delivery_year, delivery_month, city, district, neighborhood, address, latitude, longitude, block_count, floor_count, unit_count, description, layouts, down_payment_percent, installment_months, interest_free, contact_whatsapp, listing_kind, listing_status, created_via, has_building_permit, amenities, features, property_images(image_url, Construction), developer_id, developer:developers(name, tax_number, is_verified, profile:developer_profiles(status, top_used_at))')
+    .select('id, name, property_type, project_status, construction_stage, stage_updated_at, delivery_year, delivery_month, city, district, neighborhood, address, latitude, longitude, block_count, floor_count, unit_count, description, layouts, down_payment_percent, installment_months, interest_free, contact_phone, contact_whatsapp, listing_kind, listing_status, created_via, has_building_permit, amenities, features, property_images(image_url, Construction), developer_id, developer:developers(name, tax_number, is_verified, profile:developer_profiles(status, top_used_at))')
     .eq('id', approval.property_id)
     .single();
   if (!row) return only('invalid');
@@ -152,7 +152,7 @@ export async function getServerSideProps(context) {
         amenities: Array.isArray(row.amenities) ? row.amenities : guessAmenities(row.features), features: str(row.features),
         layouts: layouts.length ? layouts : [{ rooms: '', area: '', price: '', status: 'satista' }],
         down_payment_percent: str(row.down_payment_percent), installment_months: str(row.installment_months),
-        interest_free: row.interest_free === true, contact_whatsapp: fmtPhone(row.contact_whatsapp),
+        interest_free: row.interest_free === true, contact_phone: fmtPhone(row.contact_phone || row.contact_whatsapp), contact_whatsapp: fmtPhone(row.contact_whatsapp),
       },
     },
   };

@@ -6,6 +6,7 @@ import ReferencePanel from '../../../components/admin/ReferencePanel';
 import CabinetReviewPanel from '../../../components/admin/CabinetReviewPanel';
 import { siteOrigin, isDraftRow } from '../../../lib/approvals';
 import { requireAdminPage } from '../../../lib/adminAuth';
+import { claimOfDraft } from '../../../lib/claims';
 import { cameFromCabinet } from '../../../lib/cabinetOrigin';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { FIELD_GROUPS, ALL_FIELDS, LISTING_STATUSES, toFormValue } from '../../../lib/adminFields';
@@ -115,7 +116,7 @@ export default function EditProject({ project, developers, approvals, origin, ca
             onChange={(st) => { setValues((v) => ({ ...v, listing_status: st })); setSavedValues((v) => ({ ...v, listing_status: st })); }} />
         )}
 
-        {cabinet && <CabinetReviewPanel cabinet={cabinet} status={values.listing_status} />}
+        {cabinet && <CabinetReviewPanel projectId={project.id} cabinet={cabinet} status={savedValues.listing_status} dirty={dirty} />}
 
         {!cabinet && <ApprovalPanel
           projectId={project.id}
@@ -201,7 +202,8 @@ export async function getServerSideProps(context) {
       const { data: signed } = await supabase.storage.from('documents').createSignedUrl(extra.building_permit_path, 3600);
       permitUrl = signed?.signedUrl || null;
     }
-    cabinet = { ...extra, photos: imgs?.[0]?.image_url || [], construction: imgs?.[0]?.Construction || [], log: log || [], permitUrl };
+    const claim = await claimOfDraft(supabase, id);
+    cabinet = { ...extra, claim: claim ? { id: claim.property_id, name: claim.property?.name || '' } : null, photos: imgs?.[0]?.image_url || [], construction: imgs?.[0]?.Construction || [], log: log || [], permitUrl };
   }
   const draft = isDraftRow({ created_via: extra?.created_via, listing_status: data.listing_status });
   return { props: { project: data, developers: developers || [], approvals: approvals || [], origin: siteOrigin(context.req), cabinet, draft, createdVia: extra?.created_via || null } };

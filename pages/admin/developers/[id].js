@@ -15,10 +15,10 @@ function toValue(field, v) {
   return String(v);
 }
 
-const ACCESS = { pending: ['Ждёт вашего решения', '#92400e'], active: ['Вход открыт', '#047857'], rejected: ['Вход отклонён', '#b91c1c'] };
+const ACCESS = { pending: ['Откроется после публикации проекта', '#92400e'], active: ['Вход открыт', '#047857'], rejected: ['Вход отклонён', '#b91c1c'] };
 const smallBtn = (bg) => ({ padding: '8px 14px', borderRadius: 8, border: 'none', fontWeight: 700, fontSize: 13, color: '#fff', background: bg, cursor: 'pointer', fontFamily: 'inherit' });
 
-// Входы в кабинет. Вход со страницы /onay открывается только кнопкой «Открыть доступ».
+// Входы в кабинет. Вход открывается сам: у новой фирмы сразу, у существующей — вместе с публикацией проекта. Кнопки здесь — запасные.
 function MembersPanel({ developerId, members }) {
   const [rows, setRows] = useState(members);
   const [message, setMessage] = useState(null);
@@ -55,7 +55,7 @@ function MembersPanel({ developerId, members }) {
         );
       })}
       {message && <div style={{ color: '#dc2626', marginTop: 6 }}>{message}</div>}
-      <div style={{ marginTop: 6, color: '#92400e' }}>Перед тем как открыть доступ: проверьте vergi no на ivd.gib.gov.tr (Vergi Kimlik Numarası Sorgulama) и что телефон совпадает с номером фирмы. Открытый вход видит все проекты фирмы, а правки уже опубликованных проектов выходят сразу. Значок «Belgeleri kontrol edildi» включается ниже, в «Профиле доверия».</div>
+      <div style={{ marginTop: 6, color: '#92400e' }}>Отдельно открывать вход не нужно: он откроется, когда вы опубликуете проект. Если открываете вручную, проверьте vergi no на ivd.gib.gov.tr (Vergi Kimlik Numarası Sorgulama) и что телефон совпадает с номером фирмы. Открытый вход видит все проекты фирмы, а правки уже опубликованных проектов выходят сразу. Значок «Belgeleri kontrol edildi» включается ниже, в «Профиле доверия».</div>
     </section>
   );
 }

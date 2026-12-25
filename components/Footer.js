@@ -1,12 +1,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/router';
 import { useT } from '../lib/i18n';
 
-const STATUSES = ['Lansman', 'Devam ediyor', 'Tamamlandı'];
-
-export default function Footer({ setFilters }) {
-  const router = useRouter();
+export default function Footer() {
   const { t } = useT();
   // Ссылки на районы — только там, где есть проекты (с количеством)
   const [districts, setDistricts] = useState([]);
@@ -15,12 +11,6 @@ export default function Footer({ setFilters }) {
     fetch('/api/districts').then((r) => r.json()).then((d) => { if (alive) setDistricts(d.districts || []); }).catch(() => {});
     return () => { alive = false; };
   }, []);
-
-  // Каталог с выбранным статусом. На главной фильтр меняется сразу, без перезагрузки.
-  const openStatus = (status) => {
-    if (setFilters) setFilters((prev) => ({ ...prev, selectedStatuses: [status] }));
-    router.push(`/?durum=${encodeURIComponent(status)}`, undefined, { shallow: true });
-  };
 
   return (
     <footer className="ft">
@@ -33,7 +23,8 @@ export default function Footer({ setFilters }) {
           <div>
             <h4>{t('footer.projects')}</h4>
             <ul>
-              {STATUSES.map((s) => <li key={s}><button type="button" onClick={() => openStatus(s)}>{t(`status.${s}`)}</button></li>)}
+              <li><Link href="/#projeler">{t('footer.allProjects')}</Link></li>
+              <li><Link href="/nasil-calisir#siralama">{t('footer.order')}</Link></li>
               <li><Link href="/nasil-calisir">{t('footer.howItWorks')}</Link></li>
               <li><Link href="/yabanci-alicilar">{t('footer.guide')}</Link></li>
             </ul>

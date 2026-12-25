@@ -5,24 +5,25 @@ import { approvalForAccount } from '../../../../lib/onayServer';
 
 const clean = (v) => String(v || '').replace(/^["']|["']$/g, '').trim();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// Фирма для входа: закреплённая за проектом → с таким же vergi no → новая (ждёт проверки)
+// Фирма для входа: закреплённая за проектом → с таким же vergi no → новая. fresh — фирма создана сейчас, чужих проектов у неё нет
 async function firmFor(supabase, a, email) {
   const { data: p } = await supabase.from('properties').select('developer_id').eq('id', a.property_id).maybeSingle();
-  if (p?.developer_id) return p.developer_id;
+  if (p?.developer_id) return { id: p.developer_id };
   if (a.tax_number) {
     const { data } = await supabase.from('developers').select('id').eq('tax_number', a.tax_number).order('id').limit(1);
-    if (data?.[0]) return data[0].id;
+    if (data?.[0]) return { id: data[0].id };
   }
   const { data: created, error } = await supabase.from('developers').insert({
     name: a.company_name || 'Firma', tax_number: a.tax_number || null, phone: a.approver_phone || null, email,
     account_status: 'pending', registered_via_cabinet: true, kvkk_consent_at: a.decided_at || new Date().toISOString(),
   }).select('id').single();
   if (error) throw new Error(error.message);
-  return created.id;
+  return { id: created.id, fresh: true };
 }
 
 // POST { email, password } — завести вход в кабинет после отправки проекта по ссылке.
-// Вход открывается только после проверки администратором (developer_members.access_status).
+// Новая фирма входит сразу. Если фирма уже есть в базе (vergi no легко узнать), вход открывается вместе с публикацией проекта
+// (lib/approvalPublish.js); после публикации — сразу, если у фирмы ещё нет других входов.
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
   const supabase = getSupabaseAdmin();
@@ -59,10 +60,16 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Bu e-posta ile zaten bir hesap var. Başka bir e-posta deneyin veya bize yazın.', fields: { email: ' ' } });
   }
 
+  let access = 'pending';
   try {
-    const developerId = await firmFor(supabase, a, email);
+    const { id: developerId, fresh } = await firmFor(supabase, a, email);
+    if (fresh) access = 'active';
+    else if (a.status === 'published') {
+      const { count } = await supabase.from('developer_members').select('user_id', { count: 'exact', head: true }).eq('developer_id', developerId);
+      if (count === 0) access = 'active';
+    }
     const { error: e } = await supabase.from('developer_members').insert({
-      user_id: data.user.id, developer_id: developerId, role: 'owner', access_status: 'pending', approval_id: a.id,
+      user_id: data.user.id, developer_id: developerId, role: 'owner', access_status: access, approval_id: a.id,
       contact_name: (a.approver_name || '').slice(0, 120) || null, contact_title: (a.approver_title || '').slice(0, 120) || null, phone: (a.approver_phone || '').slice(0, 30) || null,
     });
     if (e) throw new Error(e.message);
@@ -71,5 +78,5 @@ export default async function handler(req, res) {
     await supabase.auth.admin.deleteUser(data.user.id).catch(() => {}); // вход без фирмы не оставляем
     return res.status(500).json({ error: 'Hesap açılamadı, lütfen tekrar deneyin.' });
   }
-  return res.status(200).json({ ok: true, email, confirm: !data.session });
+  return res.status(200).json({ ok: true, email, access, confirm: !data.session });
 }

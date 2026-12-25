@@ -23,7 +23,7 @@ export default function DeveloperSignup() {
     if (f.phone.replace(/\D/g, '').length < 10) e.phone = 'Geçerli bir telefon girin';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = 'Geçerli bir e-posta girin';
     if (f.password.length < 8) e.password = 'En az 8 karakter';
-    if (!f.kvkk) e.kvkk = 'Onay gerekli';
+    if (!f.kvkk) e.kvkk = 'Metni okuduğunuzu işaretleyin';
     if (!f.terms) e.terms = 'Onay gerekli';
     return e;
   }
@@ -73,7 +73,7 @@ export default function DeveloperSignup() {
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 10px' }}>E-postanızı kontrol edin</h1>
           <p style={{ color: C.muted, lineHeight: 1.6, margin: 0 }}>
             <b>{f.email}</b> adresine bir onay bağlantısı gönderdik. Bağlantıya tıkladıktan sonra paneliniz açılacak.
-            Firmanızı kısa bir kontrolden sonra doğrulayacağız.
+            Projenizi hemen doldurup gönderebilirsiniz; genellikle 1 iş günü içinde kontrol edip yayınlarız.
           </p>
         </div>
       </CabinetLayout>
@@ -94,7 +94,7 @@ export default function DeveloperSignup() {
     <CabinetLayout title="Kayıt" narrow right={<Link href={loginHref} style={{ color: '#e7d3a7' }}>Giriş yap</Link>}>
       <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 6px' }}>Projenizi ücretsiz ekleyin</h1>
       <p style={{ color: C.muted, margin: '0 0 20px', lineHeight: 1.6 }}>
-        Geliştirici firmalar için ücretsiz panel: projelerinizi fotoğraf, fiyat ve planlarla yayınlayın, inşaat aşamasını güncelleyin, ilgiyi takip edin.
+        Müteahhitler ve inşaat firmaları için ücretsiz panel: projelerinizi fotoğraf, fiyat ve planlarla yayınlayın, inşaat aşamasını güncelleyin, ilgiyi takip edin.
       </p>
 
       <form onSubmit={submit} noValidate style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 16, padding: 20, display: 'grid', gap: 14 }}>
@@ -111,7 +111,7 @@ export default function DeveloperSignup() {
         <Field label="Şifre *" error={errors.password} hint="En az 8 karakter">{input('password', { type: 'password', autoComplete: 'new-password' })}</Field>
 
         <div style={{ display: 'grid', gap: 8, marginTop: 4 }}>
-          {check('kvkk', <><a href="/kisisel-verilerin-korunmasi" target="_blank" rel="noopener noreferrer" style={{ color: C.green }}>KVKK aydınlatma metnini</a> okudum, kabul ediyorum.</>)}
+          {check('kvkk', <><a href="/kisisel-verilerin-korunmasi" target="_blank" rel="noopener noreferrer" style={{ color: C.green }}>KVKK aydınlatma metnini</a> okudum, bilgilendirildim.</>)}
           {check('terms', <>Bu firmanın yetkilisiyim; eklediğim bilgi ve fotoğrafların yayın hakkına sahibim. <a href="/kullanim-kosullari" target="_blank" rel="noopener noreferrer" style={{ color: C.green }}>Kullanım koşulları</a></>)}
         </div>
 

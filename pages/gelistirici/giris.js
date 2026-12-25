@@ -40,7 +40,7 @@ export default function DeveloperLogin() {
 
   return (
     <CabinetLayout title="Giriş" narrow right={<Link href="/gelistirici/kayit" style={{ color: '#e7d3a7' }}>Kayıt ol</Link>}>
-      <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 18px' }}>Geliştirici girişi</h1>
+      <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 18px' }}>Firma girişi</h1>
       <form onSubmit={submit} style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 16, padding: 20, display: 'grid', gap: 14 }}>
         <Field label="E-posta"><input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} style={inputStyle} /></Field>
         <Field label="Şifre"><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} style={inputStyle} /></Field>

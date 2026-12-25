@@ -1,5 +1,6 @@
 // Общие элементы форм застройщика: кабинет (/gelistirici) и страница по ссылке (/onay)
-import { C } from './CabinetLayout';
+import { useState } from 'react';
+import { C, Field, inputStyle } from './CabinetLayout';
 
 export const ghostBtn = { padding: '12px 16px', borderRadius: 10, border: `1.5px solid ${C.line}`, background: '#fff', color: C.dark, fontWeight: 700, fontSize: 15, fontFamily: 'inherit', cursor: 'pointer' };
 
@@ -44,6 +45,26 @@ export function Segmented({ value, options, onChange, label }) {
         );
       })}
     </div>
+  );
+}
+
+// Телефон отдела продаж и WhatsApp: чаще всего это один номер, поэтому спрашиваем один раз.
+// onChange({ contact_phone, contact_whatsapp }) — меняем сразу оба поля.
+export function ContactFields({ phone, whatsapp, onChange, errors = {}, input = inputStyle, required }) {
+  const only = (v) => String(v || '').replace(/\D/g, '');
+  const [same, setSame] = useState(!phone || (Boolean(whatsapp) && only(whatsapp) === only(phone)));
+  return (
+    <>
+      <Field label={`Satış ofisi telefonu${required ? ' *' : ''}`} error={errors.contact_phone} hint="Alıcılar sitedeki «Ara» butonuyla bu numarayı arar.">
+        <input inputMode="tel" value={phone} onChange={(e) => onChange({ contact_phone: e.target.value, contact_whatsapp: same ? e.target.value : whatsapp })} placeholder="05XX XXX XX XX" style={input} />
+      </Field>
+      <Check checked={same} onChange={(v) => { setSame(v); onChange({ contact_phone: phone, contact_whatsapp: v ? phone : '' }); }}>Bu numarada WhatsApp var</Check>
+      {(!same || errors.contact_whatsapp) && (
+        <Field label="WhatsApp numarası (varsa)" error={errors.contact_whatsapp} hint="Boş bırakırsanız sitede yalnızca «Ara» butonu görünür.">
+          <input inputMode="tel" value={whatsapp} onChange={(e) => { setSame(false); onChange({ contact_phone: phone, contact_whatsapp: e.target.value }); }} placeholder="05XX XXX XX XX" style={input} />
+        </Field>
+      )}
+    </>
   );
 }
 

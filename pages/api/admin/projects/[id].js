@@ -1,7 +1,8 @@
 import { isAdminRequest } from '../../../../lib/adminAuth';
 import { getSupabaseAdmin } from '../../../../lib/supabaseAdmin';
 import { normalizeInput } from '../../../../lib/adminFields';
-import { cameFromCabinet } from '../../../../lib/cabinetOrigin';
+import { claimOfDraft, finishClaim } from '../../../../lib/claims';
+import { isRealUpdate } from '../../../../lib/bump';
 import { referenceProblems } from '../../../../lib/referenceCheck';
 import { startTop } from '../../../../lib/firmProfileServer';
 
@@ -46,13 +47,17 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Застройщик прислал данные. Опубликуйте проект кнопкой «Проверено — опубликовать на сайте» в блоке «Одобрение застройщика».' });
     }
   }
-  // Публикация проекта из кабинета — только после проверки фирмы (account_status = active)
-  if (data.listing_status === 'confirmed') {
-    const { data: cur } = await supabase.from('properties').select('id, created_via, listing_status, developer:developers(account_status)').eq('id', id).single();
-    if (cur?.listing_status !== 'confirmed' && cur?.developer?.account_status && cur.developer.account_status !== 'active' && await cameFromCabinet(supabase, cur)) {
-      return res.status(400).json({ error: 'Фирма застройщика ещё не проверена. Сначала проверьте фирму в разделе «Застройщики», потом публикуйте проект.' });
-    }
-  }
+  // Публикация — одно решение: вместе с проектом администратор подтверждает и фирму
+  const { data: was } = await supabase.from('properties').select('listing_status, construction_stage, layouts, price_min, price_max, developer:developers(id, account_status)').eq('id', id).single();
+  let claim = null;
+  let activate = null;
+  if (data.listing_status === 'confirmed' && was?.listing_status !== 'confirmed') {
+    if (was?.developer?.account_status === 'rejected') return res.status(400).json({ error: 'Фирма отклонена. Сначала поменяйте её статус в разделе «Застройщики».' });
+    claim = await claimOfDraft(supabase, id);
+    if (claim?.property?.developer_id && claim.property.developer_id !== was?.developer?.id) return res.status(409).json({ error: 'Справочная карточка этого проекта уже привязана к другой фирме.' });
+    if (was?.developer?.account_status === 'pending') activate = was.developer.id;
+    data.bumped_at = new Date().toISOString();
+  } else if (was && isRealUpdate(was, data)) data.bumped_at = new Date().toISOString();
   // Черновик из сборщика → справочник: те же требования, что у кнопки «Сверено → в справочник»
   if (data.listing_status === 'reference') {
     const { data: cur } = await supabase.from('properties').select('name, district, neighborhood, source_url, created_via, listing_status').eq('id', id).single();
@@ -71,6 +76,13 @@ export default async function handler(req, res) {
   if (error) {
     const msg = error.code === '23505' ? 'Такой адрес страницы уже занят другим проектом' : error.message;
     return res.status(400).json({ error: msg });
+  }
+
+  if (activate) await supabase.from('developers').update({ account_status: 'active' }).eq('id', activate);
+  // Черновик заполнен по справочной карточке: новая карточка заменяет её на сайте
+  if (claim) {
+    const done = await finishClaim(supabase, claim);
+    if (done.error) return res.status(500).json({ error: `Проект опубликован, но старая справочная карточка не убрана: ${done.error}` });
   }
 
   // Профиль фирмы уже проверен — первый опубликованный проект встаёт наверх на 30 дней
