@@ -1047,7 +1047,7 @@ export async function getServerSideProps(context) {
     let shaped = toCardShape(property);
     // Превью (не продакшен): ?payTest=1 — пример условий оплаты, чтобы проверить калькулятор и цену за м²
     if (process.env.VERCEL_ENV !== 'production' && context.query.payTest === '1') {
-      shaped = { ...shaped, is_reference: false, Fiyat: '4250000', down_payment_percent: 30, Ilk_Pesinat: '%30', installment_months: 24, Vade_Secenegi: '24 Ay Vade', Faizsiz: 'Vade farksız',
+      shaped = { ...shaped, is_reference: false, Fiyat: '4250000', down_payment_percent: 30, Ilk_Pesinat: '%30', installment_months: 24, Vade_Secenegi: '24 Ay Vade', Faizsiz: 'Vade farksız', Telefon: '903120000000', WhatsApp: context.query.wa === '0' ? '' : '905320000000',
         layouts: [{ rooms: '2+1', area: 95, price: 4250000 }, { rooms: '3+1', area: 130, price: 5600000 }, { rooms: '4+1', area: 165, price: 7100000, status: 'tukendi' }] };
     }
     if (process.env.VERCEL_ENV !== 'production' && context.query.payTest === 'noprice') {
