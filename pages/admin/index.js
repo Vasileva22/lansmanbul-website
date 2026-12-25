@@ -13,7 +13,7 @@ const cell = { padding: '12px 14px', borderBottom: '1px solid #e5e7eb', fontSize
 const waitsForAdmin = (p) => p.listing_status !== 'archived' && (p.listing_status === 'in_review' || p.approval_status === 'approved');
 const asksChanges = (p) => p.listing_status !== 'archived' && p.approval_status === 'needs_changes';
 
-export default function AdminHome({ projects }) {
+export default function AdminHome({ projects, accessRequests = [] }) {
   const [tab, setTab] = useState(() => (projects.some(waitsForAdmin) ? 'to_publish' : 'active'));
   const [query, setQuery] = useState('');
 
@@ -53,6 +53,13 @@ export default function AdminHome({ projects }) {
           style={{ padding: '10px 14px', borderRadius: 10, border: '1.5px solid #cbd5e1', minWidth: 280, fontSize: 14 }}
         />
       </div>
+
+      {accessRequests.length > 0 && (
+        <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12, padding: '12px 14px', marginBottom: 16, fontSize: 14, lineHeight: 1.6 }}>
+          <b>⚑ Застройщики ждут доступа в кабинет:</b>{' '}
+          {accessRequests.map((r, i) => <span key={r.developer_id}>{i ? ', ' : ''}<Link href={`/admin/developers/${r.developer_id}`} style={{ color: '#064e3b', fontWeight: 700 }}>{r.name}</Link></span>)}
+        </div>
+      )}
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
         {tabs.map((t) => (
@@ -134,5 +141,8 @@ export async function getServerSideProps(context) {
     const latest = (ap || []).sort((a, b) => String(b.sent_at).localeCompare(String(a.sent_at)))[0];
     return { ...p, approval_status: latest?.status || null, approval: latest || null };
   });
-  return { props: { projects } };
+  // Входы в кабинет со страницы /onay, которые ждут решения
+  const { data: waiting } = await supabase.from('developer_members').select('developer_id, developer:developers(name)').eq('access_status', 'pending');
+  const accessRequests = Array.from(new Map((waiting || []).map((m) => [m.developer_id, { developer_id: m.developer_id, name: m.developer?.name || `Фирма ${m.developer_id}` }])).values());
+  return { props: { projects, accessRequests } };
 }

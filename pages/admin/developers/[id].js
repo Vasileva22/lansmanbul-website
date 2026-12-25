@@ -15,6 +15,51 @@ function toValue(field, v) {
   return String(v);
 }
 
+const ACCESS = { pending: ['Ждёт вашего решения', '#92400e'], active: ['Вход открыт', '#047857'], rejected: ['Вход отклонён', '#b91c1c'] };
+const smallBtn = (bg) => ({ padding: '8px 14px', borderRadius: 8, border: 'none', fontWeight: 700, fontSize: 13, color: '#fff', background: bg, cursor: 'pointer', fontFamily: 'inherit' });
+
+// Входы в кабинет. Вход со страницы /onay открывается только кнопкой «Открыть доступ».
+function MembersPanel({ developerId, members }) {
+  const [rows, setRows] = useState(members);
+  const [message, setMessage] = useState(null);
+  async function setAccess(m, access) {
+    setMessage(null);
+    const res = await fetch(`/api/admin/developers/${developerId}/access`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: m.user_id, access }) });
+    const json = await res.json().catch(() => ({}));
+    if (res.status === 401) { window.location.href = '/admin/login'; return; }
+    if (!res.ok) { setMessage(json.error || 'Не удалось сохранить'); return; }
+    setRows((r) => r.map((x) => (x.user_id === m.user_id ? { ...x, access_status: json.access } : x)));
+  }
+  const waiting = rows.some((m) => m.access_status === 'pending');
+  return (
+    <section style={{ background: waiting ? '#fffbeb' : '#fff', border: `1px solid ${waiting ? '#fde68a' : '#e5e7eb'}`, borderRadius: 14, padding: 16, marginBottom: 16, fontSize: 14 }}>
+      <b>Вход в кабинет застройщика</b>
+      {rows.map((m) => {
+        const [label, color] = ACCESS[m.access_status] || ACCESS.active;
+        return (
+          <div key={m.user_id} style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', padding: '10px 0', borderTop: '1px solid #f1f5f9', marginTop: 8 }}>
+            <div style={{ lineHeight: 1.5 }}>
+              {m.contact_name || '—'}{m.contact_title ? `, ${m.contact_title}` : ''} · {m.phone || '—'} · {m.email || '—'}
+              {!m.email_confirmed && <span style={{ color: '#92400e' }}> (почту ещё не подтвердил)</span>}
+              <div style={{ fontSize: 12, color: '#64748b' }}>
+                {m.via_onay ? <>Завёл после отправки проекта по ссылке{m.project ? <> · <Link href={`/admin/projects/${m.project.id}`} style={{ color: '#064e3b' }}>{m.project.name}</Link></> : null}</> : 'Регистрация через кабинет'}
+                {' · '}<b style={{ color }}>{label}</b>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {m.access_status !== 'active' && <button type="button" onClick={() => setAccess(m, 'active')} style={smallBtn('#064e3b')}>Открыть доступ</button>}
+              {m.access_status === 'pending' && <button type="button" onClick={() => setAccess(m, 'rejected')} style={smallBtn('#b91c1c')}>Отклонить</button>}
+              {m.access_status === 'active' && m.via_onay && <button type="button" onClick={() => setAccess(m, 'rejected')} style={{ ...smallBtn('#fff'), color: '#b91c1c', border: '1px solid #fecaca' }}>Закрыть доступ</button>}
+            </div>
+          </div>
+        );
+      })}
+      {message && <div style={{ color: '#dc2626', marginTop: 6 }}>{message}</div>}
+      <div style={{ marginTop: 6, color: '#92400e' }}>Перед тем как открыть доступ: проверьте vergi no на ivd.gib.gov.tr (Vergi Kimlik Numarası Sorgulama) и что телефон совпадает с номером фирмы. Открытый вход видит все проекты фирмы, а правки уже опубликованных проектов выходят сразу. Значок «Belgeleri kontrol edildi» включается ниже, в «Профиле доверия».</div>
+    </section>
+  );
+}
+
 export default function EditDeveloper({ developer, isNew, members = [], profile = null, docs = {}, liveProjects = [] }) {
   const router = useRouter();
   const [values, setValues] = useState(Object.fromEntries(DEVELOPER_FIELDS.map((f) => [f.key, toValue(f, developer?.[f.key])])));
@@ -49,12 +94,7 @@ export default function EditDeveloper({ developer, isNew, members = [], profile 
         <Link href="/admin/developers" style={{ color: '#64748b', fontSize: 13, textDecoration: 'none' }}>← Все застройщики</Link>
         <h1 style={{ fontSize: 24, fontWeight: 800, margin: '6px 0 18px' }}>{isNew ? 'Новый застройщик' : values.name}</h1>
 
-        {members.length > 0 && (
-          <section style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: 16, marginBottom: 16, fontSize: 14 }}>
-            <b>Зарегистрировался через кабинет.</b> Контакт: {members.map((m) => `${m.contact_name || '—'}${m.contact_title ? ', ' + m.contact_title : ''} · ${m.phone || '—'} · ${m.email || '—'}`).join('; ')}
-            <div style={{ marginTop: 6, color: '#92400e' }}>Проверьте vergi no на ivd.gib.gov.tr (Vergi Kimlik Numarası Sorgulama), затем поставьте «Статус кабинета: Проверен». Значок «Belgeleri kontrol edildi» включается ниже, в «Профиле доверия».</div>
-          </section>
-        )}
+        {members.length > 0 && <MembersPanel developerId={developer.id} members={members} />}
 
         <section style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: 20 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16 }}>
@@ -101,11 +141,14 @@ export async function getServerSideProps(context) {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase.from('developers').select('*').eq('id', id).single();
   if (!data) return { notFound: true };
-  const { data: memberRows } = await supabase.from('developer_members').select('user_id, contact_name, contact_title, phone').eq('developer_id', id);
+  const { data: memberRows } = await supabase.from('developer_members').select('user_id, contact_name, contact_title, phone, access_status, approval:project_approvals(property:properties(id, name))').eq('developer_id', id);
   const members = [];
   for (const m of memberRows || []) {
     const { data: u } = await supabase.auth.admin.getUserById(m.user_id);
-    members.push({ contact_name: m.contact_name, contact_title: m.contact_title, phone: m.phone, email: u?.user?.email || null });
+    members.push({
+      user_id: m.user_id, contact_name: m.contact_name, contact_title: m.contact_title, phone: m.phone, email: u?.user?.email || null,
+      email_confirmed: Boolean(u?.user?.email_confirmed_at), access_status: m.access_status, via_onay: Boolean(m.approval), project: m.approval?.property || null,
+    });
   }
   // Профиль доверия: документы открываем временными ссылками
   const { data: profile } = await supabase.from('developer_profiles').select('status, data, published, admin_note, top_used_at').eq('developer_id', id).maybeSingle();

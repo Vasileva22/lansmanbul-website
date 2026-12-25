@@ -335,7 +335,7 @@ function OtherAnswer({ kind, form, setF, errors, sending, message, onBack, onSen
   );
 }
 
-export default function OnayWizard({ token, project, draft, initialEdits, initialPhotos, askProfile = true, topAvailable = true, renderDone }) {
+export default function OnayWizard({ token, project, draft, initialEdits, initialFirm = {}, initialPhotos, askProfile = true, topAvailable = true, renderDone }) {
   // Профиль фирмы уже проверен или ждёт проверки — второй раз не спрашиваем
   const ONAY_STEPS = useMemo(() => ALL_STEPS.filter((s) => askProfile || s.key !== 'tecrube'), [askProfile]);
   const [profile, setProfile] = useState(emptyProfile);
@@ -343,8 +343,9 @@ export default function OnayWizard({ token, project, draft, initialEdits, initia
   const [edits, setEdits] = useState(initialEdits);
   const [photos, setPhotos] = useState(initialPhotos);
   const [form, setForm] = useState({
-    company_name: project.developer?.name || '', tax_number: '', permit_status: '', permit_number: '', permit_date: '', permit_authority: '', permit_path: '',
-    approver_name: '', approver_title: '', approver_phone: '', consent_media_rights: false, consent_authority: false, consent_kvkk: false, correction_note: '',
+    company_name: initialFirm.company_name || project.developer?.name || '', tax_number: initialFirm.tax_number || '', permit_status: '', permit_number: '', permit_date: '', permit_authority: '', permit_path: '',
+    // данные фирмы и человека — из прошлой отправки этой фирмы, если она была
+    approver_name: initialFirm.approver_name || '', approver_title: initialFirm.approver_title || '', approver_phone: initialFirm.approver_phone || '', consent_media_rights: false, consent_authority: false, consent_kvkk: false, correction_note: '',
   });
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');

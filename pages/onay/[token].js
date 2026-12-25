@@ -1,5 +1,6 @@
 import Head from 'next/head';
 import OnayWizard from '../../components/onay/OnayWizard';
+import AccountOffer from '../../components/onay/AccountOffer';
 import { C, primaryBtn } from '../../components/cabinet/CabinetLayout';
 import { fmtMoney, fmtPhone } from '../../components/cabinet/ui';
 import { getSupabaseAdmin } from '../../lib/supabaseAdmin';
@@ -8,6 +9,7 @@ import { cleanRooms } from '../../lib/onayForm';
 import { guessAmenities } from '../../lib/filters';
 import { isDraftRow } from '../../lib/approvals';
 import { isPublicRow } from '../../lib/visibility';
+import { approvalForAccount } from '../../lib/onayServer';
 
 function Shell({ children }) {
   return (
@@ -51,16 +53,41 @@ const MESSAGES = {
   rejected: { title: 'Talebiniz alındı', text: 'Projeniz LansmanBul\'da yayınlanmayacak. Fikrinizi değiştirirseniz bize her zaman yazabilirsiniz.' },
 };
 
-export default function ApprovalPage({ state, projectId, ...props }) {
-  if (state !== 'ok') return <Shell><Message {...MESSAGES[state]} href={state === 'live' ? `/properties/${projectId}` : null} /></Shell>;
+export default function ApprovalPage({ state, projectId, account = null, ...props }) {
+  // После отправки проекта — предложение завести вход в кабинет
+  const offer = account ? <AccountOffer token={account.token} hasAccount={account.hasAccount} /> : null;
+  if (state !== 'ok') return <Shell><Message {...MESSAGES[state]} href={state === 'live' ? `/properties/${projectId}` : null} />{offer}</Shell>;
   return (
     <Shell>
       <OnayWizard {...props}
         renderDone={(r) => (
-          <Message {...MESSAGES[r.status]} />
+          <>
+            <Message {...MESSAGES[r.status]} />
+            {r.status === 'approved' && <AccountOffer token={props.token} hasAccount={false} />}
+          </>
         )} />
     </Shell>
   );
+}
+
+// Данные фирмы из прошлой отправки (тот же телефон или та же фирма): следующий проект заполнять не нужно
+async function previousFirm(supabase, approval, row) {
+  const pick = (a) => ({
+    company_name: a?.company_name || row.developer?.name || '', tax_number: row.developer?.tax_number || a?.tax_number || '',
+    approver_name: a?.approver_name || '', approver_title: a?.approver_title || '', approver_phone: a?.approver_phone || '',
+  });
+  const ors = [];
+  if (approval.sent_to_phone) ors.push(`sent_to_phone.eq.${approval.sent_to_phone.replace(/[^\d+]/g, '')}`);
+  if (row.developer_id) {
+    const { data: own } = await supabase.from('properties').select('id').eq('developer_id', row.developer_id).limit(200);
+    const ids = (own || []).map((p) => p.id).filter((id) => id !== row.id);
+    if (ids.length) ors.push(`property_id.in.(${ids.join(',')})`);
+  }
+  if (!ors.length) return pick(null);
+  const { data } = await supabase.from('project_approvals').select('company_name, tax_number, approver_name, approver_title, approver_phone')
+    .neq('id', approval.id).in('status', ['approved', 'published']).not('company_name', 'is', null)
+    .or(ors.join(',')).order('decided_at', { ascending: false }).limit(1);
+  return pick(data?.[0]);
 }
 
 export async function getServerSideProps(context) {
@@ -71,17 +98,20 @@ export async function getServerSideProps(context) {
   if (!/^[a-f0-9]{32,64}$/.test(token)) return only('invalid');
 
   const supabase = getSupabaseAdmin();
-  const { data: approval } = await supabase.from('project_approvals').select('id, property_id, status, expires_at').eq('token', token).single();
+  const { data: approval } = await supabase.from('project_approvals').select('id, property_id, status, expires_at, sent_to_phone').eq('token', token).single();
   if (!approval) return only('invalid');
 
   const { data: row } = await supabase
     .from('properties')
-    .select('id, name, property_type, project_status, construction_stage, stage_updated_at, delivery_year, delivery_month, city, district, neighborhood, address, latitude, longitude, block_count, floor_count, unit_count, description, layouts, down_payment_percent, installment_months, interest_free, contact_whatsapp, listing_kind, listing_status, created_via, has_building_permit, amenities, features, property_images(image_url, Construction), developer:developers(name, is_verified, profile:developer_profiles(status, top_used_at))')
+    .select('id, name, property_type, project_status, construction_stage, stage_updated_at, delivery_year, delivery_month, city, district, neighborhood, address, latitude, longitude, block_count, floor_count, unit_count, description, layouts, down_payment_percent, installment_months, interest_free, contact_whatsapp, listing_kind, listing_status, created_via, has_building_permit, amenities, features, property_images(image_url, Construction), developer_id, developer:developers(name, tax_number, is_verified, profile:developer_profiles(status, top_used_at))')
     .eq('id', approval.property_id)
     .single();
   if (!row) return only('invalid');
-  if (approval.status === 'published' && row.listing_status === 'confirmed' && isPublicRow(row)) return only('live', { projectId: row.id });
-  if (approval.status === 'approved') return only('approved'); // отправил, ждёт администратора
+  // Проект уже отправлен: показываем, что с ним, и предлагаем вход в кабинет
+  const acc = ['approved', 'published'].includes(approval.status) ? await approvalForAccount(supabase, token) : null;
+  const account = acc && !acc.error ? { token, hasAccount: acc.hasAccount } : null;
+  if (approval.status === 'published' && row.listing_status === 'confirmed' && isPublicRow(row)) return only('live', { projectId: row.id, account });
+  if (approval.status === 'approved') return only('approved', { account }); // отправил, ждёт администратора
   if (!['sent', 'opened'].includes(approval.status)) return only('used');
   if (new Date(approval.expires_at) < new Date()) return only('expired');
 
@@ -89,9 +119,11 @@ export async function getServerSideProps(context) {
     await supabase.from('project_approvals').update({ status: 'opened', opened_at: new Date().toISOString() }).eq('id', approval.id);
   }
 
-  const { property_images: images, ...project } = row;
+  const initialFirm = await previousFirm(supabase, approval, row);
+  const { property_images: images, developer_id: _dev, ...project } = row;
   const firmProfile = project.developer?.profile || null;
   if (project.developer) project.developer = { name: project.developer.name, is_verified: project.developer.is_verified };
+  // vergi no не уходит в карточку предпросмотра — только в форму фирмы
   const str = (v) => (v === null || v === undefined ? '' : String(v));
   const isUrl = (u) => typeof u === 'string' && /^https?:\/\//.test(u);
   const layouts = (Array.isArray(row.layouts) ? row.layouts : []).map((l) => ({
@@ -108,6 +140,7 @@ export async function getServerSideProps(context) {
       draft: isDraftRow(row),
       askProfile: !['submitted', 'verified'].includes(firmProfile?.status),
       topAvailable: !firmProfile?.top_used_at,
+      initialFirm,
       initialPhotos: Array.from(new Set((images || []).flatMap((i) => [...(i.image_url || []), ...(i.Construction || [])]).filter(isUrl))).slice(0, MAX_PHOTOS),
       initialEdits: {
         name: str(row.name), property_type: str(row.property_type) || 'daire', project_status: str(row.project_status), construction_stage: str(row.construction_stage),
