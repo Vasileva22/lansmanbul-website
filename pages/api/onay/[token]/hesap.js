@@ -49,6 +49,7 @@ export default async function handler(req, res) {
   if (error) {
     if (/registered|exists/i.test(error.message)) return res.status(400).json({ error: 'Bu e-posta ile zaten bir hesap var. Başka bir e-posta deneyin veya bize yazın.', fields: { email: ' ' } });
     if (/rate|limit|429/i.test(error.message)) return res.status(429).json({ error: 'Şu anda e-posta gönderilemiyor. Birkaç dakika sonra tekrar deneyin.' });
+    if (/sending|smtp|confirmation/i.test(error.message)) { console.error('[onay hesap] mail', error.message); return res.status(503).json({ error: 'Onay e-postası şu anda gönderilemedi. Lütfen biraz sonra tekrar deneyin.' }); }
     if (/password/i.test(error.message)) return res.status(400).json({ error: 'Bu şifre çok zayıf. Daha uzun bir şifre seçin.', fields: { password: ' ' } });
     console.error('[onay hesap] signUp', error.message);
     return res.status(500).json({ error: 'Hesap açılamadı, lütfen tekrar deneyin.' });
