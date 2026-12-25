@@ -1,10 +1,23 @@
-import { requireDeveloper } from '../../../lib/developerAuth';
+import { requireDeveloper, getDeveloperContext } from '../../../lib/developerAuth';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
+
+// Что видит застройщик, пока вход не открыт: состояние проекта, отправленного по ссылке
+async function waiting(ctx) {
+  let project = null;
+  if (ctx.member.approval_id) {
+    const { data: a } = await getSupabaseAdmin().from('project_approvals').select('status, property:properties(id, name, district, listing_status)').eq('id', ctx.member.approval_id).maybeSingle();
+    if (a?.property) project = { name: a.property.name, district: a.property.district, live: a.status === 'published' && a.property.listing_status === 'confirmed', id: a.property.id };
+  }
+  return { access: ctx.member.access_status, firmName: ctx.developer?.name || '', email: ctx.user.email, project };
+}
 
 // Кабинет: данные компании и её проекты
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method Not Allowed' });
-  const ctx = await requireDeveloper(req, res);
+  // Вход со страницы /onay ждёт администратора: показываем только, что с проектом
+  const early = await getDeveloperContext(req);
+  if (early?.member && early.member.access_status !== 'active') return res.status(200).json(await waiting(early));
+  const ctx = await requireDeveloper(req, res, { ctx: early });
   if (!ctx) return;
 
   const { data: projects } = await getSupabaseAdmin()
@@ -37,6 +50,17 @@ export default async function handler(req, res) {
     byProject[r.property_id][r.event_type] += n;
   });
 
+  // Проект, отправленный по ссылке /onay, ещё не закреплён за фирмой (закрепится при публикации): показываем без правки
+  const list = projects || [];
+  if (ctx.member.approval_id) {
+    const { data: a } = await getSupabaseAdmin().from('project_approvals').select('status, property:properties(id, name, district, neighborhood, listing_status, created_via, construction_stage, project_status, developer_id)').eq('id', ctx.member.approval_id).maybeSingle();
+    const p = a?.property;
+    if (p && p.developer_id !== ctx.developer.id && a.status === 'approved' && p.listing_status !== 'archived') {
+      const { developer_id: _d, ...rest } = p;
+      list.unshift({ ...rest, listing_status: 'in_review', readOnly: true });
+    }
+  }
+
   const { data: firmProfile } = await getSupabaseAdmin().from('developer_profiles').select('status, top_used_at').eq('developer_id', ctx.developer.id).maybeSingle();
 
   return res.status(200).json({
@@ -45,7 +69,7 @@ export default async function handler(req, res) {
     user: { email: ctx.user.email, emailConfirmed: Boolean(ctx.user.email_confirmed_at) },
     member: { contact_name: ctx.member.contact_name, contact_title: ctx.member.contact_title, phone: ctx.member.phone, role: ctx.member.role },
     developer: ctx.developer,
-    projects: projects || [],
+    projects: list,
     claims: claims || [],
   });
 }

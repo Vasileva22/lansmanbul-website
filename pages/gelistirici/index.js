@@ -33,6 +33,33 @@ export function FirmProfileCard({ profile }) {
   );
 }
 
+// Вход заведён со страницы /onay и ждёт проверки администратором
+function WaitingAccess({ me }) {
+  const rejected = me.access === 'rejected';
+  const p = me.project;
+  return (
+    <div style={{ maxWidth: 560, margin: '0 auto' }}>
+      <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 16, padding: '26px 20px', textAlign: 'center' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 10px' }}>{rejected ? 'Hesabınız onaylanmadı' : 'Hesabınız kontrol ediliyor'}</h1>
+        <p style={{ color: C.muted, lineHeight: 1.6, margin: 0, fontSize: 15 }}>
+          {rejected ? 'Bir sorun olduğunu düşünüyorsanız bize WhatsApp üzerinden yazın.' : <>{me.firmName ? <><b style={{ color: '#0f172a' }}>{me.firmName}</b> için </> : null}giriş talebiniz bize ulaştı. Kontrol ettikten sonra paneliniz burada açılır: projelerinizi görür, güncelleyebilir ve yeni proje ekleyebilirsiniz.</>}
+        </p>
+      </div>
+      {p && (
+        <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 14, padding: '12px 14px', marginTop: 14, display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontWeight: 700 }}>{p.name || 'Projeniz'}</div>
+            {p.district && <div style={{ fontSize: 13, color: C.muted }}>{p.district}</div>}
+          </div>
+          {p.live
+            ? <Link href={`/properties/${p.id}`} style={{ fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: C.mint, color: '#085041', textDecoration: 'none' }}>Yayında · Gör →</Link>
+            : <span style={{ fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: C.amberBg, color: C.amberText }}>İncelemede</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Cabinet() {
   const router = useRouter();
   const [state, setState] = useState({ loading: true });
@@ -65,6 +92,8 @@ export default function Cabinet() {
 
   if (state.loading) return <CabinetLayout title="Panel" right={right}><p style={{ color: C.muted }}>Yükleniyor…</p></CabinetLayout>;
   if (state.error) return <CabinetLayout title="Panel" right={right}><p style={{ color: C.danger }}>{state.error}</p></CabinetLayout>;
+
+  if (state.me.access) return <CabinetLayout title="Panel" right={right}><WaitingAccess me={state.me} /></CabinetLayout>;
 
   const { developer, member, projects } = state.me;
   const stats = state.me.stats || { days: 30, total: { view: 0, whatsapp: 0, favorite: 0 }, byProject: {} };
@@ -127,7 +156,7 @@ export default function Cabinet() {
           </div>
         )}
         {projects.map((p, i) => {
-          const st = !['confirmed', 'in_review'].includes(p.listing_status) && !p.created_via ? STATUS.reference : (STATUS[p.listing_status] || STATUS.draft);
+          const st = !p.readOnly && !['confirmed', 'in_review'].includes(p.listing_status) && !p.created_via ? STATUS.reference : (STATUS[p.listing_status] || STATUS.draft);
           return (
             <div key={p.id} style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', padding: '12px 14px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
               <div style={{ minWidth: 200 }}>
@@ -140,7 +169,9 @@ export default function Cabinet() {
                 )}
               </div>
               <span style={{ fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: st.bg, color: st.fg }}>{st.label}</span>
-              <Link href={`/gelistirici/proje/${p.id}`} style={{ color: C.green, fontWeight: 700, fontSize: 14 }}>Düzenle</Link>
+              {p.readOnly
+                ? <span style={{ color: C.muted, fontSize: 13 }}>Yayınlandıktan sonra düzenlenebilir</span>
+                : <Link href={`/gelistirici/proje/${p.id}`} style={{ color: C.green, fontWeight: 700, fontSize: 14 }}>Düzenle</Link>}
             </div>
           );
         })}
