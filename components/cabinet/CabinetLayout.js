@@ -10,7 +10,7 @@ export default function CabinetLayout({ title, right, children, narrow = false }
   return (
     <>
       <Head>
-        <title>{title ? `${title} · ` : ''}LansmanBul Geliştirici Paneli</title>
+        <title>{title ? `${title} · ` : ''}LansmanBul Firma Paneli</title>
         <meta name="robots" content="noindex, nofollow" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
@@ -19,9 +19,12 @@ export default function CabinetLayout({ title, right, children, narrow = false }
           <div style={{ maxWidth: 1000, margin: '0 auto', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <Link href="/" style={{ color: '#fff', textDecoration: 'none', fontWeight: 800, fontSize: 17 }}>
               LANSMAN<span style={{ color: '#e7d3a7' }}>BUL</span>
-              <span style={{ fontWeight: 500, fontSize: 13, opacity: 0.8, marginLeft: 10 }}>Geliştirici paneli</span>
+              <span style={{ fontWeight: 500, fontSize: 13, opacity: 0.8, marginLeft: 10 }}>Firma paneli</span>
             </Link>
-            <div style={{ fontSize: 13 }}>{right}</div>
+            <nav style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 16, whiteSpace: 'nowrap' }}>
+              <Link href="/" style={{ color: '#E1F5EE', textDecoration: 'none' }}>Siteye dön</Link>
+              {right}
+            </nav>
           </div>
         </header>
         <main style={{ maxWidth: narrow ? 520 : 1000, margin: '0 auto', padding: '24px 16px 60px' }}>{children}</main>

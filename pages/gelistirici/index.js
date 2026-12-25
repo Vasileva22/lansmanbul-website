@@ -40,9 +40,9 @@ function WaitingAccess({ me }) {
   return (
     <div style={{ maxWidth: 560, margin: '0 auto' }}>
       <div style={{ background: '#fff', border: `1px solid ${C.line}`, borderRadius: 16, padding: '26px 20px', textAlign: 'center' }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 10px' }}>{rejected ? 'Hesabınız onaylanmadı' : 'Hesabınız kontrol ediliyor'}</h1>
+        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 10px' }}>{rejected ? 'Hesabınız onaylanmadı' : 'Projeniz kontrol ediliyor'}</h1>
         <p style={{ color: C.muted, lineHeight: 1.6, margin: 0, fontSize: 15 }}>
-          {rejected ? 'Bir sorun olduğunu düşünüyorsanız bize WhatsApp üzerinden yazın.' : <>{me.firmName ? <><b style={{ color: '#0f172a' }}>{me.firmName}</b> için </> : null}giriş talebiniz bize ulaştı. Kontrol ettikten sonra paneliniz burada açılır: projelerinizi görür, güncelleyebilir ve yeni proje ekleyebilirsiniz.</>}
+          {rejected ? 'Bir sorun olduğunu düşünüyorsanız bize WhatsApp üzerinden yazın.' : <>{me.firmName ? <><b style={{ color: '#0f172a' }}>{me.firmName}</b> için </> : null}projenizi kontrol ediyoruz, genellikle 1 iş günü sürer. Projeniz yayınlandığında paneliniz burada açılır: projelerinizi görür, güncelleyebilir ve yeni proje ekleyebilirsiniz.</>}
         </p>
       </div>
       {p && (
@@ -119,7 +119,7 @@ export default function Cabinet() {
 
       {pending && (
         <div style={{ background: C.amberBg, color: C.amberText, borderRadius: 12, padding: 14, marginBottom: 16, fontSize: 14, lineHeight: 1.5 }}>
-          <b>Firmanız doğrulanıyor.</b> Bu sırada projenizi şimdiden ekleyip doldurabilirsiniz. Projeniz, firma doğrulaması ve kontrolümüz tamamlandıktan sonra sitede yayınlanır.
+          <b>Projenizi şimdi doldurup gönderebilirsiniz.</b> Bilgileri genellikle 1 iş günü içinde kontrol eder, ardından projenizi sitede yayınlarız.
         </div>
       )}
 

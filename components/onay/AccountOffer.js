@@ -1,5 +1,5 @@
 // После отправки проекта по ссылке /onay: предложение завести вход в кабинет (только почта и пароль).
-// Вход открывается после проверки администратором.
+// Новая фирма входит сразу; если фирма уже есть в базе — вместе с публикацией проекта.
 import { useState } from 'react';
 import { C, Field, inputStyle, primaryBtn } from '../cabinet/CabinetLayout';
 
@@ -26,7 +26,7 @@ export default function AccountOffer({ token, hasAccount }) {
         <h2 style={{ fontSize: 19, fontWeight: 800, margin: '0 0 8px' }}>E-postanızı kontrol edin</h2>
         <p style={{ color: C.muted, margin: 0, lineHeight: 1.6, fontSize: 15 }}>
           {done.confirm ? <><b style={{ color: '#0f172a' }}>{done.email}</b> adresine bir onay bağlantısı gönderdik. Bağlantıya tıklayın. </> : null}
-          Hesabınızı kontrol ettikten sonra paneliniz açılır.
+          {done.access === 'active' ? 'Paneliniz hazır: projenizin durumunu orada görürsünüz.' : 'Projeniz yayınlandığında paneliniz açılır.'}
         </p>
         <a href="/gelistirici/giris" style={{ display: 'inline-block', marginTop: 12, color: C.green, fontWeight: 700 }}>Giriş sayfası →</a>
       </div>
@@ -55,7 +55,7 @@ export default function AccountOffer({ token, hasAccount }) {
     <form onSubmit={submit} noValidate style={box}>
       <h2 style={{ fontSize: 19, fontWeight: 800, margin: '0 0 6px' }}>Projelerinizi tek yerden yönetin</h2>
       <p style={{ color: C.muted, margin: '0 0 14px', lineHeight: 1.55, fontSize: 15 }}>
-        Bir giriş oluşturun: projelerinizin durumunu görün, fiyatları ve inşaat aşamasını güncelleyin, yeni proje ekleyin. Ücretsiz. Hesabınızı kontrol ettikten sonra açarız.
+        Bir giriş oluşturun: projelerinizin durumunu görün, fiyatları ve inşaat aşamasını güncelleyin, yeni proje ekleyin. Ücretsiz.
       </p>
       <div style={{ display: 'grid', gap: 12 }}>
         <Field label="E-posta" error={errors.email?.trim()}>

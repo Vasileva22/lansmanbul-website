@@ -9,7 +9,7 @@ function fmt(iso) {
 }
 
 // Блок «Одобрение застройщика» на странице проекта в админке
-const EDIT_LABELS = { name: 'Название', property_type: 'Тип жилья', project_status: 'Статус продаж', construction_stage: 'Этап стройки', district: 'Район', neighborhood: 'Микрорайон', address: 'Адрес', block_count: 'Блоков', floor_count: 'Этажей', unit_count: 'Квартир', delivery_year: 'Год сдачи', delivery_month: 'Месяц сдачи', down_payment_percent: 'Взнос, %', installment_months: 'Рассрочка, мес.', interest_free: 'Без процентов', contact_whatsapp: 'WhatsApp', amenities: 'Удобства', features: 'Другие особенности', description: 'Описание' };
+const EDIT_LABELS = { name: 'Название', property_type: 'Тип жилья', project_status: 'Статус продаж', construction_stage: 'Этап стройки', district: 'Район', neighborhood: 'Микрорайон', address: 'Адрес', block_count: 'Блоков', floor_count: 'Этажей', unit_count: 'Квартир', delivery_year: 'Год сдачи', delivery_month: 'Месяц сдачи', down_payment_percent: 'Взнос, %', installment_months: 'Рассрочка, мес.', interest_free: 'Без процентов', contact_phone: 'Телефон', contact_whatsapp: 'WhatsApp', amenities: 'Удобства', features: 'Другие особенности', description: 'Описание' };
 const show = (v) => (v === true ? 'да' : v === false ? 'нет' : Array.isArray(v) ? v.join(', ') || '—' : v ?? '—');
 
 // Что застройщик поправил на странице /onay — применится при публикации
@@ -159,7 +159,7 @@ export default function ApprovalPanel({ projectId, projectName, approvals: initi
               )}
               {latest.pending_whatsapp && (
                 <div style={{ marginTop: 8, padding: 10, background: '#fff', border: '1px solid #f59e0b', borderRadius: 8 }}>
-                  <b>Новый номер WhatsApp: +{latest.pending_whatsapp}</b><br />
+                  <b>Новый номер для покупателей: +{latest.pending_whatsapp}</b><br />
                   Он не совпал с известными номерами фирмы, поэтому покупатели его пока не видят. Позвоните и проверьте.
                   <div style={{ marginTop: 8 }}><button type="button" disabled={busy} onClick={() => moderate('accept_phone')} style={btn('#b45309')}>Номер верный — показать на сайте</button></div>
                 </div>
@@ -180,7 +180,7 @@ export default function ApprovalPanel({ projectId, projectName, approvals: initi
               {latest.pending_whatsapp && (
                 <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 10, padding: 10, background: '#fff', border: '1px solid #f59e0b', borderRadius: 8, cursor: 'pointer' }}>
                   <input type="checkbox" checked={phoneOk} onChange={(e) => setPhoneOk(e.target.checked)} style={{ width: 18, height: 18, flex: 'none' }} />
-                  <span><b>WhatsApp +{latest.pending_whatsapp} — новый номер.</b> Он не совпал с известными номерами фирмы. Отметьте, если вы позвонили и он верный. Без отметки проект выйдет без кнопки WhatsApp.</span>
+                  <span><b>+{latest.pending_whatsapp} — новый номер для покупателей.</b> Он не совпал с известными номерами фирмы. Отметьте, если вы позвонили и он верный. Без отметки проект выйдет без кнопки WhatsApp.</span>
                 </label>
               )}
               <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>

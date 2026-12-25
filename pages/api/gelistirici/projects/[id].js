@@ -1,8 +1,9 @@
 import { requireDeveloper } from '../../../../lib/developerAuth';
 import { getSupabaseAdmin } from '../../../../lib/supabaseAdmin';
+import { isRealUpdate, canBump } from '../../../../lib/bump';
 import { normalizeCabinetInput, missingForSubmit, diffForLog, MAX_PHOTOS, MAX_CONSTRUCTION_PHOTOS } from '../../../../lib/cabinetProject';
 
-const FIELDS = 'id, name, property_type, description, features, district, neighborhood, address, latitude, longitude, project_status, construction_stage, stage_updated_at, delivery_year, delivery_month, floor_count, block_count, unit_count, layouts, room_types, area_min, area_max, price_min, price_max, down_payment_percent, installment_months, interest_free, credit_eligible, contact_whatsapp, publish_prices, publish_photos, listing_status, created_via, submitted_at, has_building_permit, building_permit_path, photo_rights_confirmed_at, developer_id, updated_at, amenities, deed_type, has_occupancy_permit, campaign_text, campaign_until';
+const FIELDS = 'id, name, property_type, description, features, district, neighborhood, address, latitude, longitude, project_status, construction_stage, stage_updated_at, delivery_year, delivery_month, floor_count, block_count, unit_count, layouts, room_types, area_min, area_max, price_min, price_max, down_payment_percent, installment_months, interest_free, credit_eligible, contact_phone, contact_whatsapp, bumped_at, publish_prices, publish_photos, listing_status, created_via, submitted_at, has_building_permit, building_permit_path, photo_rights_confirmed_at, developer_id, updated_at, amenities, deed_type, has_occupancy_permit, campaign_text, campaign_until';
 
 // Загрузить проект и убедиться, что он принадлежит этой компании
 export async function loadOwnProject(supabase, id, developerId) {
@@ -101,6 +102,13 @@ export default async function handler(req, res) {
     const before = { image_url: images?.image_url || [], Construction: images?.Construction || [] };
     if (JSON.stringify(before.image_url) !== JSON.stringify(newImages.image_url)) changes.photos = [before.image_url.length, newImages.image_url.length];
     if (JSON.stringify(before.Construction) !== JSON.stringify(newImages.Construction)) changes.construction_photos = [before.Construction.length, newImages.Construction.length];
+  }
+
+  // Опубликованный проект поднимается в списке только за настоящую правку и не чаще раза в 7 дней
+  if (project.listing_status === 'confirmed') {
+    const had = new Set([...(images?.image_url || []), ...(images?.Construction || [])]);
+    const newPhotos = Boolean(newImages) && [...newImages.image_url, ...newImages.Construction].some((u) => !had.has(u));
+    if (canBump(project.bumped_at) && isRealUpdate(project, data, { newPhotos })) data.bumped_at = new Date().toISOString();
   }
 
   if (Object.keys(data).length) {

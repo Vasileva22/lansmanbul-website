@@ -72,7 +72,7 @@ export default function KullanimKosullari() {
               </p>
 
               <h2 className="text-lg font-bold text-slate-900 pt-4">4A. GELİŞTİRİCİ FİRMALAR İÇİN EK KOŞULLAR</h2>
-              <p><strong>4A.1.</strong> Geliştirici paneline kayıt olan kişi, temsil ettiği firma adına işlem yapmaya yetkili olduğunu beyan eder. "LANSMANBUL", firmayı doğrulamak için vergi numarası ve ek belge isteyebilir; doğrulanmayan hesapları yayından kaldırabilir.</p>
+              <p><strong>4A.1.</strong> Firma paneline kayıt olan kişi, temsil ettiği firma adına işlem yapmaya yetkili olduğunu beyan eder. "LANSMANBUL", firmayı doğrulamak için vergi numarası ve ek belge isteyebilir; doğrulanmayan hesapları yayından kaldırabilir.</p>
               <p><strong>4A.2.</strong> Geliştirici firma; eklediği proje bilgilerinin (fiyat, teslim tarihi, inşaat aşaması, ödeme koşulları, ruhsat durumu vb.) doğru ve güncel olmasından ve ilgili mevzuata (tüketici mevzuatı, ön satış ve ilan mevzuatı dahil) uygunluğundan sorumludur.</p>
               <p><strong>4A.3.</strong> Geliştirici firma, yüklediği fotoğraf, görsel ve belgelerin kullanım hakkına sahip olduğunu; üçüncü kişilerin fikri mülkiyet haklarını ihlal etmediğini beyan eder ve bunların “Portal”da yayınlanması için "LANSMANBUL"a ücretsiz, münhasır olmayan kullanım izni verir. Hak ihlali iddialarından doğan sorumluluk geliştirici firmaya aittir.</p>
               <p><strong>4A.4.</strong> Yeni projeler "LANSMANBUL" tarafından incelendikten sonra yayınlanır. Yayındaki projelerde yapılan değişiklikler derhal yayına girer ve kayıt altına alınır. "LANSMANBUL", yanıltıcı veya hukuka aykırı olduğunu değerlendirdiği içerikleri bildirimde bulunarak veya acil durumlarda bildirimsiz yayından kaldırabilir.</p>

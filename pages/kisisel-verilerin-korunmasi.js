@@ -33,7 +33,7 @@ export default function KisiselVerilerinKorunmasi() {
         <li><strong>Teknik kayıtlar:</strong> Portal’ı barındıran altyapı sağlayıcısı, güvenlik ve 5651 sayılı Kanun kapsamındaki yükümlülükler için erişim kayıtlarını (IP adresi, tarih-saat, istenen sayfa) tutabilir.</li>
       </UL>
 
-      <H2>3. Geliştirici Firmalar (Geliştirici Paneli)</H2>
+      <H2>3. Geliştirici Firmalar (Firma Paneli)</H2>
       <p>Portal’a firma olarak kaydolan ve proje ekleyen kullanıcılar için aşağıdaki veriler işlenir:</p>
       <UL>
         <li><strong>Kimlik ve iletişim:</strong> yetkili kişinin adı soyadı, unvanı, telefon numarası, e-posta adresi.</li>

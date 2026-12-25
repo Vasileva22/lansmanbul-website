@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { DEFAULT_FILTERS, matchProject, sortProjects, SORTS, unknownPriceCount, deliveryYear, isReady, filtersToQuery, queryToFilters, countFilters, locationLabel, pricedCount, isDefaultRange, MIN_PRICED, PRICE_MAX, AREA_MAX, KAT_MAX, PERMIT_KEY, VERIFIED_KEY } from '../lib/filters';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
-import Link from 'next/link';
 
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -286,6 +285,7 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
       />
 
       <section id="custom-catalog-search" className="ct">
+        <span id="projeler" className="ct-anchor" aria-hidden="true" />
         <SidebarFilters
           filteredProperties={filteredProperties}
           allProperties={masterProperties}
@@ -318,7 +318,6 @@ export default function Home({ initialProperties, initialUsdRate, origin = '' })
               </div>
             </div>
           </div>
-          {sort === 'recommended' && <p className="ct-how"><Link href="/nasil-calisir#siralama">{t('firm.sortHow')}</Link></p>}
           {chips.length > 0 && (
             <div className="ct-chips">
               {chips.map(([label, remove, key]) => (

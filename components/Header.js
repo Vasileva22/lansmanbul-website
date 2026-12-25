@@ -37,7 +37,13 @@ export default function Header() {
     return () => { document.body.style.overflow = ''; document.removeEventListener('keydown', esc); };
   }, [menu, addOpen]);
 
-  const links = [['/', t('nav.projects')], ['/nasil-calisir', t('nav.howItWorks')], ['/yabanci-alicilar', t('nav.foreign')]];
+  const links = [['/#projeler', t('nav.projects')], ['/nasil-calisir', t('nav.howItWorks')], ['/yabanci-alicilar', t('nav.foreign')]];
+  // «Projeler»: на главной — сразу к списку, выбранные фильтры не сбрасываем
+  const toList = (e) => {
+    const list = here === '/' && document.getElementById('projeler');
+    if (list) { e.preventDefault(); setTimeout(() => list.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+  };
+  const isHere = (href) => (here === href.split('#')[0] ? 'page' : undefined);
   const openAdd = () => { setMenu(false); setAddOpen(true); };
 
   return (
@@ -46,7 +52,7 @@ export default function Header() {
         <div className="hd-in">
           <Link href="/" className="hd-logo">LANSMAN<b>BUL</b></Link>
           <nav className="hd-nav">
-            {links.map(([href, label]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{label}</Link>)}
+            {links.map(([href, label]) => <Link key={href} href={href} onClick={href === '/#projeler' ? toList : undefined} aria-current={isHere(href)}>{label}</Link>)}
           </nav>
           <div className="hd-side">
             <button type="button" className="hd-add" onClick={openAdd}>{t('nav.addProject')}</button>
@@ -65,7 +71,7 @@ export default function Header() {
           <div className="hd-back" onClick={() => setMenu(false)} />
           <div className="hd-menu" role="dialog" aria-label={t('nav.menu')}>
             <button type="button" className="hd-x" onClick={() => setMenu(false)} aria-label={t('nav.close')}><Icon d={CLOSE} size={22} /></button>
-            {links.map(([href, label]) => <Link key={href} href={href} onClick={() => setMenu(false)}>{label}</Link>)}
+            {links.map(([href, label]) => <Link key={href} href={href} onClick={(e) => { setMenu(false); if (href === '/#projeler') toList(e); }}>{label}</Link>)}
             <Link href="/favorites" onClick={() => setMenu(false)}>{t('nav.favorites')}{favs > 0 && <span>{favs}</span>}</Link>
             <Link href="/gelistirici" onClick={() => setMenu(false)}>{t('nav.developerLogin')}</Link>
             <a href={WA} target="_blank" rel="noopener noreferrer">{t('nav.writeWhatsApp')}</a>

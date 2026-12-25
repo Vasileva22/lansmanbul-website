@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import CabinetLayout, { C, inputStyle, primaryBtn, Field } from '../../../components/cabinet/CabinetLayout';
 import { getBrowserSupabase, cabinetFetch } from '../../../lib/supabaseBrowser';
-import { ghostBtn, fmtMoney, fmtPhone, Pill, Check, Segmented, SOLD } from '../../../components/cabinet/ui';
+import { ghostBtn, fmtMoney, fmtPhone, Pill, Check, ContactFields, Segmented, SOLD } from '../../../components/cabinet/ui';
 import PhotoUploader from '../../../components/cabinet/PhotoUploader';
 import {
   ANKARA_DISTRICTS, PROJECT_STATUSES, PROPERTY_TYPE_OPTIONS, STAGE_OPTIONS, MONTHS_TR, ROOM_TYPES, STEPS, MAX_PHOTOS, MAX_CONSTRUCTION_PHOTOS,
@@ -22,7 +22,7 @@ const STEP_FIELDS = {
   planlar: ['layouts'],
   foto: [],
   insaat: ['construction_stage', 'delivery_year', 'delivery_month', 'deed_status'],
-  odeme: ['down_payment_percent', 'installment_months', 'interest_free', 'credit_eligible', 'campaign_text', 'campaign_until', 'contact_whatsapp', 'publish_prices'],
+  odeme: ['down_payment_percent', 'installment_months', 'interest_free', 'credit_eligible', 'campaign_text', 'campaign_until', 'contact_phone', 'contact_whatsapp', 'publish_prices'],
 };
 
 
@@ -41,7 +41,7 @@ function toForm(p) {
     campaign_text: s(p.campaign_text), campaign_until: s(p.campaign_until),
     down_payment_percent: s(p.down_payment_percent), installment_months: s(p.installment_months),
     interest_free: p.interest_free === true, credit_eligible: p.credit_eligible === true,
-    contact_whatsapp: fmtPhone(p.contact_whatsapp), publish_prices: p.publish_prices !== false,
+    contact_phone: fmtPhone(p.contact_phone || p.contact_whatsapp), contact_whatsapp: fmtPhone(p.contact_whatsapp), publish_prices: p.publish_prices !== false,
   };
 }
 
@@ -470,9 +470,8 @@ function ProjectForm({ id }) {
             </div>
             <Check checked={form.interest_free} onChange={(v) => set('interest_free', v)}>Vade farksız / %0 faiz</Check>
             <Check checked={form.credit_eligible} onChange={(v) => set('credit_eligible', v)}>Banka kredisine uygun</Check>
-            <Field label="WhatsApp numarası *" error={err('contact_whatsapp')} hint="Alıcılar bu numaraya yazacak. Firmanın satış numarasını kullanın.">
-              <input inputMode="tel" value={form.contact_whatsapp} onChange={(e) => set('contact_whatsapp', e.target.value)} placeholder="05XX XXX XX XX" style={inputStyle} />
-            </Field>
+            <ContactFields required phone={form.contact_phone} whatsapp={form.contact_whatsapp} errors={{ contact_phone: err('contact_phone'), contact_whatsapp: err('contact_whatsapp') }}
+              onChange={(v) => { set('contact_phone', v.contact_phone); set('contact_whatsapp', v.contact_whatsapp); }} />
             <Check checked={form.publish_prices} onChange={(v) => set('publish_prices', v)}>Fiyatları ve ödeme koşullarını sitede göster</Check>
 
             <CampaignBlock form={form} set={set} err={err} open={campaignOpen || Boolean(form.campaign_text)} setOpen={setCampaignOpen} />
@@ -483,7 +482,7 @@ function ProjectForm({ id }) {
                 {missing.length > 0 ? (
                   <div style={{ fontSize: 14, color: C.amberText, background: C.amberBg, borderRadius: 10, padding: 12 }}>
                     Göndermeden önce şunları tamamlayın:
-                    <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                    <ul style={{ margin: '6px 0 0', paddingLeft: 18, listStyle: 'disc' }}>
                       {missing.map((m) => (
                         <li key={m.field}><button type="button" onClick={() => goTo(m.step)} style={{ background: 'none', border: 'none', padding: 0, color: C.amberText, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14 }}>{m.message}</button></li>
                       ))}
